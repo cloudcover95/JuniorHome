@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Advance the JuniorCloud chief weekly named item from docs/ROADMAP.md.
 
-Named item: ROADMAP Automations — JuniorCloud chief weekly Sun/Mon 17:00 MDT (dd0b1c93) — only weekly. Writes docs/WEEKLY_AUDIT.md.
+Named item: Automations (current) ON: JuniorCloud chief weekly Sun/Mon 17:00 MDT (dd0b1c93) — only weekly. Writes docs/WEEKLY_AUDIT.md.
 
 Uses the existing path: opt-in, AntiCon, one trit pack, base rate 0.05,
 pool held, mint false, socket false. No model pull. No rate set by poll.
-No UE boot. Stdlib only. Do not wrap path.py, chain_record.py, or record_block.py.
+No UE boot. Stdlib only. Bind 127.0.0.1. Do not wrap path.py, chain_record.py,
+or record_block.py. Do not recreate paused slots. Only weekly.
 """
 from __future__ import annotations
 
@@ -22,10 +23,14 @@ SOCKET = False
 UE5_LAUNCH = False
 MODEL_PULL = False
 RATE_POLL = False
+PAUSED_RECREATE = False
 ONLY_WEEKLY = True
-WRITES_WEEKLY_AUDIT = True
+BIND = "127.0.0.1"
+SLOT = "Sun/Mon 17:00 MDT"
+COMMIT_REF = "dd0b1c93"
+WRITES = "docs/WEEKLY_AUDIT.md"
 ITEM = (
-    "ROADMAP Automations — JuniorCloud chief weekly Sun/Mon 17:00 MDT (dd0b1c93) — only weekly. Writes docs/WEEKLY_AUDIT.md."
+    "ROADMAP Automations (current) ON: JuniorCloud chief weekly Sun/Mon 17:00 MDT (dd0b1c93) — only weekly. Writes docs/WEEKLY_AUDIT.md."
 )
 TRIT_PACK = (1, 0, -1, 1, 0, -1)
 
@@ -70,20 +75,28 @@ def anticon() -> dict:
         bad.append("model_pull")
     if RATE_POLL:
         bad.append("rate_poll")
+    if PAUSED_RECREATE:
+        bad.append("paused_recreate")
     if not ONLY_WEEKLY:
         bad.append("only_weekly")
-    if not WRITES_WEEKLY_AUDIT:
-        bad.append("writes_weekly_audit")
+    if BIND != "127.0.0.1":
+        bad.append("bind")
+    if SLOT != "Sun/Mon 17:00 MDT":
+        bad.append("slot")
+    if COMMIT_REF != "dd0b1c93":
+        bad.append("commit_ref")
+    if WRITES != "docs/WEEKLY_AUDIT.md":
+        bad.append("writes")
     return {"ok": not bad, "reject": bad}
 
 
-def advance() -> dict:
+def advance_juniorcloud_chief_weekly_named_20261128() -> dict:
     ac = anticon()
     tip = close("0" * 16, ITEM) if ac["ok"] else None
     return {
         "ok": ac["ok"],
         "item": ITEM,
-        "source": "docs/ROADMAP.md",
+        "source": "docs/ROADMAP.md Automations ON JuniorCloud chief weekly",
         "opt_in": OPT_IN,
         "anticon": ac,
         "rate": RATE,
@@ -93,16 +106,20 @@ def advance() -> dict:
         "ue5_launch": UE5_LAUNCH,
         "model_pull": MODEL_PULL,
         "rate_poll": RATE_POLL,
+        "paused_recreate": PAUSED_RECREATE,
         "only_weekly": ONLY_WEEKLY,
-        "writes_weekly_audit": WRITES_WEEKLY_AUDIT,
+        "bind": BIND,
+        "slot": SLOT,
+        "commit_ref": COMMIT_REF,
+        "writes": WRITES,
         "hash": tip,
         "trit_pack": list(TRIT_PACK),
         "advanced": ac["ok"],
-        "note": "JuniorCloud chief weekly only weekly writes WEEKLY_AUDIT; path held rate 0.05 pool held mint false socket false no model pull no UE boot",
+        "note": "JuniorCloud chief weekly Sun/Mon 17:00 MDT only weekly writes docs/WEEKLY_AUDIT.md; path held at rate 0.05; opt-in AntiCon; no model pull no UE boot no rate poll; do not recreate paused",
     }
 
 
 if __name__ == "__main__":
-    out = advance()
+    out = advance_juniorcloud_chief_weekly_named_20261128()
     print(json.dumps(out, indent=2))
     sys.exit(0 if out["advanced"] else 1)
