@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Advance the i2sd userspace named item from docs/ROADMAP.md.
 
-Named item: Order (do not skip) 3. **i2sd userspace** — 127.0.0.1:8767. No docker.sock.
+Named item: Order (do not skip): 3. **i2sd userspace** — 127.0.0.1:8767. No docker.sock.
 
 Uses the existing path: opt-in, AntiCon, one trit pack, base rate 0.05,
 pool held, mint false, socket false. No model pull. No rate set by poll.
-No UE boot. Stdlib only. Bind 127.0.0.1:8767. No docker.sock. Do not wrap
-path.py, chain_record.py, or record_block.py. Additive only.
+No UE boot. Stdlib only. Do not wrap path.py, chain_record.py, or record_block.py.
+Additive only. Cap respected.
 """
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ BIND = "127.0.0.1"
 PORT = 8767
 NO_DOCKER_SOCK = True
 ITEM = (
-    "ROADMAP Order (do not skip) #3 i2sd userspace — 127.0.0.1:8767. No docker.sock."
+    "ROADMAP Order: i2sd userspace — 127.0.0.1:8767. No docker.sock."
 )
 TRIT_PACK = (1, 0, -1, 1, 0, -1)
 
@@ -87,7 +87,7 @@ def advance() -> dict:
     return {
         "ok": ac["ok"],
         "item": ITEM,
-        "source": "docs/ROADMAP.md Order #3",
+        "source": "docs/ROADMAP.md Order i2sd userspace",
         "opt_in": OPT_IN,
         "anticon": ac,
         "rate": RATE,
