@@ -1,7 +1,12 @@
+#!/usr/bin/env python3
 """Advance the Asahi MLX named item from docs/ROADMAP.md.
+
+Named item: Order (do not skip) #4 — Asahi MLX — probe only from automations.
+
 Uses the existing path: opt-in, AntiCon, one trit pack, base rate 0.05,
 pool held, mint false, socket false. No model pull. No rate set by poll.
-Probe only from automations. Never imports mlx. Never boots UE.
+No UE boot. Stdlib only. Does not wrap path.py, chain_record.py, or record_block.py.
+Additive only. Cap 1 file. Dated 20261129.
 """
 from __future__ import annotations
 
@@ -17,9 +22,13 @@ MINT = False
 SOCKET = False
 UE5_LAUNCH = False
 MODEL_PULL = False
-MLX_IMPORT = False
+RATE_POLL = False
+PROBE_ONLY = True
 BIND = "127.0.0.1"
-ITEM = "ROADMAP #4 Asahi MLX — probe only from automations."
+ITEM = (
+    "ROADMAP Order #4 Asahi MLX — probe only from automations. "
+    "No model pull. No UE boot. Path held."
+)
 TRIT_PACK = (1, 0, -1, 1, 0, -1)
 
 _ENC = {0: 0, 1: 1, -1: 2}
@@ -61,12 +70,14 @@ def anticon() -> dict:
         bad.append("ue5_launch")
     if MODEL_PULL:
         bad.append("model_pull")
-    if MLX_IMPORT:
-        bad.append("mlx_import")
+    if RATE_POLL:
+        bad.append("rate_poll")
+    if not PROBE_ONLY:
+        bad.append("probe_only")
     return {"ok": not bad, "reject": bad}
 
 
-def advance_asahi_mlx() -> dict:
+def advance() -> dict:
     ac = anticon()
     tip = close("0" * 16, ITEM) if ac["ok"] else None
     return {
@@ -81,16 +92,17 @@ def advance_asahi_mlx() -> dict:
         "socket": SOCKET,
         "ue5_launch": UE5_LAUNCH,
         "model_pull": MODEL_PULL,
-        "mlx_import": MLX_IMPORT,
+        "rate_poll": RATE_POLL,
+        "probe_only": PROBE_ONLY,
         "bind": BIND,
         "hash": tip,
         "trit_pack": list(TRIT_PACK),
         "advanced": ac["ok"],
-        "note": "probe only from automations; never import mlx",
+        "note": "Asahi MLX probe only from automations; path held at rate 0.05; opt-in AntiCon one trit pack; no model pull; no UE boot; no rate poll",
     }
 
 
 if __name__ == "__main__":
-    out = advance_asahi_mlx()
+    out = advance()
     print(json.dumps(out, indent=2))
     sys.exit(0 if out["advanced"] else 1)
