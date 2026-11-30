@@ -5,8 +5,8 @@ Named item: Order (do not skip) 2. **GGUF** — operator sets JUNIOR_GGUF. Bots 
 
 Uses the existing path: opt-in, AntiCon, one trit pack, base rate 0.05,
 pool held, mint false, socket false. No model pull. No rate set by poll.
-No UE boot. Stdlib only. Operator sets GGUF; bots do not download.
-Do not wrap path.py, chain_record.py, or record_block.py. Additive only.
+No UE boot. Stdlib only. Bots do not download. Do not wrap path.py,
+chain_record.py, or record_block.py. Additive only.
 """
 from __future__ import annotations
 
@@ -23,8 +23,7 @@ SOCKET = False
 UE5_LAUNCH = False
 MODEL_PULL = False
 RATE_POLL = False
-OPERATOR_SETS = True
-BOTS_DOWNLOAD = False
+BOTS_DO_NOT_DOWNLOAD = True
 ITEM = (
     "ROADMAP Order (do not skip) #2 GGUF — operator sets JUNIOR_GGUF. "
     "Bots do not download. web3node/probe_future.py."
@@ -72,10 +71,8 @@ def anticon() -> dict:
         bad.append("model_pull")
     if RATE_POLL:
         bad.append("rate_poll")
-    if not OPERATOR_SETS:
-        bad.append("operator_sets")
-    if BOTS_DOWNLOAD:
-        bad.append("bots_download")
+    if not BOTS_DO_NOT_DOWNLOAD:
+        bad.append("bots_do_not_download")
     return {"ok": not bad, "reject": bad}
 
 
@@ -95,12 +92,11 @@ def advance_gguf_operator_sets_junior_gguf_bots_do_not_download_named_20261129()
         "ue5_launch": UE5_LAUNCH,
         "model_pull": MODEL_PULL,
         "rate_poll": RATE_POLL,
-        "operator_sets": OPERATOR_SETS,
-        "bots_download": BOTS_DOWNLOAD,
+        "bots_do_not_download": BOTS_DO_NOT_DOWNLOAD,
         "hash": tip,
         "trit_pack": list(TRIT_PACK),
         "advanced": ac["ok"],
-        "note": "GGUF operator sets JUNIOR_GGUF; bots do not download; path held at rate 0.05; opt-in AntiCon one trit pack; no model pull no UE boot no rate poll; no wrap of path/chain_record/record_block",
+        "note": "GGUF operator sets JUNIOR_GGUF; bots do not download; probe_future.py; path held at rate 0.05; opt-in AntiCon one trit pack; no model pull no UE boot no rate poll; no wrap of path/chain_record/record_block",
     }
 
 
