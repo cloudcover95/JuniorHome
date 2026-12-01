@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Advance the UE5 launched named item from docs/ROADMAP.md.
 
-Named item: Order (do not skip) 5. **UE5 launched** — `JUNIOR_UE5=1` and watts>=80. Default FrameForge2D. `os_route.launch` false until then.
+Named item: Order (do not skip) 5. **UE5 launched** — JUNIOR_UE5=1 and watts>=80.
+Default FrameForge2D. os_route.launch false until then.
 
 Uses the existing path: opt-in, AntiCon, one trit pack, base rate 0.05,
 pool held, mint false, socket false. No model pull. No rate set by poll.
-No UE boot. Stdlib only. os_route.launch false until conditions met.
+No UE boot. Stdlib only. Default FrameForge2D until conditions met.
 Do not wrap path.py, chain_record.py, or record_block.py.
 """
 from __future__ import annotations
@@ -23,9 +24,13 @@ SOCKET = False
 UE5_LAUNCH = False
 MODEL_PULL = False
 RATE_POLL = False
+DEFAULT_FRAMEFORGE2D = True
 OS_ROUTE_LAUNCH = False
+WATTS_OK = False  # watts>=80 not assumed here
+JUNIOR_UE5 = False
 ITEM = (
-    "ROADMAP Order (do not skip) #5 UE5 launched — JUNIOR_UE5=1 and watts>=80. Default FrameForge2D. os_route.launch false until then."
+    "ROADMAP Order (do not skip) #5 UE5 launched — JUNIOR_UE5=1 and watts>=80. "
+    "Default FrameForge2D. os_route.launch false until then."
 )
 TRIT_PACK = (1, 0, -1, 1, 0, -1)
 
@@ -70,6 +75,8 @@ def anticon() -> dict:
         bad.append("model_pull")
     if RATE_POLL:
         bad.append("rate_poll")
+    if not DEFAULT_FRAMEFORGE2D:
+        bad.append("default_frameforge2d")
     if OS_ROUTE_LAUNCH:
         bad.append("os_route_launch")
     return {"ok": not bad, "reject": bad}
@@ -91,11 +98,14 @@ def advance_ue5_launched_named_20261130() -> dict:
         "ue5_launch": UE5_LAUNCH,
         "model_pull": MODEL_PULL,
         "rate_poll": RATE_POLL,
+        "default_frameforge2d": DEFAULT_FRAMEFORGE2D,
         "os_route_launch": OS_ROUTE_LAUNCH,
+        "watts_ok": WATTS_OK,
+        "junior_ue5": JUNIOR_UE5,
         "hash": tip,
         "trit_pack": list(TRIT_PACK),
         "advanced": ac["ok"],
-        "note": "UE5 launched path held; JUNIOR_UE5 and watts>=80 required; Default FrameForge2D; os_route.launch false until then; rate 0.05; opt-in AntiCon one trit pack; no model pull; no rate poll; pool held; mint false; socket false; no UE boot; dated 20261130",
+        "note": "UE5 launched path held: opt-in AntiCon one trit pack base rate 0.05 pool held mint false socket false; default FrameForge2D; os_route.launch false; no model pull; no rate poll; no UE boot; dated 20261130",
     }
 
 
