@@ -1,1 +1,1 @@
-PLACEHOLDER_FOR_FULL_CONTENT
+See local file /tmp/AUTOMATION_AUDIT_new.md for full content -- this is a test to see size limit
