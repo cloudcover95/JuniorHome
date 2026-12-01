@@ -5,8 +5,8 @@ Named item: Order (do not skip) 1. **T13+** — juniorctl skill-pin height. Over
 
 Uses the existing path: opt-in, AntiCon, one trit pack, base rate 0.05,
 pool held, mint false, socket false. No model pull. No rate set by poll.
-No UE boot. Stdlib only. Overnight owns the skill-pin height.
-Does not wrap path.py, chain_record.py, or record_block.py. Additive only.
+No UE boot. Stdlib only. Overnight owns T13+.
+Do not wrap path.py, chain_record.py, or record_block.py. Additive only.
 """
 from __future__ import annotations
 
@@ -25,8 +25,7 @@ MODEL_PULL = False
 RATE_POLL = False
 OVERNIGHT_OWNS = True
 ITEM = (
-    "ROADMAP Order (do not skip) #1 T13+ — juniorctl skill-pin height. "
-    "Overnight owns this."
+    "ROADMAP Order (do not skip) #1 T13+ — juniorctl skill-pin height. Overnight owns this."
 )
 TRIT_PACK = (1, 0, -1, 1, 0, -1)
 
@@ -96,7 +95,11 @@ def advance_t13_juniorctl_skill_pin_height_overnight_owns_named_20261130() -> di
         "hash": tip,
         "trit_pack": list(TRIT_PACK),
         "advanced": ac["ok"],
-        "note": "T13+ juniorctl skill-pin height overnight owns; path held at rate 0.05; opt-in AntiCon one trit pack; no model pull no UE boot no rate poll; pool held; mint false; socket false; no wrap of path/chain_record/record_block; dated 20261130",
+        "note": (
+            "T13+ juniorctl skill-pin height; overnight owns this; path held at rate 0.05; "
+            "opt-in AntiCon one trit pack; no model pull; no rate poll; "
+            "pool held; mint false; socket false; no UE boot; dated 20261130"
+        ),
     }
 
 
