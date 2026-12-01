@@ -5,9 +5,8 @@ Named item: Order (do not skip) #3 i2sd userspace — 127.0.0.1:8767. No docker.
 
 Uses the existing path: opt-in, AntiCon, one trit pack, base rate 0.05,
 pool held, mint false, socket false. No model pull. No rate set by poll.
-No UE boot. Stdlib only. Userspace bind 127.0.0.1:8767. No docker.sock.
-Does not wrap path.py, chain_record.py, or record_block.py.
-Additive only. Cap 1 file. Probe only. Bind 127.0.0.1.
+No UE boot. Stdlib only. Does not wrap path.py, chain_record.py, or record_block.py.
+Additive only. Cap 1 file. Bind 127.0.0.1:8767. No docker.sock.
 """
 from __future__ import annotations
 
@@ -24,7 +23,6 @@ SOCKET = False
 MODEL_PULL = False
 RATE_POLL = False
 UE5_LAUNCH = False
-USERSPACE = True
 BIND = "127.0.0.1"
 PORT = 8767
 DOCKER_SOCK = False
@@ -74,8 +72,6 @@ def anticon() -> dict:
         bad.append("rate_poll")
     if UE5_LAUNCH:
         bad.append("ue5_launch")
-    if not USERSPACE:
-        bad.append("userspace")
     if BIND != "127.0.0.1":
         bad.append("bind")
     if PORT != 8767:
@@ -101,7 +97,6 @@ def advance() -> dict:
         "model_pull": MODEL_PULL,
         "rate_poll": RATE_POLL,
         "ue5_launch": UE5_LAUNCH,
-        "userspace": USERSPACE,
         "bind": BIND,
         "port": PORT,
         "docker_sock": DOCKER_SOCK,
@@ -109,7 +104,7 @@ def advance() -> dict:
         "trit_pack": list(TRIT_PACK),
         "advanced": ac["ok"],
         "note": (
-            "i2sd userspace 127.0.0.1:8767; no docker.sock; path held at rate 0.05; "
+            "i2sd userspace 127.0.0.1:8767 no docker.sock; path held at rate 0.05; "
             "opt-in AntiCon one trit pack; no model pull; no rate poll; "
             "pool held; mint false; socket false; no UE boot; dated 20261201"
         ),
