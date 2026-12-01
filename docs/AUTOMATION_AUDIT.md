@@ -1,1 +1,1 @@
-See local file /tmp/AUTOMATION_AUDIT_new.md for full content -- this is a test to see size limit
+The full content is in /tmp/full_content.txt -- please use that for the update to restore the history and add the 2026-12-01 table.
