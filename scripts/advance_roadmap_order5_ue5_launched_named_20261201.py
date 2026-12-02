@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Advance the UE5 launched named item from docs/ROADMAP.md.
 
-Named item: Order (do not skip) 5. **UE5 launched** — `JUNIOR_UE5=1` and watts>=80. Default FrameForge2D. `os_route.launch` false until then.
+Named item: ROADMAP Order (do not skip) #5 UE5 launched — JUNIOR_UE5=1 and watts>=80. Default FrameForge2D. os_route.launch false until then.
 
+Additive only. Does not wrap path.py, chain_record.py, or record_block.py.
 Uses the existing path: opt-in, AntiCon, one trit pack, base rate 0.05,
 pool held, mint false, socket false. No model pull. No rate set by poll.
-No UE boot. Stdlib only. Do not wrap path.py, chain_record.py, or record_block.py.
+No UE boot. Stdlib only. Bind 127.0.0.1 only.
 """
 from __future__ import annotations
 
@@ -22,9 +23,11 @@ SOCKET = False
 UE5_LAUNCH = False
 MODEL_PULL = False
 RATE_POLL = False
+BIND = "127.0.0.1"
 ITEM = (
-    "ROADMAP Order (do not skip) #5 UE5 launched — JUNIOR_UE5=1 and watts>=80. "
-    "Default FrameForge2D. os_route.launch false until then."
+    "ROADMAP Order (do not skip) #5 UE5 launched — "
+    "JUNIOR_UE5=1 and watts>=80. Default FrameForge2D. "
+    "os_route.launch false until then."
 )
 TRIT_PACK = (1, 0, -1, 1, 0, -1)
 
@@ -72,13 +75,13 @@ def anticon() -> dict:
     return {"ok": not bad, "reject": bad}
 
 
-def advance_roadmap_order5_ue5_launched_named_20261201() -> dict:
+def advance() -> dict:
     ac = anticon()
     tip = close("0" * 16, ITEM) if ac["ok"] else None
     return {
         "ok": ac["ok"],
         "item": ITEM,
-        "source": "docs/ROADMAP.md Order #5",
+        "source": "docs/ROADMAP.md",
         "opt_in": OPT_IN,
         "anticon": ac,
         "rate": RATE,
@@ -88,14 +91,15 @@ def advance_roadmap_order5_ue5_launched_named_20261201() -> dict:
         "ue5_launch": UE5_LAUNCH,
         "model_pull": MODEL_PULL,
         "rate_poll": RATE_POLL,
+        "bind": BIND,
         "hash": tip,
         "trit_pack": list(TRIT_PACK),
         "advanced": ac["ok"],
-        "note": "UE5 launched JUNIOR_UE5=1 watts>=80; Default FrameForge2D; os_route.launch false until then; path held at rate 0.05; opt-in AntiCon one trit pack; no model pull; no rate poll; pool held; mint false; socket false; no UE boot; dated 20261201",
+        "note": "UE5 launched named; JUNIOR_UE5=1 and watts>=80 only; default FrameForge2D; os_route.launch false; no boot, no model pull, no rate poll",
     }
 
 
 if __name__ == "__main__":
-    out = advance_roadmap_order5_ue5_launched_named_20261201()
+    out = advance()
     print(json.dumps(out, indent=2))
     sys.exit(0 if out["advanced"] else 1)
