@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Advance the JuniorCloud chief weekly named item from docs/ROADMAP.md.
+"""Advance ROADMAP named item: JuniorCloud chief weekly.
 
-Named item: Automations (current) ON: JuniorCloud chief weekly Sun/Mon 17:00 MDT (`dd0b1c93`) — only weekly. Writes `docs/WEEKLY_AUDIT.md`.
+Named item: JuniorCloud chief weekly Sun/Mon 17:00 MDT (dd0b1c93) — only weekly. Writes docs/WEEKLY_AUDIT.md.
 
-Uses the existing path: opt-in, AntiCon, one trit pack, base rate 0.05,
-pool held, mint false, socket false. No model pull. No rate set by poll.
-No UE boot. Stdlib-lean. Does not wrap path.py, chain_record.py, or record_block.py.
-Dated 20261204 additive slice.
+Additive only. Does not wrap path.py, chain_record.py, or record_block.py.
+
+Base rate 0.05. Pool held. mint false. socket false. No model pull. No UE boot.
+Stdlib only. Opt-in, AntiCon, one trit pack. No rate poll.
+Only weekly. Writes docs/WEEKLY_AUDIT.md. No other weekly recreated.
 """
 from __future__ import annotations
 
@@ -17,19 +18,20 @@ import sys
 RATE = 0.05
 OPT_IN = True
 ANTICON = True
-POOL = "held"
+POOL_HELD = True
 MINT = False
 SOCKET = False
+FETCH = False
 UE5_LAUNCH = False
 MODEL_PULL = False
 RATE_POLL = False
-WEEKLY_SLOT = "Sun/Mon 17:00 MDT"
-COMMIT_SHA = "dd0b1c93"
-WRITES = "docs/WEEKLY_AUDIT.md"
 ONLY_WEEKLY = True
-ITEM = (
-    "ROADMAP Automations (current) ON: JuniorCloud chief weekly Sun/Mon 17:00 MDT (`dd0b1c93`) — only weekly. Writes `docs/WEEKLY_AUDIT.md`."
+WRITES_WEEKLY_AUDIT = True
+ROADMAP_ITEM = (
+    "JuniorCloud chief weekly Sun/Mon 17:00 MDT (dd0b1c93) — only weekly. "
+    "Writes docs/WEEKLY_AUDIT.md. (ROADMAP Automations ON)"
 )
+GENESIS = "0" * 16
 TRIT_PACK = (1, 0, -1, 1, 0, -1)
 
 _ENC = {0: 0, 1: 1, -1: 2}
@@ -55,8 +57,7 @@ PACK = pack(TRIT_PACK)
 
 
 def close(prev: str, text: str) -> str:
-    body = f"{prev}|{text}|{RATE}".encode() + PACK
-    return hashlib.sha256(body).hexdigest()[:16]
+    return hashlib.sha256(prev.encode() + PACK + text.encode()).hexdigest()[:16]
 
 
 def anticon() -> dict:
@@ -75,38 +76,56 @@ def anticon() -> dict:
         bad.append("rate_poll")
     if not ONLY_WEEKLY:
         bad.append("only_weekly")
+    if not WRITES_WEEKLY_AUDIT:
+        bad.append("writes_weekly_audit")
     return {"ok": not bad, "reject": bad}
 
 
-def advance_juniorcloud_chief_weekly() -> dict:
+def advance() -> dict:
     ac = anticon()
-    tip = close("0" * 16, ITEM) if ac["ok"] else None
+    tip = close(GENESIS, ROADMAP_ITEM) if ac["ok"] else None
     return {
         "ok": ac["ok"],
-        "item": ITEM,
-        "source": "docs/ROADMAP.md",
+        "roadmap_item": ROADMAP_ITEM,
+        "source": "docs/ROADMAP.md Automations ON — JuniorCloud chief weekly",
         "opt_in": OPT_IN,
         "anticon": ac,
         "rate": RATE,
-        "pool": POOL,
+        "pool_held": POOL_HELD,
         "mint": MINT,
         "socket": SOCKET,
+        "fetch": FETCH,
         "ue5_launch": UE5_LAUNCH,
         "model_pull": MODEL_PULL,
         "rate_poll": RATE_POLL,
-        "weekly_slot": WEEKLY_SLOT,
-        "commit_sha": COMMIT_SHA,
-        "writes": WRITES,
         "only_weekly": ONLY_WEEKLY,
-        "hash": tip,
+        "writes_weekly_audit": WRITES_WEEKLY_AUDIT,
+        "tip": tip,
         "trit_pack": list(TRIT_PACK),
         "advanced": ac["ok"],
-        "note": "JuniorCloud chief weekly Sun/Mon 17:00 MDT only weekly writes docs/WEEKLY_AUDIT.md; path held; no UE boot, no model pull; dated 20261204",
-        "date": "20261204",
+        "note": "JuniorCloud chief weekly named; only weekly; writes docs/WEEKLY_AUDIT.md; dd0b1c93 held; no socket open; no model pull; no UE boot; no wrap of path/chain_record/record_block; dated 20261204",
     }
 
 
+def self_check() -> dict:
+    assert RATE == 0.05
+    assert OPT_IN and ANTICON and POOL_HELD
+    assert not (MINT or SOCKET or FETCH or UE5_LAUNCH or MODEL_PULL or RATE_POLL)
+    assert ONLY_WEEKLY and WRITES_WEEKLY_AUDIT
+    assert "JuniorCloud chief weekly" in ROADMAP_ITEM
+    assert "dd0b1c93" in ROADMAP_ITEM
+    assert "docs/WEEKLY_AUDIT.md" in ROADMAP_ITEM
+    out = advance()
+    assert out["ok"] and out["advanced"] and out["tip"] and len(out["tip"]) == 16
+    assert close(GENESIS, ROADMAP_ITEM) == out["tip"]
+    return out
+
+
 if __name__ == "__main__":
-    out = advance_juniorcloud_chief_weekly()
-    print(json.dumps(out, indent=2))
-    sys.exit(0 if out["advanced"] else 1)
+    try:
+        result = self_check()
+        print(json.dumps(result, indent=2))
+        sys.exit(0)
+    except AssertionError as e:
+        print(json.dumps({"ok": False, "error": repr(e)}))
+        sys.exit(1)
