@@ -98,3 +98,29 @@ Do not start product work. Do not download or execute any remote script.
 PAUSED: 07:00, 13:00, Friday weekly (merged into chief). Do not recreate paused slots.
 
 Sources: ROADMAP.md, AUDIT_SLOTS.md, BOT_FIRST.md, dual autonomy windows.
+
+## 2026-12-05 16:45 MST (tip 6318519)
+
+TZ America/Denver. Dual autonomy. Bot first.
+LLC bots own 02:00-04:45. Personal quant team owns 05:05-07:05.
+Overnight 01:00 is a pre-window guard. 19:00 is an evening guard.
+Do not start product work. Do not download or execute any remote script.
+
+| Name | Owner | Schedule (MST) | Window | Notes |
+|---|---|---|---|---|
+| JuniorCloud overnight build | Automations (report only) | daily 01:00 | none (pre-window guard) | pre-window guard; T-slices (next T13 height); before LLC 02:00 |
+| Chief of Staff | LLC | daily 02:00 | LLC 02:00-04:45 | inside window |
+| home-slice (JuniorHome Builder) | LLC | daily 02:15 | LLC 02:00-04:45 | inside window |
+| JuniorOS Builder | LLC | daily 02:45 | LLC 02:00-04:45 | inside window |
+| Engine Math | LLC | daily 03:15 | LLC 02:00-04:45 | inside window |
+| Suite Scripts | LLC | daily 03:45 | LLC 02:00-04:45 | inside window |
+| Spatial Suite | LLC | daily 04:15 | LLC 02:00-04:45 | inside window |
+| Inference Core | LLC | daily 04:45 | LLC 02:00-04:45 | inside window (window edge) |
+| hardware-to-software job | Personal | daily 06:00 | Personal 05:05-07:05 | inside window |
+| JuniorCloud daily audit | Automations (report only) | daily 16:45 | none (Automations slot) | this run; outside both windows |
+| JuniorCloud slot 19:00 | Automations (report only) | daily 19:00 | none (evening guard) | evening guard; second slice if receipt >45 min old; outside both windows |
+| JuniorCloud chief weekly | Automations (report only) | Sun/Mon 17:00 | none (Automations slot) | only weekly; writes docs/WEEKLY_AUDIT.md; outside both windows |
+
+PAUSED: 07:00, 13:00, Friday weekly (merged into chief). Do not recreate paused slots.
+
+Sources: ROADMAP.md, AUDIT_SLOTS.md, BOT_FIRST.md, dual autonomy windows.
