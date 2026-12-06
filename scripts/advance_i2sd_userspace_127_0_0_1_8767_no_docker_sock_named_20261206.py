@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Advance the i2sd userspace named item from docs/ROADMAP.md.
 
-Named item: Order (do not skip) 3. **i2sd userspace** — 127.0.0.1:8767. No docker.sock.
+Named item: Order (do not skip) #3 i2sd userspace — 127.0.0.1:8767. No docker.sock.
 
 Uses the existing path: opt-in, AntiCon, one trit pack, base rate 0.05,
 pool held, mint false, socket false. No model pull. No rate set by poll.
 No UE boot. Stdlib only. Does not wrap path.py, chain_record.py, or record_block.py.
-Additive only. Cap 1 file. Bind 127.0.0.1:8767. No docker.sock.
+Additive only. Cap 1 file. Bind 127.0.0.1. No docker.sock.
 """
 from __future__ import annotations
 
@@ -23,8 +23,9 @@ SOCKET = False
 MODEL_PULL = False
 RATE_POLL = False
 UE5_LAUNCH = False
-BIND = "127.0.0.1:8767"
+BIND = "127.0.0.1"
 DOCKER_SOCK = False
+PORT = 8767
 ITEM = (
     "ROADMAP Order (do not skip) #3 i2sd userspace — 127.0.0.1:8767. No docker.sock."
 )
@@ -71,10 +72,12 @@ def anticon() -> dict:
         bad.append("rate_poll")
     if UE5_LAUNCH:
         bad.append("ue5_launch")
-    if BIND != "127.0.0.1:8767":
+    if BIND != "127.0.0.1":
         bad.append("bind")
     if DOCKER_SOCK:
         bad.append("docker_sock")
+    if PORT != 8767:
+        bad.append("port")
     return {"ok": not bad, "reject": bad}
 
 
@@ -84,7 +87,7 @@ def advance() -> dict:
     return {
         "ok": ac["ok"],
         "item": ITEM,
-        "source": "docs/ROADMAP.md Order #3",
+        "source": "docs/ROADMAP.md Order (do not skip) #3 i2sd userspace",
         "opt_in": OPT_IN,
         "anticon": ac,
         "rate": RATE,
@@ -96,14 +99,16 @@ def advance() -> dict:
         "ue5_launch": UE5_LAUNCH,
         "bind": BIND,
         "docker_sock": DOCKER_SOCK,
+        "port": PORT,
         "hash": tip,
         "trit_pack": list(TRIT_PACK),
         "advanced": ac["ok"],
         "note": (
-            "i2sd userspace 127.0.0.1:8767 no docker.sock; path held at rate 0.05; "
+            "i2sd userspace 127.0.0.1:8767; path held at rate 0.05; "
             "opt-in AntiCon one trit pack; no model pull; no rate poll; "
-            "pool held; mint false; socket false; no UE boot; dated 20261206"
+            "pool held; mint false; socket false; no UE boot; no docker.sock; dated 20261206"
         ),
+        "date": "20261206",
     }
 
 
