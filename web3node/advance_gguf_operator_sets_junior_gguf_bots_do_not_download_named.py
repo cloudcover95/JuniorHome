@@ -5,8 +5,8 @@ Named item: Order (do not skip) 2. **GGUF** — operator sets JUNIOR_GGUF. Bots 
 
 Uses the existing path: opt-in, AntiCon, one trit pack, base rate 0.05,
 pool held, mint false, socket false. No model pull. No rate set by poll.
-No UE boot. Stdlib only. Bind 127.0.0.1. Operator sets path. Bots do not download.
-Do not wrap path.py, chain_record.py, or record_block.py.
+No UE boot. Stdlib only. Bind 127.0.0.1. Operator sets path. Do not wrap
+path.py, chain_record.py, or record_block.py.
 """
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ OPERATOR_SETS_GGUF = True
 BOTS_DO_NOT_DOWNLOAD = True
 BIND = "127.0.0.1"
 ITEM = (
-    "ROADMAP Order (do not skip) #2 GGUF — operator sets JUNIOR_GGUF. Bots do not download."
+    "ROADMAP Order (do not skip) #2 GGUF — operator sets JUNIOR_GGUF. Bots do not download. web3node/probe_future.py."
 )
 TRIT_PACK = (1, 0, -1, 1, 0, -1)
 
