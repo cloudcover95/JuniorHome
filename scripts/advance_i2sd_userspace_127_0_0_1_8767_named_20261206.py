@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Advance the named item i2sd userspace from docs/ROADMAP.md.
+"""Advance ROADMAP Order #3 i2sd userspace named item.
 
-Named item: Order (do not skip) #3 i2sd userspace — 127.0.0.1:8767. No docker.sock.
+Named item: ROADMAP Order (do not skip) #3 i2sd userspace — 127.0.0.1:8767. No docker.sock.
 
+Additive only. Does not wrap path.py, chain_record.py, or record_block.py.
 Uses the existing path: opt-in, AntiCon, one trit pack, base rate 0.05,
-pool held, mint false, socket false. No model pull. No UE boot.
-Stdlib only. Does not wrap path.py, chain_record.py, or record_block.py.
-Additive only. Cap 1 file. Overnight owns. No docker.sock.
+pool held, mint false, socket false. No model pull. No rate set by poll.
+No UE boot. Stdlib only. Bind 127.0.0.1. No docker.sock.
+Dated 20261206.
 """
 from __future__ import annotations
 
@@ -23,10 +24,12 @@ SOCKET = False
 MODEL_PULL = False
 RATE_POLL = False
 UE5_LAUNCH = False
-OVERNIGHT_OWNS = True
-I2SD_USERSPACE = True
+I2SD_BIND = "127.0.0.1"
+I2SD_PORT = 8767
+BIND = "127.0.0.1"
 ITEM = (
-    "ROADMAP Order (do not skip) #3 i2sd userspace — 127.0.0.1:8767. No docker.sock."
+    "ROADMAP Order (do not skip) #3 i2sd userspace — "
+    "127.0.0.1:8767. No docker.sock."
 )
 TRIT_PACK = (1, 0, -1, 1, 0, -1)
 
@@ -71,10 +74,12 @@ def anticon() -> dict:
         bad.append("rate_poll")
     if UE5_LAUNCH:
         bad.append("ue5_launch")
-    if not OVERNIGHT_OWNS:
-        bad.append("overnight_owns")
-    if not I2SD_USERSPACE:
-        bad.append("i2sd_userspace")
+    if I2SD_BIND != "127.0.0.1":
+        bad.append("i2sd_bind")
+    if I2SD_PORT != 8767:
+        bad.append("i2sd_port")
+    if BIND != "127.0.0.1":
+        bad.append("bind")
     return {"ok": not bad, "reject": bad}
 
 
@@ -84,7 +89,7 @@ def advance() -> dict:
     return {
         "ok": ac["ok"],
         "item": ITEM,
-        "source": "docs/ROADMAP.md Order (do not skip) #3 i2sd",
+        "source": "docs/ROADMAP.md",
         "opt_in": OPT_IN,
         "anticon": ac,
         "rate": RATE,
@@ -94,17 +99,19 @@ def advance() -> dict:
         "model_pull": MODEL_PULL,
         "rate_poll": RATE_POLL,
         "ue5_launch": UE5_LAUNCH,
-        "overnight_owns": OVERNIGHT_OWNS,
-        "i2sd_userspace": I2SD_USERSPACE,
-        "bind": "127.0.0.1:8767",
+        "i2sd_bind": I2SD_BIND,
+        "i2sd_port": I2SD_PORT,
+        "bind": BIND,
         "hash": tip,
         "trit_pack": list(TRIT_PACK),
         "advanced": ac["ok"],
         "note": (
-            "i2sd userspace 127.0.0.1:8767; no docker.sock; path held at rate 0.05; "
-            "opt-in AntiCon one trit pack; no model pull; no rate poll; "
-            "pool held; mint false; socket false; no UE boot; dated 20261206"
+            "i2sd userspace 127.0.0.1:8767 no docker.sock; "
+            "path held at rate 0.05; opt-in AntiCon one trit pack; "
+            "no model pull; no rate poll; pool held; mint false; socket false; "
+            "no UE boot; bind 127.0.0.1; dated 20261206"
         ),
+        "date": "20261206",
     }
 
 
