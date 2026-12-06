@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Advance the i2sd userspace named item from docs/ROADMAP.md.
 
-Named item: Order (do not skip) #3 i2sd userspace — 127.0.0.1:8767. No docker.sock.
+Named item: Order (do not skip) 3. **i2sd userspace** — 127.0.0.1:8767. No docker.sock.
 
 Uses the existing path: opt-in, AntiCon, one trit pack, base rate 0.05,
 pool held, mint false, socket false. No model pull. No rate set by poll.
 No UE boot. Stdlib only. Does not wrap path.py, chain_record.py, or record_block.py.
-Additive only. Cap 1 file. Bind 127.0.0.1 only. No docker.sock.
+Additive only. Cap 1 file. Bind 127.0.0.1:8767. No docker.sock.
 """
 from __future__ import annotations
 
@@ -23,9 +23,8 @@ SOCKET = False
 MODEL_PULL = False
 RATE_POLL = False
 UE5_LAUNCH = False
-I2SD_USERSPACE = True
-DOCKER_SOCK = False
 BIND = "127.0.0.1:8767"
+DOCKER_SOCK = False
 ITEM = (
     "ROADMAP Order (do not skip) #3 i2sd userspace — 127.0.0.1:8767. No docker.sock."
 )
@@ -72,12 +71,10 @@ def anticon() -> dict:
         bad.append("rate_poll")
     if UE5_LAUNCH:
         bad.append("ue5_launch")
-    if not I2SD_USERSPACE:
-        bad.append("i2sd_userspace")
+    if BIND != "127.0.0.1:8767":
+        bad.append("bind")
     if DOCKER_SOCK:
         bad.append("docker_sock")
-    if not BIND.startswith("127.0.0.1"):
-        bad.append("bind")
     return {"ok": not bad, "reject": bad}
 
 
@@ -87,7 +84,7 @@ def advance() -> dict:
     return {
         "ok": ac["ok"],
         "item": ITEM,
-        "source": "docs/ROADMAP.md Order (do not skip) #3 i2sd userspace",
+        "source": "docs/ROADMAP.md Order #3",
         "opt_in": OPT_IN,
         "anticon": ac,
         "rate": RATE,
@@ -97,9 +94,8 @@ def advance() -> dict:
         "model_pull": MODEL_PULL,
         "rate_poll": RATE_POLL,
         "ue5_launch": UE5_LAUNCH,
-        "i2sd_userspace": I2SD_USERSPACE,
-        "docker_sock": DOCKER_SOCK,
         "bind": BIND,
+        "docker_sock": DOCKER_SOCK,
         "hash": tip,
         "trit_pack": list(TRIT_PACK),
         "advanced": ac["ok"],
@@ -108,7 +104,6 @@ def advance() -> dict:
             "opt-in AntiCon one trit pack; no model pull; no rate poll; "
             "pool held; mint false; socket false; no UE boot; dated 20261206"
         ),
-        "date": "20261206",
     }
 
 
