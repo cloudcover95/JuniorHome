@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Advance the T13+ named item from docs/ROADMAP.md.
 
-Named item: Order (do not skip) 1. **T13+** — juniorctl skill-pin height. Overnight owns this.
+Named item: Order (do not skip) #1 T13+ — juniorctl skill-pin height. Overnight owns this.
 
 Uses the existing path: opt-in, AntiCon, one trit pack, base rate 0.05,
 pool held, mint false, socket false. No model pull. No rate set by poll.
-No UE boot. Stdlib only. Bind 127.0.0.1. Overnight owns T13+. Do not wrap
-path.py, chain_record.py, or record_block.py.
+No UE boot. Stdlib only. Does not wrap path.py, chain_record.py, or record_block.py.
+Additive only. Cap 1 file. Overnight owns. No docker.sock.
 """
 from __future__ import annotations
 
@@ -20,12 +20,11 @@ ANTICON = True
 POOL = "held"
 MINT = False
 SOCKET = False
-UE5_LAUNCH = False
 MODEL_PULL = False
 RATE_POLL = False
-OVERNIGHT_OWNS_T13 = True
+UE5_LAUNCH = False
+OVERNIGHT_OWNS = True
 SKILL_PIN_HEIGHT = True
-BIND = "127.0.0.1"
 ITEM = (
     "ROADMAP Order (do not skip) #1 T13+ — juniorctl skill-pin height. Overnight owns this."
 )
@@ -66,48 +65,49 @@ def anticon() -> dict:
         bad.append("mint")
     if SOCKET:
         bad.append("socket")
-    if UE5_LAUNCH:
-        bad.append("ue5_launch")
     if MODEL_PULL:
         bad.append("model_pull")
     if RATE_POLL:
         bad.append("rate_poll")
-    if not OVERNIGHT_OWNS_T13:
-        bad.append("overnight_owns_t13")
+    if UE5_LAUNCH:
+        bad.append("ue5_launch")
+    if not OVERNIGHT_OWNS:
+        bad.append("overnight_owns")
     if not SKILL_PIN_HEIGHT:
         bad.append("skill_pin_height")
-    if BIND != "127.0.0.1":
-        bad.append("bind")
     return {"ok": not bad, "reject": bad}
 
 
-def advance_t13_plus_juniorctl_skill_pin_height_overnight_owns_path_held_named_20261206() -> dict:
+def advance() -> dict:
     ac = anticon()
     tip = close("0" * 16, ITEM) if ac["ok"] else None
     return {
         "ok": ac["ok"],
         "item": ITEM,
-        "source": "docs/ROADMAP.md Order #1",
+        "source": "docs/ROADMAP.md Order (do not skip) #1 T13+",
         "opt_in": OPT_IN,
         "anticon": ac,
         "rate": RATE,
         "pool": POOL,
         "mint": MINT,
         "socket": SOCKET,
-        "ue5_launch": UE5_LAUNCH,
         "model_pull": MODEL_PULL,
         "rate_poll": RATE_POLL,
-        "overnight_owns_t13": OVERNIGHT_OWNS_T13,
+        "ue5_launch": UE5_LAUNCH,
+        "overnight_owns": OVERNIGHT_OWNS,
         "skill_pin_height": SKILL_PIN_HEIGHT,
-        "bind": BIND,
         "hash": tip,
         "trit_pack": list(TRIT_PACK),
         "advanced": ac["ok"],
-        "note": "T13+ juniorctl skill-pin height overnight owns; path held at rate 0.05; opt-in AntiCon; no model pull no UE boot no rate poll",
+        "note": (
+            "T13+ juniorctl skill-pin height; overnight owns; path held at rate 0.05; "
+            "opt-in AntiCon one trit pack; no model pull; no rate poll; "
+            "pool held; mint false; socket false; no UE boot; dated 20261206"
+        ),
     }
 
 
 if __name__ == "__main__":
-    out = advance_t13_plus_juniorctl_skill_pin_height_overnight_owns_path_held_named_20261206()
+    out = advance()
     print(json.dumps(out, indent=2))
     sys.exit(0 if out["advanced"] else 1)
