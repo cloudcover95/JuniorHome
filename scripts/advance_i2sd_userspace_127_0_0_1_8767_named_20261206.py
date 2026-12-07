@@ -1,13 +1,11 @@
 #!/usr/bin/env python3
-"""Advance ROADMAP Order #3 i2sd userspace named item.
+"""Advance ROADMAP Order #3 named item: i2sd userspace 127.0.0.1:8767.
 
-Named item: ROADMAP Order (do not skip) #3 i2sd userspace — 127.0.0.1:8767. No docker.sock.
-
-Additive only. Does not wrap path.py, chain_record.py, or record_block.py.
-Uses the existing path: opt-in, AntiCon, one trit pack, base rate 0.05,
-pool held, mint false, socket false. No model pull. No rate set by poll.
-No UE boot. Stdlib only. Bind 127.0.0.1. No docker.sock.
-Dated 20261206.
+Additive status stub. Opt-in. AntiCon. One trit pack.
+base rate 0.05. Pool held. mint false. socket false.
+No model pull. No UE boot. No docker.sock. Path held.
+Stdlib only. Bind 127.0.0.1. Does not wrap path.py,
+chain_record.py, or record_block.py. Dated 20261206.
 """
 from __future__ import annotations
 
@@ -28,8 +26,8 @@ I2SD_BIND = "127.0.0.1"
 I2SD_PORT = 8767
 BIND = "127.0.0.1"
 ITEM = (
-    "ROADMAP Order (do not skip) #3 i2sd userspace — "
-    "127.0.0.1:8767. No docker.sock."
+    "ROADMAP Order #3 i2sd userspace — 127.0.0.1:8767 status held. "
+    "No docker.sock."
 )
 TRIT_PACK = (1, 0, -1, 1, 0, -1)
 
@@ -89,7 +87,7 @@ def advance() -> dict:
     return {
         "ok": ac["ok"],
         "item": ITEM,
-        "source": "docs/ROADMAP.md",
+        "source": "docs/ROADMAP.md Order #3",
         "opt_in": OPT_IN,
         "anticon": ac,
         "rate": RATE,
@@ -106,10 +104,10 @@ def advance() -> dict:
         "trit_pack": list(TRIT_PACK),
         "advanced": ac["ok"],
         "note": (
-            "i2sd userspace 127.0.0.1:8767 no docker.sock; "
+            "i2sd userspace 127.0.0.1:8767 status held; "
             "path held at rate 0.05; opt-in AntiCon one trit pack; "
             "no model pull; no rate poll; pool held; mint false; socket false; "
-            "no UE boot; bind 127.0.0.1; dated 20261206"
+            "no UE boot; bind 127.0.0.1; no docker.sock; dated 20261206"
         ),
         "date": "20261206",
     }
