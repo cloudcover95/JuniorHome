@@ -5,9 +5,9 @@ Additive status stub. Opt-in. AntiCon. One trit pack.
 base rate 0.05. Pool held. mint false. socket false.
 No model pull. No UE boot. Stdlib only. Path held.
 juniorctl skill-pin height. Overnight owns this.
+Do not recreate paused slots. No rate poll.
 Does not wrap path.py, chain_record.py, or record_block.py.
 Dated 20261210.
-No rate poll. Do not recreate paused slots.
 """
 from pathlib import Path
 
@@ -26,9 +26,9 @@ ANTICON = True
 TRIT_PACK = 1
 BIND = ("127.0.0.1", 0)  # no listen; socket false
 SKILL_PIN = "juniorctl skill-pin height"
-OVERNIGHT_OWNS = True
-RATE_POLL = False
+OWNER = "Overnight"
 PAUSED_SLOTS = False
+RATE_POLL = False
 
 
 def status() -> dict:
@@ -48,10 +48,10 @@ def status() -> dict:
         "trit_pack": TRIT_PACK,
         "bind": f"{BIND[0]}:{BIND[1]}",
         "skill_pin": SKILL_PIN,
-        "overnight_owns": OVERNIGHT_OWNS,
-        "rate_poll": RATE_POLL,
+        "owner": OWNER,
         "paused_slots": PAUSED_SLOTS,
-        "note": "T13+ advance stub dated 20261210; juniorctl skill-pin height; overnight owns this; path held; no model pull; no UE boot; no rate poll; do not recreate paused slots",
+        "rate_poll": RATE_POLL,
+        "note": "T13+ advance stub dated 20261210; juniorctl skill-pin height; overnight owns this; path held; no model pull; no UE boot; do not recreate paused slots; no rate poll",
         "roadmap": "ROADMAP Order #1 T13+ \u2014 juniorctl skill-pin height. Overnight owns this.",
     }
 
