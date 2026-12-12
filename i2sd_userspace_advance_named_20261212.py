@@ -4,10 +4,10 @@
 Additive status stub. Opt-in. AntiCon. One trit pack.
 base rate 0.05. Pool held. mint false. socket false.
 No model pull. No UE boot. Stdlib only. Path held.
-Bind 127.0.0.1:8767. No docker.sock.
+Bind 127.0.0.1:8767. No docker.sock. No rate poll.
 Dated 20261212.
 Does not wrap path.py, chain_record.py, or record_block.py.
-No rate poll. Do not recreate paused slots.
+Do not recreate paused slots.
 """
 from pathlib import Path
 
@@ -24,8 +24,9 @@ UE_BOOT = False
 OPT_IN = True
 ANTICON = True
 TRIT_PACK = 1
-BIND = ("127.0.0.1", 8767)  # documented bind; socket false in this stub
+BIND = ("127.0.0.1", 8767)
 DOCKER_SOCK = False
+PROBE_ONLY = True
 RATE_POLL = False
 PAUSED_SLOTS = False
 
@@ -47,9 +48,10 @@ def status() -> dict:
         "trit_pack": TRIT_PACK,
         "bind": f"{BIND[0]}:{BIND[1]}",
         "docker_sock": DOCKER_SOCK,
+        "probe_only": PROBE_ONLY,
         "rate_poll": RATE_POLL,
         "paused_slots": PAUSED_SLOTS,
-        "note": "i2sd userspace advance stub dated 20261212; 127.0.0.1:8767; no docker.sock; path held; no model pull; no UE boot; no rate poll; do not recreate paused slots",
+        "note": "i2sd userspace advance stub dated 20261212; bind 127.0.0.1:8767; no docker.sock; path held; no model pull; no UE boot; no rate poll; do not recreate paused slots",
         "roadmap": "ROADMAP Order #3 i2sd userspace \u2014 127.0.0.1:8767. No docker.sock.",
     }
 
