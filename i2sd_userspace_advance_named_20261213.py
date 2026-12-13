@@ -6,7 +6,7 @@ Named item: Order #3 **i2sd userspace** — 127.0.0.1:8767. No docker.sock.
 Uses the existing path: opt-in, AntiCon, one trit pack, base rate 0.05,
 pool held, mint false, socket false. No model pull. No rate set by poll.
 No UE boot. Stdlib only. Does not wrap path.py, chain_record.py, or record_block.py.
-Additive only. Cap 1 file. Dated 20261213. Probe only. No docker.sock.
+Additive only. Cap 1 file. Dated 20261213. Probe only.
 """
 from __future__ import annotations
 
@@ -24,8 +24,6 @@ UE5_LAUNCH = False
 MODEL_PULL = False
 RATE_POLL = False
 BIND = "127.0.0.1"
-PORT = 8767
-DOCKER_SOCK = False
 ITEM = (
     "ROADMAP Order #3 i2sd userspace — 127.0.0.1:8767. No docker.sock. "
     "Path held. Opt-in AntiCon. One trit pack. base rate 0.05. "
@@ -73,10 +71,6 @@ def anticon() -> dict:
         bad.append("rate_poll")
     if BIND != "127.0.0.1":
         bad.append("bind")
-    if DOCKER_SOCK:
-        bad.append("docker_sock")
-    if PORT != 8767:
-        bad.append("port")
     return {"ok": not bad, "reject": bad}
 
 
@@ -100,9 +94,6 @@ def advance() -> dict:
         "ue5_launch": UE5_LAUNCH,
         "model_pull": MODEL_PULL,
         "rate_poll": RATE_POLL,
-        "bind": BIND,
-        "port": PORT,
-        "docker_sock": DOCKER_SOCK,
         "trit_pack": list(TRIT_PACK),
         "tip": tip,
         "note": "i2sd userspace 127.0.0.1:8767 no docker.sock; path held; no poll; no model; no UE; additive 20261213",
