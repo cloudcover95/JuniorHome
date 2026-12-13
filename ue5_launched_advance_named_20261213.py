@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Advance named ROADMAP item: UE5 launched.
 
-Named item: Order #5 **UE5 launched** — JUNIOR_UE5=1 and watts>=80.
-Default FrameForge2D. os_route.launch false until then.
+Named item: Order #5 **UE5 launched** — JUNIOR_UE5=1 and watts>=80. Default FrameForge2D. os_route.launch false until then.
 
 Uses the existing path: opt-in, AntiCon, one trit pack, base rate 0.05,
 pool held, mint false, socket false. No model pull. No rate set by poll.
@@ -34,6 +33,10 @@ ITEM = (
 TRIT_PACK = (1, 0, -1, 1, 0, -1)
 SOURCE = "docs/ROADMAP.md Order #5 UE5 launched"
 ORDER = 5
+JUNIOR_UE5 = False
+WATTS_MIN = 80
+OS_ROUTE_LAUNCH = False
+DEFAULT_SURFACE = "FrameForge2D"
 
 _ENC = {0: 0, 1: 1, -1: 2}
 
@@ -73,6 +76,8 @@ def anticon() -> dict:
         bad.append("rate_poll")
     if BIND != "127.0.0.1":
         bad.append("bind")
+    if OS_ROUTE_LAUNCH:
+        bad.append("os_route_launch")
     return {"ok": not bad, "reject": bad}
 
 
@@ -96,9 +101,13 @@ def advance() -> dict:
         "ue5_launch": UE5_LAUNCH,
         "model_pull": MODEL_PULL,
         "rate_poll": RATE_POLL,
+        "junior_ue5": JUNIOR_UE5,
+        "watts_min": WATTS_MIN,
+        "os_route_launch": OS_ROUTE_LAUNCH,
+        "default_surface": DEFAULT_SURFACE,
         "trit_pack": list(TRIT_PACK),
         "tip": tip,
-        "note": "UE5 launched condition held; default FrameForge2D; os_route.launch false; path held; no poll; no model; no UE boot; additive 20261213",
+        "note": "UE5 launched only on JUNIOR_UE5=1 and watts>=80; default FrameForge2D; os_route.launch false; path held; no poll; no model; no UE; additive 20261213",
     }
 
 
