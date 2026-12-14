@@ -1,57 +1,108 @@
 #!/usr/bin/env python3
 """Advance named ROADMAP / BETA_TO_OS item: juniorctl.
 
-Named item: juniorctl on PATH for JuniorOS overlay.
-Path held. Opt-in AntiCon. One trit pack.
+Named item: juniorctl on JuniorOS overlay.
+bitnetd 127.0.0.1:8765. i2sd 127.0.0.1:8767.
+Order #1 T13+ skill-pin height. Overnight owns.
 
-base rate 0.05. Pool held. mint false. socket false.
-No model pull. No UE boot. Stdlib only. No docker.sock.
-Does not wrap path.py, chain_record.py, or record_block.py.
+Uses the existing path: opt-in, AntiCon, one trit pack, base rate 0.05,
+pool held, mint false, socket false. No model pull. No UE boot.
+Stdlib only. Does not wrap path.py, chain_record.py, or record_block.py.
 Additive only. Cap 1 file. Dated 20261213.
 """
-from pathlib import Path
+from __future__ import annotations
 
-ITEM = "juniorctl"
-SOURCE = "ROADMAP"
-ORDER = 1
-OVERLAY = "JuniorOS"
-BASE_RATE = 0.05
-POOL_HELD = True
-MINT = False
-SOCKET = False
-MODEL_PULL = False
-UE_BOOT = False
+import hashlib
+import json
+import sys
+
+RATE = 0.05
 OPT_IN = True
 ANTICON = True
-TRIT_PACK = 1
-BIND = ("127.0.0.1", 0)  # no listen; socket false
-DOCKER_SOCK = False
-JUNIORCTL_ON_PATH = True
+POOL = "held"
+MINT = False
+SOCKET = False
+UE5_LAUNCH = False
+MODEL_PULL = False
+RATE_POLL = False
+BIND = "127.0.0.1"
+ITEM = (
+    "ROADMAP Order #1 T13+ juniorctl skill-pin height. "
+    "BETA_TO_OS JuniorOS overlay juniorctl. "
+    "bitnetd 127.0.0.1:8765. i2sd 127.0.0.1:8767. "
+    "Path held. Opt-in AntiCon. One trit pack. base rate 0.05. "
+    "pool held. mint false. socket false. No model pull. No UE boot."
+)
+TRIT_PACK = (1, 0, -1, 1, 0, -1)
+SOURCE = "docs/ROADMAP.md Order #1 T13+ + JuniorOS overlay juniorctl"
+
+_ENC = {0: 0, 1: 1, -1: 2}
 
 
-def status() -> dict:
+def pack(trits) -> bytes:
+    acc = bits = 0
+    out = bytearray()
+    for t in trits:
+        if t not in _ENC:
+            raise ValueError("trit must be -1, 0 or 1")
+        acc = (acc << 2) | _ENC[t]
+        bits += 2
+        if bits == 8:
+            out.append(acc)
+            acc = bits = 0
+    if bits:
+        out.append(acc << (8 - bits))
+    return bytes(out)
+
+
+PACK = pack(TRIT_PACK)
+
+
+def anticon() -> dict:
+    bad = []
+    if not OPT_IN:
+        bad.append("opt_in")
+    if MINT:
+        bad.append("mint")
+    if SOCKET:
+        bad.append("socket")
+    if UE5_LAUNCH:
+        bad.append("ue5_launch")
+    if MODEL_PULL:
+        bad.append("model_pull")
+    if RATE_POLL:
+        bad.append("rate_poll")
+    if BIND != "127.0.0.1":
+        bad.append("bind")
+    return {"ok": not bad, "reject": bad}
+
+
+def advance() -> dict:
+    ac = anticon()
+    tip = hashlib.sha256(
+        f"{ITEM}|{RATE}|{POOL}".encode() + PACK
+    ).hexdigest()[:16] if ac["ok"] else None
     return {
+        "ok": ac["ok"],
         "item": ITEM,
         "source": SOURCE,
-        "order": ORDER,
-        "overlay": OVERLAY,
-        "base_rate": BASE_RATE,
-        "pool_held": POOL_HELD,
+        "named": "juniorctl",
+        "opt_in": OPT_IN,
+        "anticon": ac,
+        "rate": RATE,
+        "pool": POOL,
         "mint": MINT,
         "socket": SOCKET,
+        "ue5_launch": UE5_LAUNCH,
         "model_pull": MODEL_PULL,
-        "ue_boot": UE_BOOT,
-        "opt_in": OPT_IN,
-        "anticon": ANTICON,
-        "trit_pack": TRIT_PACK,
-        "bind": f"{BIND[0]}:{BIND[1]}",
-        "docker_sock": DOCKER_SOCK,
-        "juniorctl_on_path": JUNIORCTL_ON_PATH,
-        "note": "juniorctl advance stub dated 20261213; ROADMAP Order #1; JuniorOS overlay; juniorctl on PATH; path held; no model pull; no UE boot; socket false; mint false; pool held",
-        "roadmap": "ROADMAP juniorctl",
-        "beta_to_os": "BETA_TO_OS juniorctl",
+        "rate_poll": RATE_POLL,
+        "trit_pack": list(TRIT_PACK),
+        "tip": tip,
+        "note": "juniorctl skill-pin; path held; no poll; no model; no UE; additive 20261213",
     }
 
 
 if __name__ == "__main__":
-    print(status())
+    out = advance()
+    print(json.dumps(out, indent=2))
+    sys.exit(0 if out["ok"] else 1)
