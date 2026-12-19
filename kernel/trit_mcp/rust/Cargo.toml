@@ -1,0 +1,9 @@
+[package]
+name = "junior-trit-mcp-rs"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Zero-crate std-only Rust safe FFI & MCP stdio layer over libjunior_trit_mcp (n >= 1e5 batch gate, goldend-osai-omega/1)"
+
+# Zero external dependencies: honors juniorcloud-stack.md (no Arrow/Parquet/Tokio bloat).
+[dependencies]

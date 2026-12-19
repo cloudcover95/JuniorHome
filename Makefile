@@ -1,6 +1,6 @@
 # path: Makefile
 
-.PHONY: install test lint format clean build check-platform cross-test platform-info
+.PHONY: install test lint format clean build check-platform cross-test platform-info gate
 
 install:
 	python -m pip install --upgrade pip
@@ -44,3 +44,9 @@ install-apple:
 
 install-cpu:
 	pip install -e .[cpu,dev]
+
+# Local-first JuniorHome <-> JuniorOS control gate + C11/NEON trit_mcp kernel gate (127.0.0.1 only)
+gate:
+	python3 ports/junioros_control_gate.py --selftest
+	python3 src/juniorctl_recursive_pin.py --selftest
+	$(MAKE) -C kernel/trit_mcp selftest
