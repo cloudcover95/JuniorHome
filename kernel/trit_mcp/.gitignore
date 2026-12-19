@@ -6,3 +6,5 @@ rust/target/
 *.o
 __pycache__/
 .DS_Store
+!include/
+!include/*.h
