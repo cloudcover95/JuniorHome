@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Bench the icosahedron trit-pack math against the training phase gate
-and emit a Gaia receipt so JuniorHome nodes can monitor it.
+"""Bench the icosahedron trit-pack math against the training phase gate,
+emit a Gaia receipt, and call the JuniorHome utility feedback hook.
 """
 from __future__ import annotations
 
@@ -25,6 +25,12 @@ except ImportError:
     def emit_receipt(note: str, prev: str = "", pack: bytes = b"") -> str:
         return "no_emitter"
 
+try:
+    from kernel.hooks.utility_feedback import hook
+except ImportError:
+    def hook(source, status, detail=None, runtime=None):
+        return {"skipped": True}
+
 MESH = Path.home() / ".juniorhome" / "gaia_mesh"
 MESH.mkdir(parents=True, exist_ok=True)
 LOG = MESH / "icosa_trit_bench.jsonl"
@@ -41,6 +47,10 @@ def run() -> dict:
     }
     close = emit_receipt(f"icosa_trit_bench turns=3 phase={phase['phase']}")
     result["gaia_close"] = close
+
+    # Feedback into JuniorHome utility + Obsidian icosa group
+    hook("icosa_trit", "cycle_complete", {"turns": 3, "close": close, "phase": phase["phase"]})
+
     with LOG.open("a") as f:
         f.write(json.dumps(result) + "\n")
     return result
