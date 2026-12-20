@@ -1,0 +1,9 @@
+[package]
+name = "junior_trit_async"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+path = "src/async_trit_pack.rs"
+
+# Zero external crates. std only.
