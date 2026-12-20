@@ -3,8 +3,7 @@
 Protocol: goldend-osai-omega/1
 Rate 0.05, mint=false, socket=false, model_pull=false, bind=127.0.0.1
 
-Thin stdio bridge that existing Home harnesses can call instead of
-older bitnetd / local MCP endpoints. Additive only.
+Thin stdio bridge. After each runtime tick, emits a Gaia-mesh receipt.
 """
 import json
 import subprocess
@@ -15,28 +14,20 @@ KERNEL_DIR = Path(__file__).resolve().parent
 MCPD = KERNEL_DIR / "bin" / "junior_trit_mcpd"
 PYTHON_BRIDGE = KERNEL_DIR / "trit_mcp_server.py"
 
+try:
+    from gaia_receipt_emitter import emit as emit_receipt
+except ImportError:
+    def emit_receipt(note: str, prev: str = "", pack: bytes = b"") -> str:
+        return "no_emitter"
+
 def _rpc(method: str, params: dict | None = None) -> dict:
-    """Send one JSON-RPC line to the MCP daemon (or Python fallback)."""
     req = {"jsonrpc": "2.0", "id": 1, "method": method, "params": params or {}}
     line = json.dumps(req) + "\n"
-    # Prefer compiled daemon; fall back to Python T0/T1 bridge if present.
     if MCPD.exists():
-        proc = subprocess.run(
-            [str(MCPD)],
-            input=line,
-            text=True,
-            capture_output=True,
-            timeout=5,
-        )
+        proc = subprocess.run([str(MCPD)], input=line, text=True, capture_output=True, timeout=5)
         out = proc.stdout.strip()
     elif PYTHON_BRIDGE.exists():
-        proc = subprocess.run(
-            [sys.executable, str(PYTHON_BRIDGE)],
-            input=line,
-            text=True,
-            capture_output=True,
-            timeout=5,
-        )
+        proc = subprocess.run([sys.executable, str(PYTHON_BRIDGE)], input=line, text=True, capture_output=True, timeout=5)
         out = proc.stdout.strip()
     else:
         return {"error": "no_trit_mcp_binary_or_bridge"}
@@ -55,7 +46,7 @@ def invoke_tool(name: str, args: dict) -> dict:
     return _rpc("tools/call", {"name": name, "arguments": args})
 
 def home_runtime_tick(runtime: str) -> dict:
-    """Thin adapter for the six JuniorHome runtimes."""
+    """Tick one of the six runtimes and emit a Gaia receipt."""
     mapping = {
         "vault": "juniorhome.runtime_tick",
         "media": "juniorhome.runtime_tick",
@@ -65,7 +56,10 @@ def home_runtime_tick(runtime: str) -> dict:
         "os": "juniorhome.runtime_tick",
     }
     tool = mapping.get(runtime, "juniorhome.runtime_tick")
-    return invoke_tool(tool, {"runtime": runtime})
+    result = invoke_tool(tool, {"runtime": runtime})
+    close = emit_receipt(f"harness_tick runtime={runtime} ok={result.get('error') is None}")
+    result["gaia_close"] = close
+    return result
 
 if __name__ == "__main__":
-    print(json.dumps(ping(), indent=2))
+    print(json.dumps(home_runtime_tick("os"), indent=2))
