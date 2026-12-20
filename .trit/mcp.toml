@@ -1,0 +1,24 @@
+[protocol]
+id = "goldend-osai-omega/1"
+bind_host = "127.0.0.1"
+mesh_dir = "~/.juniorhome/gaia_mesh"
+ue5_launch = false
+ml_kem = false
+docker_default = false
+mint = false
+socket = false
+
+[kernel]
+backend = "trit"
+precision = "I2_S"
+fieldcore_n = 32
+fieldcore_cap = 64
+
+[active_modules]
+juniorhome = true
+juniorllm = true
+osai = true
+goldend = true
+junioromega = true
+frameforge = true
+terraforms = true
