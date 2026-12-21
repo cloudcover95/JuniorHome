@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>JuniorHome Stock Viewport</title>
+  <style>
+    body { font-family: ui-monospace, monospace; background: #0a0c10; color: #c8c8c8; margin: 1.5rem; }
+    h1 { font-size: 1rem; color: #00ff88; letter-spacing: 0.08em; }
+    pre { background: #12161d; border: 1px solid #222; padding: 1rem; overflow: auto; }
+  </style>
+</head>
+<body>
+  <h1>STOCK VIEWPORT — 127.0.0.1 — PAPER</h1>
+  <p>Read-only. Run <code>python -m kernel.ui.stock_viewport.status</code> and paste, or serve this file locally.</p>
+  <pre id="out">waiting for snapshot…</pre>
+  <script>
+    // Operator can replace this with a fetch to a local status endpoint.
+    document.getElementById("out").textContent = "No live socket. Status module writes JSON to stdout.";
+  </script>
+</body>
+</html>
