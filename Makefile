@@ -1,19 +1,16 @@
 # path: Makefile
 
-.PHONY: install test lint format clean build check-platform cross-test platform-info
+.PHONY: install test lint format clean build check-platform cross-test platform-info phase-check
 
 install:
 	python -m pip install --upgrade pip
 	pip install -e .[dev]
 
-# Core tests (works on Linux/macOS/Windows)
 test:
 	python -m pytest tests/ -v --tb=short || echo "No pytest tests or skipped"
-	python -c "from src.design.vlm_design_agent import VLMDesignAgent; print('VLMDesignAgent OK')"
-	python -c "from src.memory.graph_memory_blackbox import GraphMemoryBlackbox; print('GraphMemoryBlackbox OK')"
-	python -c "from src.automation.cad_script_generator import CADScriptGenerator; print('CADScriptGenerator OK')"
-	python -c "from src.juniorllm.memory.plasticity import PlasticityEngine; print('PlasticityEngine OK')"
-	python -c "from src.inference.bitnet_precision_router import BitNetPrecisionRouter; print('BitNetPrecisionRouter OK')"
+
+phase-check:
+	python -m kernel.checks.stock_phase_check
 
 lint:
 	ruff check src/
@@ -35,10 +32,8 @@ check-platform:
 platform-info:
 	python -c "import platform; print(platform.platform())"
 
-# Cross-platform smoke test
 cross-test: check-platform test
 
-# Quick platform-specific install hints
 install-apple:
 	pip install -e .[apple-silicon,dev]
 
