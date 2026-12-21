@@ -2,7 +2,7 @@
 """Consume a JuniorStock research payload.
 Protocol: goldend-osai-omega/1
 
-Paper gate + tritvec ingest. No broker. No HID.
+Paper gate + tritvec ingest + Gaia receipt. No broker. No HID.
 """
 from __future__ import annotations
 
@@ -11,11 +11,24 @@ from typing import Any
 from kernel.stock.ingest_trit import ingest
 from kernel.train.paper_gate_runtime import run_paper
 
+try:
+    from kernel.trit_mcp.gaia_receipt_emitter import emit as emit_receipt
+except ImportError:
+    def emit_receipt(note: str, prev: str = "", pack: bytes = b"") -> str:
+        return "no_emitter"
+
 
 def consume(payload: dict[str, Any]) -> dict[str, Any]:
     action = payload.get("action", "HOLD")
     if action == "HOLD" or float(payload.get("qty", 0)) <= 0:
-        return {"ok": True, "skipped": "hold", "protocol": "goldend-osai-omega/1"}
+        close = emit_receipt(f"stock_research hold asset={payload.get('asset_id')}")
+        return {
+            "ok": True,
+            "skipped": "hold",
+            "gaia_close": close,
+            "protocol": "goldend-osai-omega/1",
+            "model_pull": False,
+        }
 
     paper = run_paper(
         ticker=str(payload.get("asset_id", "")),
@@ -26,10 +39,14 @@ def consume(payload: dict[str, Any]) -> dict[str, Any]:
         source="swarm_research",
     )
     trit = ingest(payload)
+    close = emit_receipt(
+        f"stock_research asset={payload.get('asset_id')} action={action} pass={paper.get('decision', {}).get('pass')}"
+    )
     return {
         "ok": True,
         "paper": paper,
         "tritvec": trit,
+        "gaia_close": close,
         "hardware_allowed": False,
         "protocol": "goldend-osai-omega/1",
         "model_pull": False,
