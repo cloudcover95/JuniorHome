@@ -6,16 +6,23 @@
   <style>
     body { font-family: ui-monospace, monospace; background: #0a0c10; color: #c8c8c8; margin: 1.5rem; }
     h1 { font-size: 1rem; color: #00ff88; letter-spacing: 0.08em; }
-    pre { background: #12161d; border: 1px solid #222; padding: 1rem; overflow: auto; }
+    pre { background: #12161d; border: 1px solid #222; padding: 1rem; overflow: auto; max-height: 70vh; }
   </style>
 </head>
 <body>
-  <h1>STOCK VIEWPORT — 127.0.0.1 — PAPER</h1>
-  <p>Read-only. Run <code>python -m kernel.ui.stock_viewport.status</code> and paste, or serve this file locally.</p>
-  <pre id="out">waiting for snapshot…</pre>
+  <h1>STOCK VIEWPORT — 127.0.0.1 — PAPER — READ ONLY</h1>
+  <pre id="out">loading…</pre>
   <script>
-    // Operator can replace this with a fetch to a local status endpoint.
-    document.getElementById("out").textContent = "No live socket. Status module writes JSON to stdout.";
+    async function tick() {
+      try {
+        const r = await fetch("/status");
+        document.getElementById("out").textContent = JSON.stringify(await r.json(), null, 2);
+      } catch (e) {
+        document.getElementById("out").textContent = String(e);
+      }
+    }
+    tick();
+    setInterval(tick, 3000);
   </script>
 </body>
 </html>
