@@ -2,12 +2,14 @@
 """Consume a JuniorStock research payload.
 Protocol: goldend-osai-omega/1
 
-Paper gate + tritvec ingest + Gaia receipt. No broker. No HID.
+Paper gate + tritvec ingest + Gaia receipt + dialect identity.
+No broker. No HID.
 """
 from __future__ import annotations
 
 from typing import Any
 
+from kernel.stock.dialect import identity
 from kernel.stock.ingest_trit import ingest
 from kernel.train.paper_gate_runtime import run_paper
 
@@ -19,12 +21,14 @@ except ImportError:
 
 
 def consume(payload: dict[str, Any]) -> dict[str, Any]:
+    ident = identity(payload)
     action = payload.get("action", "HOLD")
     if action == "HOLD" or float(payload.get("qty", 0)) <= 0:
-        close = emit_receipt(f"stock_research hold asset={payload.get('asset_id')}")
+        close = emit_receipt(f"stock_research hold asset={payload.get('asset_id')} sig={ident['sig']}")
         return {
             "ok": True,
             "skipped": "hold",
+            "identity": ident,
             "gaia_close": close,
             "protocol": "goldend-osai-omega/1",
             "model_pull": False,
@@ -40,12 +44,13 @@ def consume(payload: dict[str, Any]) -> dict[str, Any]:
     )
     trit = ingest(payload)
     close = emit_receipt(
-        f"stock_research asset={payload.get('asset_id')} action={action} pass={paper.get('decision', {}).get('pass')}"
+        f"stock_research asset={payload.get('asset_id')} action={action} sig={ident['sig']}"
     )
     return {
         "ok": True,
         "paper": paper,
         "tritvec": trit,
+        "identity": ident,
         "gaia_close": close,
         "hardware_allowed": False,
         "protocol": "goldend-osai-omega/1",
