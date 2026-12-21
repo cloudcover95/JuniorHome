@@ -1,6 +1,6 @@
 # path: Makefile
 
-.PHONY: install test lint format clean build check-platform cross-test platform-info phase-check runtime-check session-check
+.PHONY: install test lint format clean build check-platform cross-test platform-info phase-check runtime-check session-check train-check
 
 install:
 	python -m pip install --upgrade pip
@@ -17,6 +17,9 @@ runtime-check:
 
 session-check:
 	python -m kernel.checks.session_phase_check
+
+train-check:
+	python -m kernel.checks.train_phase_check
 
 lint:
 	ruff check src/
