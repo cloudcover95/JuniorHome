@@ -189,7 +189,14 @@ def validate_module(obj: dict, content=None) -> Draft:
         if FORBIDDEN_TEXT.search(s):
             errors.append(f"{p}: contains code, a path or a URL, which module data may not contain")
 
-    schema = scenedata.ff_module("schema")
+    try:
+        schema = scenedata.ff_module("schema")
+    except Exception as e:
+        errors.append(f"FrameForge schema validator unavailable: {type(e).__name__}: {e}")
+        d = Draft(str(obj.get("id", "")), str(obj.get("name", "")), {}, "")
+        d.errors = errors
+        d.warnings = warnings
+        return d
     known_fighters = set(content.fighters)
     new_fighter = None
 
