@@ -14,11 +14,11 @@ import logging
 import uuid
 from typing import Any, Dict, List, Optional
 
-from ..docker_manager import DockerManager
+from ..juniorhome.docker_manager import DockerManager
 
-from ..second_brain import SecondBrain
+from ..juniorhome.second_brain import SecondBrain
 
-from ..event_bus import EventBus
+from ..juniorhome.event_bus import EventBus
 
 logging.basicConfig(level=logging.INFO, format="[*] %(asctime)s - %(message)s")
 
