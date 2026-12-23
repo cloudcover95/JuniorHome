@@ -23,7 +23,7 @@ from . import config
 
 
 def _llm():
-    return config.repo("JuniorLLM") or Path("/nonexistent-sibling-repo")
+    return config.repo_or_missing("JuniorLLM")
 
 
 def _saved():
@@ -245,6 +245,11 @@ def send(body: str, values: dict, task: str = "chat", ollama_url: str | None = N
         return res
     if be["status"] != "model connected":
         res["result"] = "no model connected"
+        return res
+    if not isinstance(rl.get("scan_prompt"), dict) or "ok" not in rl["scan_prompt"]:
+        res["blocked"] = True
+        res["block_reasons"] = ["JuniorLLM guardrails unavailable"]
+        res["result"] = "blocked: JuniorLLM guardrails unavailable; nothing was sent"
         return res
     if be["ollama"]["reachable"] and be["ollama"]["models"]:
         m = be["ollama"]["model"]

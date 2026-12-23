@@ -27,7 +27,7 @@ _spec = importlib.util.spec_from_file_location("osai_config", HERE / "config.py"
 config = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(config)
 
-OMEGA = config.repo("JuniorOmega") or Path("/nonexistent-sibling-repo")
+OMEGA = config.repo_or_missing("JuniorOmega")
 DATA = config.data() / "omega"
 PORT = config.grpc_port()
 

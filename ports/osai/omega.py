@@ -23,11 +23,11 @@ HERE = Path(__file__).resolve().parent
 
 
 def _omega():
-    return config.repo("JuniorOmega") or Path("/nonexistent-sibling-repo")
+    return config.repo_or_missing("JuniorOmega")
 
 
 def _ff():
-    return config.repo("FrameForge") or Path("/nonexistent-sibling-repo")
+    return config.repo_or_missing("FrameForge")
 
 
 def _odata():
@@ -210,6 +210,9 @@ def cad_box():
 
 
 def cub_mesh():
+    if config.repo("FrameForge") is None:
+        return {"error": "sibling repo FrameForge (scene source) not found; set JH_REPOS or place it next to JuniorHome",
+                "vertices": [], "faces": []}
     d = config.data() / "scene-cub"
     gltf, binf = d / "fighter_cub.gltf", d / "fighter_cub.bin"
     if not gltf.exists():
@@ -258,6 +261,9 @@ def start_receiver() -> dict:
         return {"started": False, "pid": None, "status": st, "managed": mine,
                 "error": None if st["localhost_only"] else "port in use on a non-loopback address",
                 "note": None if mine else "a receiver is already listening that this module did not start; its records may be in another data folder"}
+    if config.repo("JuniorOmega") is None:
+        return {"started": False, "pid": None, "status": st,
+                "error": "sibling repo JuniorOmega not found; set JH_REPOS or place it next to JuniorHome"}
     logs = config.data() / "omega"
     logs.mkdir(parents=True, exist_ok=True)
     try:
