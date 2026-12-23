@@ -18,6 +18,7 @@ Anything new is an engine component for the full stack × hardware full stack in
 - New work is a ports module or engine inside the stack, not a standalone CamelCase product.
 - Hardware classes and core names stay unchanged.
 - Interoperates across repo surface and hardware surface (Apple Silicon MLX/Metal, edge nodes, ternary kernels).
+- **JavaScript forbidden.** Engines are Python, Swift, or C. No Node, no browser runtime, no TS/JS in the stack.
 
 Scene / viewport traits (formerly FrameForge) fold as a ports module under this hub or JuniorStoneField / gaia. Not a product name.
 
@@ -98,6 +99,7 @@ Copy `FrameForge/juniorhome/FrameForge2D` into `apps/` and serve loopback `:8765
 - Core → Intel → orchestration → clients.
 - This repo orchestrates. It does not vendor every tree.
 - New engines are systems-native and interoperable across repo + hardware stack.
+- JavaScript is forbidden. Python / Swift / C only.
 
 ## Next
 
