@@ -137,6 +137,7 @@ class JuniorHomeApp(Gtk.Application):
         split.append(self.stack)
         self.win.set_child(split)
         self.win.connect("close-request", self._on_close)
+        self.attach_panes()
         self.show_screen(self.start_screen or "home")
         self.win.present()
         self.log.info("window opened (GTK %d.%d.%d)", Gtk.get_major_version(), Gtk.get_minor_version(),
@@ -206,6 +207,14 @@ class JuniorHomeApp(Gtk.Application):
                 scr = scr(self)
             out.append((str(sid), str(title or sid), scr))
         return out
+
+    def attach_panes(self):
+        """Header chips, footer status bar and right control pane (jhapp.panes). Never blocks the window."""
+        try:
+            from . import panes
+            panes.attach(self)
+        except Exception as e:
+            self.log.warning("panes not attached: %s", e)
 
     def apply_theme(self):
         st = Gtk.Settings.get_default()
