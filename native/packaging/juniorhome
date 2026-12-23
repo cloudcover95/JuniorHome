@@ -1,0 +1,10 @@
+#!/bin/sh
+# JuniorHome native desktop app launcher. Protocol: goldend-osai-omega/1
+JH_LIB=/opt/juniorhome/lib
+export JH_RESOURCES="${JH_RESOURCES:-/opt/juniorhome/resources}"
+export JH_REPOS="${JH_REPOS:-/opt/juniorhome/resources/repos}"
+export PYTHONPATH="$JH_LIB${PYTHONPATH:+:$PYTHONPATH}"
+export PYTHONDONTWRITEBYTECODE=1
+export GTK_A11Y="${GTK_A11Y:-none}"
+unset RH_LIVE
+exec /usr/bin/python3 -m jhapp "$@"
