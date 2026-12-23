@@ -11,7 +11,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 
-from jhcore import VERSION, climbs, inference, logs, modules_local, osaibridge, paths, settings as settings_mod
+from jhcore import VERSION, climbs, flagstaff, inference, logs, modules_local, osaibridge, paths, settings as settings_mod, state as state_mod
 
 from . import widgets as W
 
@@ -47,6 +47,10 @@ class HomeScreen(Screen):
         box, self.widget = W.page("JuniorHome", "Standalone native Linux app. Local core, loopback only, works offline.")
         self.summary = W.label("")
         box.append(self.summary)
+        self.flagstaff_lbl = W.label("", "title-3")
+        box.append(self.flagstaff_lbl)
+        self.history_lbl = W.label("")
+        box.append(self.history_lbl)
         box.append(W.heading("Modules"))
         self.modbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         box.append(self.modbox)
@@ -56,8 +60,26 @@ class HomeScreen(Screen):
         box.append(W.row(W.button("Refresh", lambda b: self.on_show())))
 
     def on_show(self):
-        from ports.scene import data as sd
-        c = sd.Content()
+        fs = state_mod.safe_call(flagstaff.evaluate)
+        if fs["ok"]:
+            r = fs["value"]
+            self.flagstaff_lbl.set_text(f"Flagstaff 6-vote: {r['status']} ({r['passed']}/{r['total']})")
+        else:
+            self.flagstaff_lbl.set_text(f"Flagstaff check error: {fs['error']}")
+        runs = state_mod.safe_call(state_mod.recent_runs, 5)
+        if runs["ok"] and runs["value"]:
+            latest = runs["value"][0]
+            self.history_lbl.set_text(f"Recent local runs: {len(runs['value'])} (latest: {latest.get('kind')} - {latest.get('summary')})")
+        else:
+            self.history_lbl.set_text("No module runs recorded yet. Open Scene, StoneField, or KoiRig to run a check.")
+        scene_note = "unavailable"
+        try:
+            from ports.scene import data as sd
+            c = sd.Content()
+            scene_note = (f"{len(c.fighter_ids())} fighters, {len(c.stages)} stages, "
+                          f"{len([m for m in c.user_modules if m['enabled']])} enabled user modules")
+        except Exception as e:
+            scene_note = f"unavailable ({type(e).__name__}: {e})"
         inf = inference.status(self.app.settings)
         try:
             cc = climbs.Climbs().counts()
@@ -66,8 +88,7 @@ class HomeScreen(Screen):
         self.summary.set_text(
             f"Version {VERSION}   |   running from: {paths.install_mode()}   |   protocol goldend-osai-omega/1\n"
             f"Data: {paths.data_dir()}\nConfig: {paths.config_dir()}\nLogs: {paths.log_dir()}\n"
-            f"Scene content: {len(c.fighter_ids())} fighters, {len(c.stages)} stages, "
-            f"{len([m for m in c.user_modules if m['enabled']])} enabled user modules\n"
+            f"Scene content: {scene_note}\n"
             f"Inference: {inf['status']}   |   JuniorClimbs records: {cc}\n"
             f"Local core: {osaibridge.location()}")
         W.clear(self.modbox)
@@ -382,10 +403,18 @@ class InferenceScreen(Screen):
         box.append(self.big)
         self.out = W.mono()
         box.append(self.out)
-        box.append(W.button("Check again", lambda b: self.on_show()))
+        box.append(W.row(
+            W.button("Check again", lambda b: self.on_show()),
+            W.button("Open Settings", lambda b: self.app.navigate("settings"), "suggested-action"),
+        ))
 
     def on_show(self):
-        st = inference.status(self.app.settings)
+        res = state_mod.safe_call(inference.status, self.app.settings)
+        if not res["ok"]:
+            self.big.set_text(f"Inference check error: {res['error']}")
+            W.set_text(self.out, res)
+            return
+        st = res["value"]
         self.big.set_text(st["status"] if st["status"] == "model connected" else
                           "no model connected - set your Ollama URL or JUNIOR_GGUF in Settings")
         W.set_text(self.out, st)
@@ -403,7 +432,8 @@ class HardwareScreen(Screen):
         box.append(W.button("Refresh", lambda b: self.on_show()))
 
     def on_show(self):
-        W.set_text(self.out, modules_local.hardware_status())
+        res = state_mod.safe_call(modules_local.hardware_status)
+        W.set_text(self.out, res["value"] if res["ok"] else {"error": res["error"]})
 
 
 # ---------------- JuniorStock ----------------
@@ -457,12 +487,19 @@ class ReposScreen(Screen):
         box.append(self.tbl)
 
     def load(self, refresh=False):
-        ok, c = osaibridge.call("catalogue", "catalogue", refresh)
+        res = state_mod.safe_call(osaibridge.call, "catalogue", "catalogue", refresh)
         W.clear(self.tbl)
+        if not res["ok"]:
+            self.note.set_text(f"Repo catalogue error: {res['error']}")
+            return
+        ok, c = res["value"]
         if not ok:
             self.note.set_text(f"Repo catalogue {c}")
             return
         repos = c.get("repos", [])
+        if not repos:
+            self.note.set_text("No repositories found under JH_REPOS. Click Refresh after cloning sibling repos.")
+            return
         self.note.set_text(f"{len(repos)} repos. {c.get('note', '')}")
         self.tbl.append(W.table(repos, ["repo", "what", "commit", "branch", "runs_here"]))
 
@@ -626,29 +663,55 @@ class ClimbsScreen(Screen):
         self.say(self.db().sell(self.who.get_text(), W.combo_text(self.item), self.amount.get_value(),
                                 W.combo_text(self.pay), self.desc.get_text()))
 
+    def _empty_hint(self, text: str, action_label: str | None = None, target: str | None = None):
+        self.listbox.append(W.label(text))
+        if action_label and target:
+            self.listbox.append(W.button(action_label, lambda b: self.app.navigate(target), "suggested-action"))
+
     def refresh(self):
         W.clear(self.listbox)
         try:
             db = self.db()
+            counts = db.counts()
             if self.kind == "members":
                 rows = db.members(self.search.get_text().strip())
                 self.listbox.append(W.heading(f"Members ({len(rows)})"))
-                self.listbox.append(W.table(rows, ["full_name", "status", "waiver_signed", "email", "phone", "current_balance", "id"]))
+                if not rows:
+                    self._empty_hint("No members yet. Enter a full name above and click Add member.")
+                else:
+                    self.listbox.append(W.table(rows, ["full_name", "status", "waiver_signed", "email", "phone", "current_balance", "id"]))
             elif self.kind == "waiver":
                 rows = db.waivers()
                 self.listbox.append(W.heading(f"Signed waivers ({len(rows)})"))
-                self.listbox.append(W.table(rows, ["full_name", "signed_at", "signature_name", "version"]))
+                if counts["members"] == 0:
+                    self._empty_hint("No members yet. Add a member first before signing a waiver.", "Go to Climbs: Members", "climbs_members")
+                elif not rows:
+                    self._empty_hint("No signed waivers yet. Enter a member above, check all questions, and sign.")
+                else:
+                    self.listbox.append(W.table(rows, ["full_name", "signed_at", "signature_name", "version"]))
             elif self.kind == "checkin":
                 rows = db.checkins()
                 self.listbox.append(W.heading(f"Recent check-ins ({len(rows)})"))
-                self.listbox.append(W.table(rows, ["timestamp", "full_name", "method"]))
+                if counts["members"] == 0:
+                    self._empty_hint("No members yet. Add a member and sign their waiver before checking in.", "Go to Climbs: Members", "climbs_members")
+                elif not rows:
+                    self._empty_hint("No check-ins recorded yet. Active members can check in above.")
+                else:
+                    self.listbox.append(W.table(rows, ["timestamp", "full_name", "method"]))
             else:
                 rows = db.sales()
                 total = sum(r["amount"] for r in rows)
                 self.listbox.append(W.heading(f"Recorded sales ({len(rows)}), total {total:.2f}"))
-                self.listbox.append(W.table(rows, ["timestamp", "full_name", "type", "amount", "payment_method", "description"]))
+                if counts["members"] == 0:
+                    self._empty_hint("No members yet. Add a member first before recording a sale.", "Go to Climbs: Members", "climbs_members")
+                elif not rows:
+                    self._empty_hint("No sales recorded yet. Select an item and amount above to record a ledger entry.")
+                else:
+                    self.listbox.append(W.table(rows, ["timestamp", "full_name", "type", "amount", "payment_method", "description"]))
         except Exception as e:
-            self.listbox.append(W.label(f"Could not read records: {e}"))
+            err = W.label(f"Could not read records: {type(e).__name__}: {e}")
+            err.add_css_class("error")
+            self.listbox.append(err)
 
     def on_show(self):
         self.refresh()

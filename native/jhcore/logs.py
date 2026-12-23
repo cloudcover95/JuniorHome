@@ -55,7 +55,8 @@ def list_logs() -> list[dict]:
 
 def tail(path, lines: int = 300) -> str:
     try:
-        data = open(path, "rb").read()[-400_000:].decode("utf-8", "replace")
+        with open(path, "rb") as f:
+            data = f.read()[-400_000:].decode("utf-8", "replace")
     except OSError as e:
         return f"(cannot read: {e})"
     return "\n".join(data.splitlines()[-lines:])

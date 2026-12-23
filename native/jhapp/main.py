@@ -24,7 +24,7 @@ import gi  # noqa: E402
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gio, GLib, Gtk  # noqa: E402
 
-from jhcore import VERSION, logs, paths, settings as settings_mod  # noqa: E402
+from jhcore import VERSION, logs, paths, settings as settings_mod, state as state_mod  # noqa: E402
 from jhcore.supervisor import InstanceLock, Supervisor  # noqa: E402
 
 APP_ID = "llc.juniorcloud.JuniorHome"
@@ -92,11 +92,26 @@ class JuniorHomeApp(Gtk.Application):
         Gtk.StyleContext.add_provider_for_display(self.win.get_display(), provider,
                                                   Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
 
-        self.scene = scene_screen.SceneScreen(self)
+        def _try_screen(title, factory):
+            try:
+                return factory()
+            except Exception as e:
+                self.log.warning("screen %s unavailable: %s", title, e)
+                from . import widgets as W
+                class _UnavailableScreen(S.Screen):
+                    def __init__(self, app):
+                        super().__init__(app)
+                        box, self.widget = W.page(title, "This screen requires sibling repositories not present in this checkout.")
+                        err = W.label(f"Unavailable: {type(e).__name__}: {e}")
+                        err.add_css_class("error")
+                        box.append(err)
+                return _UnavailableScreen(self)
+
+        self.scene = _try_screen("Scene", lambda: scene_screen.SceneScreen(self))
         self.screens = {
             "home": S.HomeScreen(self),
             "scene": self.scene,
-            "builder": builder_screen.BuilderScreen(self),
+            "builder": _try_screen("Build a module", lambda: builder_screen.BuilderScreen(self)),
             "stonefield": S.StoneFieldScreen(self),
             "avatar": S.AvatarScreen(self),
             "omega": S.OmegaScreen(self),
@@ -137,7 +152,11 @@ class JuniorHomeApp(Gtk.Application):
         split.append(self.stack)
         self.win.set_child(split)
         self.win.connect("close-request", self._on_close)
-        self.show_screen(self.start_screen or "home")
+        initial = self.start_screen
+        if not initial:
+            st, _ = state_mod.load()
+            initial = st.get("last_screen") or "home"
+        self.show_screen(initial)
         self.win.present()
         self.log.info("window opened (GTK %d.%d.%d)", Gtk.get_major_version(), Gtk.get_minor_version(),
                       Gtk.get_micro_version())
@@ -216,6 +235,9 @@ class JuniorHomeApp(Gtk.Application):
         if row is not None:
             self.show_screen(row.screen_id, select=False)
 
+    def navigate(self, sid: str) -> str:
+        return self.show_screen(sid, select=True)
+
     def show_screen(self, sid: str, select: bool = True):
         if sid not in self.screens:
             sid = "home"
@@ -227,7 +249,11 @@ class JuniorHomeApp(Gtk.Application):
             self.screens[sid].on_show()
         except Exception as e:
             self.log.exception("screen %s failed: %s", sid, e)
-        if sid == "scene":
+        try:
+            state_mod.set_last_screen(sid)
+        except Exception as e:
+            self.log.warning("could not persist last_screen %s: %s", sid, e)
+        if sid == "scene" and hasattr(self.scene, "area"):
             self.scene.area.grab_focus()
         return sid
 
