@@ -1,15 +1,17 @@
-# osai ports module: interface
+# osai ports module (ports/osai): interface
 
-Protocol: goldend-osai-omega/1
+Protocol: `goldend-osai-omega/1`
 
 Status: FINAL for the functions listed here (Dec 23, 2026). Update this file if a
 signature or return shape changes.
 
-Import with the JuniorHome folder on sys.path:
+Import with the JuniorHome checkout folder on sys.path:
 
     from ports.osai import config, omega, prompts, guardrails, stock, catalogue, pagedata
 
-Plain Python, standard library only. No HTTP server, browser or Qt dependency.
+Plain Python, standard library only (grpc and numpy are used only inside the optional
+Omega receiver subprocess, omega_receiver.py). Binds 127.0.0.1 only. No HTTP server,
+browser runtime or JavaScript. No Qt dependency.
 Every function returns plain dicts / lists (JSON-serialisable). Failures are
 reported inside the returned dict (an "error" key, a status string, or ok=false),
 not raised. Repo code runs in a subprocess with its own sys.path, because
@@ -19,26 +21,34 @@ JuniorOmega, JuniorLLM and JuniorStock each have their own package named "core".
 - Mesh: "vertices": [[x, y, z], ...] and "faces": [[i, j, k], ...] (0-based indices).
 - Point cloud: "points": [[x, y, z], ...].
 - Series: plain lists of numbers; "trits" are lists of -1, 0, 1.
+- Status and overview dicts include "protocol": "goldend-osai-omega/1".
+- Scene content (source repo FrameForge) is labelled "scene"; "FrameForge" appears only as source attribution.
+- When a sibling repo is missing, the functions that need it return an error inside the dict.
 
-## osai.config
+## ports.osai.config
 - configure(repos=None, data=None, home=None, runroot=None) -> paths()
 - paths() -> {"protocol", "juniorhome", "runroot", "repos", "data", "home", "omega_python", "omega_grpc_port"}
-- Defaults: runroot = parent of JuniorHome; repos = <runroot>/repos (JuniorOmega, JuniorLLM,
-  JuniorStock, FrameForge, FrameForge2D); data = <runroot>/launcher-data; home = <runroot>/home-full.
+- repo(name) -> Path of a sibling repo or None
+- PROTOCOL = "goldend-osai-omega/1"
+- PINS = {"paper": True, "model_pull": False, "mint": False, "socket": False, "binding": False, "custodial": False}
+- Defaults: runroot = parent of the JuniorHome checkout; repos = JH_REPOS, else <runroot>/repos,
+  else the first of <runroot>/repos and <runroot> that holds a known sibling repo. Sibling repos
+  (JuniorOmega, JuniorLLM, JuniorStock, FrameForge, FrameForge2D) are looked up in JH_REPOS,
+  <runroot>/repos/<name> and <runroot>/<name>. No machine-specific paths are built in; data = <runroot>/launcher-data; home = <runroot>/home-full.
   Environment overrides: JH_RUNROOT, JH_REPOS, JH_DATA_DIR, JH_HOME.
 - The native app can point these at its own folders, e.g.
   config.configure(repos=paths.repos_root(), data=paths.data_dir()).
-- Omega's venv (grpcio, numpy): <repos>/venv-omega/bin/python. If missing, the current interpreter is used.
+- Omega's venv (grpcio, numpy): venv-omega/bin/python in one of the repo folders. If missing, the current interpreter is used.
 
-## osai.omega (JuniorOmega visual layer)
-- receiver_status() -> {"protocol": str, "port": 50051, "listening": bool, "addresses": [str], "localhost_only": bool}
+## ports.osai.omega (JuniorOmega visual layer)
+- receiver_status() -> {"protocol", "port": 50051, "listening": bool, "addresses": [str], "localhost_only": bool}
 - start_receiver() -> {"started": bool, "pid": int|None, "status": receiver_status(), "error": str|None, "managed"?: bool, "note"?: str|None}
   Starts ports/osai/omega_receiver.py: JuniorOmega's own servicer, bound to 127.0.0.1 only.
   (The repo's own serve_grpc binds [::], all interfaces, so it is not used directly.)
-- stop_receiver() -> {"stopped": bool}  (only stops a receiver this core started)
+- stop_receiver() -> {"stopped": bool}  (only stops a receiver this module started)
 - pipeline_probe() -> {"orchestrator": {"grpc_call": str, "direct_call": str}, "stub_files": {path: text},
   "manifold": {"file", "requires": "mlx.core", "mlx_available": bool, "status"}, "mesh_generator": str}
-- overview() -> {"receiver": receiver_status(), "pipeline": pipeline_probe(), "omega_repo": str, "visualizer_note": str}
+- overview() -> {"protocol", "pins", "receiver": receiver_status(), "pipeline": pipeline_probe(), "omega_repo": str, "visualizer_note": str}
 - synthetic_mesh(kind="ellipsoid", n=1220, seed=7) -> [[x, y, z], ...]   kind: "ellipsoid" | "torus" | "sphere"
 - send_synthetic(kind="ellipsoid", n=1220) -> {
     "label": "synthetic test data", "mesh_kind": str, "sent_vertices": int,
@@ -51,16 +61,16 @@ JuniorOmega, JuniorLLM and JuniorStock each have their own package named "core".
 - cad_box() -> {"source", "label", "report": {...}, "vertices", "faces", "obj_written": bool}
   Real OBJ mesh written by JuniorOmega cad/legacy for the repo's bracket fixture.
 - cub_mesh() -> {"source", "vertices", "faces", "baseColorFactor": [r, g, b, a]}
-  FrameForge Cub avatar mesh generated by FrameForge mesh_emit.
+  Scene Cub avatar mesh generated by the scene source repo (FrameForge) mesh_emit; "source" starts with "scene mesh from FrameForge".
 - stonefield_series(n=21) -> {"source", "inputs_note", "rows": [{"hold_wear", "action", "wear", "trit", "margin", "grade"}], "error"}
-- stock_series(n=120, seed=20261223) -> same shape as osai.stock.research()
+- stock_series(n=120, seed=20261223) -> same shape as ports.osai.stock.research()
 
 Limits: Omega's orchestrator pipeline (SVD, sandbox, G-code) is stubbed in the public release;
 src/manifolds/ternary_spatial_manifold.py needs Apple MLX; the Swift scanner needs a Mac/iPhone.
 Omega has no mesh output for StoneField or JuniorStock series; those are returned as rows/series for
 the native app to plot, not converted by Omega.
 
-## osai.prompts (JuniorLLM prompts, routing, guardrails)
+## ports.osai.prompts (JuniorLLM prompts, routing, guardrails)
 - templates() -> [{"id", "name", "source", "kind", "body", "note", "variables": [str]}]
   ids: self_prompt, grok_bot, fable_card, playground, blank.
 - variables(body) -> [str]     placeholders {name} or {{name}}
@@ -70,7 +80,7 @@ the native app to plot, not converted by Omega.
 - list_saved() -> [{"name", "template_id", "saved_at"}]
 - rails(text, task="chat") -> {"scan_prompt": {...}, "guard_mw": {...}, "safety_classifier": {...},
   "model_router": {...}, "intent_router": {...}}   each from JuniorLLM's own code, or {"error": str}
-- backend_status(ollama_url=None, gguf=None, model=None) -> {"status": "model connected"|"no model connected",
+- backend_status(ollama_url=None, gguf=None, model=None) -> {"protocol", "status": "model connected"|"no model connected",
   "ollama": {"url", "reachable", "models", "model", "note"?}, "gguf": {"path", "exists", "llama_cpp", "magic_ok"?, "note"?},
   "weights_downloaded": false}
   Defaults come from JUNIOR_OLLAMA_URL (default http://127.0.0.1:11434) and JUNIOR_GGUF.
@@ -82,38 +92,43 @@ the native app to plot, not converted by Omega.
   "answer" is only set when a real backend returned text.
 - inventory() -> [{"module", "path", "status", "note"}]
 
-## osai.guardrails (text requests and structured model output)
-- check_request(text, task="chat") -> {"ok": bool, "action": "allow"|"warn"|"block", "reasons": [str],
+## ports.osai.guardrails (text requests and structured model output)
+- check_request(text, task="chat") -> {"protocol", "ok": bool, "action": "allow"|"warn"|"block", "reasons": [str],
   "warnings": [str], "redacted_text": str, "rails": rails(), "sources": [str]}
   Uses JuniorLLM scan_prompt (block on injection phrases), guard_mw (email/phone redaction -> warn),
   and the Fable safety classifier (refuse -> block, fallback -> warn).
-- check_structured_output(output, kind=None) -> {"ok": bool, "kind": "fighter"|"stage"|"moveset"|"module"|"unknown",
+- check_structured_output(output, kind=None) -> {"protocol", "ok": bool, "kind": "fighter"|"stage"|"moveset"|"module"|"unknown",
   "data": parsed JSON or None, "errors": [str], "warnings": [str], "checks": {...}, "note": str}
-  For a local model asked to build scene modules (source repo FrameForge) as declarative JSON. Checks:
+  For a local model asked to build scene modules (scene / viewport traits) as declarative JSON. Checks:
   valid JSON (a single json code fence is accepted and removed); top level is an object;
-  FrameForge's own validators python/frameforge/schema.py (fighter, stage, moveset);
-  bounds from python/frameforge/bounds_audit.py (weight 50..140, gravity 0.05..0.40, blastzone order);
+  the scene source repo's own validators (FrameForge python/frameforge/schema.py) (fighter, stage, moveset);
+  bounds from the scene source repo (FrameForge python/frameforge/bounds_audit.py) (weight 50..140, gravity 0.05..0.40, blastzone order);
   ids are simple lowercase ids; no code fences, script tags, imports, code calls, shell commands,
   file paths, URLs or credential fields inside strings or keys; JuniorLLM scan_prompt on the JSON text.
   kind "module" is an object with any of "fighters", "stages", "movesets" (lists or dicts of items).
   kind is auto-detected when None. Nothing is executed or written.
 - detect_kind(obj) -> str
 
-## osai.stock (JuniorStock paper research, read-only)
+## ports.osai.stock (JuniorStock paper research, read-only)
 - simulated_series(n=120, seed=20261223, start=100.0) -> {"closes": [float], "highs": [float], "lows": [float], "seed": int}
-- research(n=120, seed=20261223) -> {"label": "SIMULATED", "data_note": str, "mode": str,
+- research(n=120, seed=20261223) -> {"protocol", "label": "SIMULATED", "data_note": str, "mode": str,
   "prices": simulated_series(), "indicators": {name: {"values": [float], "trits": [int], "offset": int, "commit": str, "source": str}},
   "risk": {"returns": [float], "winsor_clipped_returns": [float], "error_bound": {...}, "source": str},
   "errors": {name: str}, "known_problems": [{"item", "status", "detail"}]}
   Indicator value/trit i lines up with price index i + offset. 11 indicators.
 - known_problems() -> [{"item", "status", "detail"}]
 
-## osai.catalogue (adjacent repos)
-- catalogue(refresh=False) -> {"generated_at": str, "repos": [{"repo", "what", "local_copy", "commit"?, "branch"?,
+## ports.osai.catalogue (adjacent repos)
+- catalogue(refresh=False) -> {"protocol", "generated_at": str, "repos": [{"repo", "what", "local_copy", "commit"?, "branch"?,
   "date"?, "python_files"?, "runs_here": str, "probe"?: {"probe", "status", "error"?, "failing"?},
   "open"?: "home"|"scene"|"omega"|"prompt"|"stock"|"climbs"}], "note": str}
   29 repos. Cached for 5 minutes.
 
-## osai.pagedata (data files some JuniorHome pages fetch)
+## ports.osai.pagedata (data files some JuniorHome pages fetch)
 - generate_page_data() -> {"ok": bool, "dir": str, "files": {name: bool}, "error": str|None, "sources": {...}}
 - page_data_file(rel) -> Path|None    rel: "dash.json", "ticket.json", "os/tuner_dash.json"
+
+## Tests
+Run from the JuniorHome checkout root:
+    python -m pytest -q -p no:cacheprovider ports/osai/tests
+Tests that need a missing sibling repo or the optional Omega venv skip with a reason.
