@@ -1,0 +1,206 @@
+{
+  "hz": 60,
+  "unit": 2.15,
+  "w": 960,
+  "h": 540,
+  "bz": {
+    "left": -232,
+    "right": 232,
+    "top": 212,
+    "bottom": -128
+  },
+  "platforms": [
+    {
+      "id": "main",
+      "x": 0,
+      "y": 0,
+      "w": 168,
+      "h": 9,
+      "solid": true,
+      "grabbable_ledges": true
+    },
+    {
+      "id": "plat_l",
+      "x": -54,
+      "y": 27,
+      "w": 34,
+      "h": 3,
+      "solid": false,
+      "grabbable_ledges": false
+    },
+    {
+      "id": "plat_r",
+      "x": 54,
+      "y": 27,
+      "w": 34,
+      "h": 3,
+      "solid": false,
+      "grabbable_ledges": false
+    }
+  ],
+  "fighters": {
+    "forge": {
+      "id": "forge",
+      "name": "Forge",
+      "color": "#70d0e0",
+      "weight": 102,
+      "grav": 0.15,
+      "fall": 2.05,
+      "ff": 2.4,
+      "walk": 1.2,
+      "dash": 1.8,
+      "air": 0.84,
+      "jump": 2.85,
+      "shop": 1.45,
+      "dj": 2.65,
+      "jumps": 2
+    },
+    "quill": {
+      "id": "quill",
+      "name": "Quill",
+      "color": "#6a8c5a",
+      "weight": 87,
+      "grav": 0.085,
+      "fall": 2.2,
+      "ff": 2.8,
+      "walk": 1.6,
+      "dash": 1.9,
+      "air": 0.9,
+      "jump": 2.9,
+      "shop": 1.5,
+      "dj": 2.7,
+      "jumps": 2
+    },
+    "relay": {
+      "id": "relay",
+      "name": "Relay",
+      "color": "#c070c8",
+      "weight": 100,
+      "grav": 0.17,
+      "fall": 2.3,
+      "ff": 2.9,
+      "walk": 1.2,
+      "dash": 1.8,
+      "air": 0.8,
+      "jump": 3.1,
+      "shop": 1.7,
+      "dj": 3.0,
+      "jumps": 2
+    },
+    "vesper": {
+      "id": "vesper",
+      "name": "Vesper",
+      "color": "#d8c070",
+      "weight": 75,
+      "grav": 0.23,
+      "fall": 2.8,
+      "ff": 3.4,
+      "walk": 1.6,
+      "dash": 2.2,
+      "air": 0.83,
+      "jump": 3.68,
+      "shop": 2.1,
+      "dj": 3.68,
+      "jumps": 2
+    }
+  },
+  "stages": {
+    "alpine_glass": {
+      "id": "alpine_glass",
+      "name": "Alpine Glass",
+      "season": "autumn",
+      "bg": "#1a2430",
+      "far": "#3a6a88",
+      "plat": "#8eb4c8"
+    },
+    "bloomreach": {
+      "id": "bloomreach",
+      "name": "Bloomreach",
+      "season": "spring",
+      "bg": "#1c3a2a",
+      "far": "#4aa36a",
+      "plat": "#7bc96a"
+    },
+    "neon_hearth": {
+      "id": "neon_hearth",
+      "name": "Neon Hearth",
+      "season": "winter",
+      "bg": "#12101c",
+      "far": "#6a3a88",
+      "plat": "#c8d0e0"
+    },
+    "sunarch": {
+      "id": "sunarch",
+      "name": "Sunarch",
+      "season": "summer",
+      "bg": "#4a2a12",
+      "far": "#e0a040",
+      "plat": "#d9a05a"
+    }
+  },
+  "moves": {
+    "jab": {
+      "dmg": 4,
+      "ang": 70,
+      "bkb": 20,
+      "kbg": 50,
+      "start": 3,
+      "end": 4,
+      "fa": 16
+    },
+    "ftilt": {
+      "dmg": 8,
+      "ang": 361,
+      "bkb": 30,
+      "kbg": 80,
+      "start": 6,
+      "end": 8,
+      "fa": 24
+    },
+    "utilt": {
+      "dmg": 8,
+      "ang": 90,
+      "bkb": 30,
+      "kbg": 88,
+      "start": 5,
+      "end": 7,
+      "fa": 22
+    },
+    "dtilt": {
+      "dmg": 7,
+      "ang": 80,
+      "bkb": 25,
+      "kbg": 70,
+      "start": 5,
+      "end": 7,
+      "fa": 22
+    },
+    "fair": {
+      "dmg": 11,
+      "ang": 361,
+      "bkb": 36,
+      "kbg": 92,
+      "start": 7,
+      "end": 9,
+      "fa": 30
+    },
+    "uair": {
+      "dmg": 9,
+      "ang": 90,
+      "bkb": 28,
+      "kbg": 86,
+      "start": 5,
+      "end": 8,
+      "fa": 26
+    },
+    "dair": {
+      "dmg": 10,
+      "ang": 270,
+      "bkb": 28,
+      "kbg": 78,
+      "start": 8,
+      "end": 11,
+      "fa": 32
+    }
+  }
+}
