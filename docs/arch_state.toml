@@ -1,0 +1,29 @@
+# JuniorCloud architecture state (read by daily planning automation)
+# Protocol: goldend-osai-omega/1
+# Updated only after human approval of a decision.
+
+[protocol]
+name = "goldend-osai-omega/1"
+bind_user_space = "127.0.0.1"
+js_forbidden = true
+additive_only = true
+never_touch_main = true
+
+[tracks]
+a_ternary_4b = "tokenizer → C forward pass → small trainer → GGUF → growth"
+b_scene_cpu = "ports/scene/cpu deterministic harness"
+c1_linux_isolation = "cgroups v2, namespaces, seccomp, IPC"
+c2_uefi = "bare-metal/UEFI boundary spec only (separate from C1)"
+d_scripting = "POSIX-first, identical binaries, explicit IPC/config"
+e_local_stack = "Ollama / llama-server on 127.0.0.1 behind osai_gate_prod.py"
+
+[branches]
+ports_llm = "2f7f7cf"
+jhfix = "70ed9e3"
+native_scene_jhcore = "active"
+kernel = "in progress"
+scene_cpu = "in flight"
+
+[decisions]
+# Append one line after approval, e.g.:
+# 2026-12-23 | C1 and C2 kept separate | approved
