@@ -6,7 +6,7 @@ JuniorClimbs Reporting
 Basic but production-useful reports for gym operations.
 """
 
-from typing import List, Dict, Any
+from typing import Optional,  List, Dict, Any
 from datetime import datetime, timedelta
 
 from .member_manager import MemberManager
