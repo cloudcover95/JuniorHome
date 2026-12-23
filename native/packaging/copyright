@@ -1,0 +1,28 @@
+JuniorHome native app - licence notices for bundled parts
+Protocol: goldend-osai-omega/1
+
+JuniorHome (app code in /opt/juniorhome/lib, modules under resources/juniorhome)
+  MIT License, Copyright (c) 2026 nico juniorcloudllc. See resources/juniorhome/LICENSE.
+
+Scene content and engines (resources/frameforge, resources/frameforge2d;
+  source repositories FrameForge and FrameForge2D)
+  MIT License, Copyright (c) 2026 FrameForge contributors. See the LICENSE files in those folders.
+
+JuniorOmega (resources/repos/JuniorOmega)
+  MIT License, Copyright (c) 2026 nico juniorcloudllc.
+
+JuniorLLM (resources/repos/JuniorLLM)
+  MIT License, Copyright (c) 2026 JuniorCloud LLC (LICENSE.txt).
+
+JuniorStock (resources/repos/JuniorStock)
+  LICENSE file starts with "Apache 2.0" but is malformed (Apache text followed by an unrelated
+  MIT notice). Treat the licence as UNCLEAR for distribution until the owner confirms it.
+
+GTK 4 and PyGObject (NOT bundled; installed from Debian packages as dependencies)
+  GTK is licensed under the GNU LGPL v2.1 or later. PyGObject is licensed under the
+  GNU LGPL v2.1 or later. Because they are dynamically linked system libraries installed
+  separately by apt, no GTK binaries are redistributed in this package.
+
+Python standard library: Python Software Foundation License (system interpreter, not bundled).
+
+No third-party model weights are bundled or downloaded.
