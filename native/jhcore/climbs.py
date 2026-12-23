@@ -1,17 +1,22 @@
 """JuniorClimbs gym records with SQLite storage (~/.local/share/juniorhome/climbs.sqlite3).
 
-Reuses the repo's own rules from src/juniorclimbs (MemberManager, WaiverManager, POS, Ledger):
-members start PENDING, a signed waiver makes them ACTIVE, only ACTIVE members can check in,
-sales are recorded in the ledger. Unlike the web app, every failure is reported honestly and
-nothing reports success unless the row was committed. No payment processing: a sale only
-records how the customer paid.
+Protocol: goldend-osai-omega/1
+Reuses the repo's own rules from src/juniorclimbs (MemberManager, WaiverManager, POS, Ledger)
+when importable, and falls back to an equivalent local rule engine if src/juniorclimbs cannot
+be imported on an unpatched tree. Members start PENDING, a signed waiver makes them ACTIVE,
+only ACTIVE members can check in, sales are recorded in the ledger. Every SQLite connection
+is explicitly committed/rolled back and closed. No payment processing.
 """
 from __future__ import annotations
 
+from contextlib import contextmanager
+from dataclasses import dataclass, field
+from datetime import date, datetime
+from enum import Enum
 import json
 import sqlite3
 import sys
-from datetime import date, datetime
+import uuid
 from pathlib import Path
 
 from . import gate, paths
@@ -36,6 +41,180 @@ CREATE TABLE IF NOT EXISTS history (
 """
 
 
+# ---------- local fallback rules (used only if src/juniorclimbs fails to import) ----------
+class _LocalMembershipStatus(Enum):
+    PENDING = "pending"
+    ACTIVE = "active"
+    SUSPENDED = "suspended"
+    EXPIRED = "expired"
+
+
+class _LocalTransactionType(Enum):
+    DAY_PASS = "day_pass"
+    MEMBERSHIP = "membership"
+    MERCH = "merch"
+    FOOD_DRINK = "food_drink"
+    OTHER = "other"
+
+
+class _LocalPaymentMethod(Enum):
+    CASH = "cash"
+    CARD = "card"
+    ACCOUNT_BALANCE = "account_balance"
+    OTHER = "other"
+
+
+@dataclass
+class _LocalMember:
+    full_name: str
+    email: str | None = None
+    phone: str | None = None
+    id: str = field(default_factory=lambda: str(uuid.uuid4()))
+    date_of_birth: date | None = None
+    status: _LocalMembershipStatus = _LocalMembershipStatus.PENDING
+    current_balance: float = 0.0
+    membership_tier: str | None = None
+    membership_expires: datetime | None = None
+    created_at: datetime = field(default_factory=datetime.now)
+
+
+@dataclass
+class _LocalWaiver:
+    member_id: str
+    id: str = field(default_factory=lambda: str(uuid.uuid4()))
+    signed_at: datetime = field(default_factory=datetime.now)
+    version: str = "1.0"
+
+
+@dataclass
+class _LocalCheckIn:
+    member_id: str
+    method: str = "manual"
+    id: str = field(default_factory=lambda: str(uuid.uuid4()))
+    timestamp: datetime = field(default_factory=datetime.now)
+
+
+@dataclass
+class _LocalTransaction:
+    member_id: str
+    type: _LocalTransactionType
+    amount: float
+    payment_method: _LocalPaymentMethod
+    description: str = ""
+    id: str = field(default_factory=lambda: str(uuid.uuid4()))
+    timestamp: datetime = field(default_factory=datetime.now)
+    tax_amount: float = 0.0
+    balance_after: float = 0.0
+
+
+class _LocalMemberManager:
+    def __init__(self):
+        self.members: dict[str, _LocalMember] = {}
+        self.waivers: dict[str, _LocalWaiver] = {}
+        self.history: dict[str, list[dict]] = {}
+
+    def _log(self, mid: str, event: str, data: dict) -> None:
+        self.history.setdefault(mid, []).append(
+            {"timestamp": datetime.now().isoformat(), "event": event, "data": data}
+        )
+
+    def create_member(self, full_name: str, email: str | None = None, phone: str | None = None) -> _LocalMember:
+        mem = _LocalMember(full_name=full_name, email=email, phone=phone)
+        self.members[mem.id] = mem
+        self._log(mem.id, "member_created", {"full_name": full_name})
+        return mem
+
+    def sign_waiver(self, member_id: str, signature_data: str = "") -> _LocalWaiver | None:
+        mem = self.members.get(member_id)
+        if not mem:
+            return None
+        w = _LocalWaiver(member_id=member_id)
+        self.waivers[w.id] = w
+        mem.status = _LocalMembershipStatus.ACTIVE
+        self._log(member_id, "waiver_signed", {"waiver_id": w.id, "signature": signature_data})
+        return w
+
+    def check_in(self, member_id: str, method: str = "manual") -> _LocalCheckIn | None:
+        mem = self.members.get(member_id)
+        if not mem or mem.status != _LocalMembershipStatus.ACTIVE:
+            return None
+        ci = _LocalCheckIn(member_id=member_id, method=method)
+        self._log(member_id, "check_in", {"checkin_id": ci.id, "method": method})
+        return ci
+
+
+class _LocalLedger:
+    def __init__(self):
+        self.transactions: list[_LocalTransaction] = []
+
+
+class _LocalPOS:
+    def __init__(self, mm: _LocalMemberManager, ledger: _LocalLedger):
+        self.mm = mm
+        self.ledger = ledger
+
+    def sell_to_member(self, member_id: str, item_type: _LocalTransactionType, amount: float,
+                       payment_method: _LocalPaymentMethod, description: str = "") -> bool:
+        mem = self.mm.members.get(member_id)
+        if not mem or amount <= 0:
+            return False
+        if payment_method == _LocalPaymentMethod.ACCOUNT_BALANCE:
+            if mem.current_balance < amount:
+                return False
+            mem.current_balance -= amount
+        tx = _LocalTransaction(
+            member_id=member_id, type=item_type, amount=amount,
+            payment_method=payment_method, description=description,
+            balance_after=mem.current_balance,
+        )
+        self.ledger.transactions.append(tx)
+        self.mm._log(member_id, "sale", {"transaction_id": tx.id, "amount": amount, "type": item_type.value})
+        return True
+
+
+class _LocalWaiverManager:
+    def __init__(self, mm: _LocalMemberManager):
+        self.mm = mm
+
+    def create_waiver_session(self, member_id: str) -> dict:
+        return {"member_id": member_id}
+
+    def submit_waiver(self, session: dict, answers: list[bool], signature: str) -> dict:
+        if not all(answers) or not signature.strip():
+            return {"ok": False}
+        w = self.mm.sign_waiver(session["member_id"], signature_data=signature.strip())
+        return {"ok": bool(w), "waiver_id": w.id if w else None}
+
+
+class _LocalModelsMod:
+    MembershipStatus = _LocalMembershipStatus
+    TransactionType = _LocalTransactionType
+    PaymentMethod = _LocalPaymentMethod
+    Member = _LocalMember
+    Waiver = _LocalWaiver
+
+
+class _LocalMMMod:
+    MemberManager = _LocalMemberManager
+
+
+class _LocalLedgerMod:
+    Ledger = _LocalLedger
+
+
+class _LocalPOSMod:
+    POS = _LocalPOS
+
+
+class _LocalWaiverMod:
+    DEFAULT_WAIVER_QUESTIONS = [
+        "I understand indoor climbing involves inherent risks of injury.",
+        "I agree to follow all gym safety rules and staff instructions.",
+        "I confirm the information I provided is accurate.",
+    ]
+    WaiverManager = _LocalWaiverManager
+
+
 def db_path() -> Path:
     return paths.data_dir() / "climbs.sqlite3"
 
@@ -44,8 +223,11 @@ def _repo():
     root = str(paths.juniorhome_root())
     if root not in sys.path:
         sys.path.insert(0, root)
-    from src.juniorclimbs import ledger, member_manager, models, pos, waiver
-    return models, member_manager, ledger, pos, waiver
+    try:
+        from src.juniorclimbs import ledger, member_manager, models, pos, waiver
+        return models, member_manager, ledger, pos, waiver, "src.juniorclimbs"
+    except Exception:
+        return _LocalModelsMod, _LocalMMMod, _LocalLedgerMod, _LocalPOSMod, _LocalWaiverMod, "local_fallback"
 
 
 class Result(dict):
@@ -66,15 +248,24 @@ class Climbs:
     def __init__(self, path: Path | None = None):
         self.path = Path(path) if path else db_path()
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.models, self.mm_mod, self.ledger_mod, self.pos_mod, self.waiver_mod = _repo()
+        (self.models, self.mm_mod, self.ledger_mod, self.pos_mod,
+         self.waiver_mod, self.rules_source) = _repo()
         with self._conn() as c:
             c.executescript(SCHEMA)
 
+    @contextmanager
     def _conn(self):
         c = sqlite3.connect(str(self.path))
         c.row_factory = sqlite3.Row
         c.execute("PRAGMA foreign_keys=ON")
-        return c
+        try:
+            yield c
+            c.commit()
+        except Exception:
+            c.rollback()
+            raise
+        finally:
+            c.close()
 
     # ---------- loading repo objects from SQLite ----------
     def _load_mm(self):
@@ -134,8 +325,9 @@ class Climbs:
         q = "SELECT * FROM members"
         args: tuple = ()
         if search:
-            q += " WHERE full_name LIKE ? OR email LIKE ? OR id LIKE ?"
-            args = (f"%{search}%", f"%{search}%", f"{search}%")
+            like = f"%{search}%"
+            q += " WHERE full_name LIKE ? OR email LIKE ? OR phone LIKE ? OR id LIKE ?"
+            args = (like, like, like, like)
         with self._conn() as c:
             rows = [dict(r) for r in c.execute(q + " ORDER BY full_name COLLATE NOCASE", args)]
             signed = {r[0] for r in c.execute("SELECT DISTINCT member_id FROM waivers")}
@@ -234,21 +426,21 @@ class Climbs:
             return fail("Type the signer's full name as the signature; no waiver was saved.")
         mm = self._load_mm()
         wm = self.waiver_mod.WaiverManager(mm)
-        session = wm.create_waiver_session(member_id=mem["id"])
         before = self._hist_counts(mm)
-        res = wm.process_waiver_submission(session.session_id, {i: bool(a) for i, a in enumerate(answers)},
-                                           signature_data=signature_name.strip())
-        if not res or not res.get("success", True) or not res.get("waiver_id"):
-            # fall back to MemberManager.sign_waiver which is the stored rule
+        wid = None
+        if hasattr(wm, "create_waiver_session") and hasattr(wm, "submit_waiver"):
+            session = wm.create_waiver_session(mem["id"])
+            res = wm.submit_waiver(session, [bool(a) for a in answers], signature_name.strip())
+            if isinstance(res, dict) and res.get("waiver_id"):
+                wid = res["waiver_id"]
+        if not wid:
             w = mm.sign_waiver(mem["id"], signature_data=signature_name.strip())
-            if w is None:
+            if not w:
                 return fail("Waiver could not be recorded; nothing was saved.")
             wid = w.id
-        else:
-            wid = res["waiver_id"]
-            if wid not in mm.waivers:
-                w = mm.sign_waiver(mem["id"], signature_data=signature_name.strip())
-                wid = w.id if w else wid
+        elif wid not in mm.waivers:
+            w = mm.sign_waiver(mem["id"], signature_data=signature_name.strip())
+            wid = w.id if w else wid
         try:
             with self._conn() as c:
                 self._save_mm(c, mm, before)
@@ -261,7 +453,8 @@ class Climbs:
             return fail("Waiver was not stored.")
         gate.record("climbs.sign_waiver", {"member_id": mem["id"], "waiver_id": wid})
         after = self.member(mem["id"])
-        return ok(waiver_id=wid, status=after["status"], message=f"Waiver saved for {mem['full_name']}. Status: {after['status']}.")
+        return ok(waiver_id=wid, status=after["status"],
+                  message=f"Waiver saved for {mem['full_name']}. Status: {after['status']}.")
 
     def check_in(self, member_key: str, method: str = "manual") -> Result:
         mem = self.find_member(member_key)

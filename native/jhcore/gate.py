@@ -60,6 +60,8 @@ def record(action: str, detail: dict | None = None) -> dict:
     entry = secure({"action": action, **(detail or {}), "ts": time.time()})
     try:
         emitter = _load("kernel/trit_mcp/gaia_receipt_emitter.py", "jh_gaia_receipt_emitter")
+        emitter.MESH_DIR = paths.data_dir() / "gaia_mesh"
+        emitter.MESH_DIR.mkdir(parents=True, exist_ok=True)
         note = json.dumps({"action": action, **(detail or {})}, sort_keys=True, default=str)[:2000]
         entry["close"] = emitter.emit(note)
     except Exception as e:
