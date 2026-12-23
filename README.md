@@ -6,7 +6,20 @@ Central hub that orchestrates JuniorStock, JuniorMemSys-Suite, Web3Node, and the
 
 Runs BitNet b1.58 ternary weights, TDA / SVD topological memory, spiking LIF automata, and hyper-dimensional compute on the box in front of you.
 
+Protocol: `goldend-osai-omega/1`
+
 Topics: `apple-silicon` · `bitnet` · `local-first` · `mlx` · `tda` · `svd` · `ternary-computing` · `edge-ai` · `web3` · `junioragi` · `sov-tech`
+
+## Architecture tie-in (systems-native)
+
+Anything new is an engine component for the full stack × hardware full stack interoperability.
+
+- Short, lowercase, systems-native, single-concept names (goldend / osai / gaia / fieldcore / flagstaff).
+- New work is a ports module or engine inside the stack, not a standalone CamelCase product.
+- Hardware classes and core names stay unchanged.
+- Interoperates across repo surface and hardware surface (Apple Silicon MLX/Metal, edge nodes, ternary kernels).
+
+Scene / viewport traits (formerly FrameForge) fold as a ports module under this hub or JuniorStoneField / gaia. Not a product name.
 
 ## What this repo is
 
@@ -68,7 +81,7 @@ StoneField health probe (2026-08): 5 Front Range fields, 31 nodes, 6 arenas, 1 c
 
 ### Games (drop-in only)
 
-FrameForge is a **local game**, not the home clock. Do not boot Unreal on the 45 W envelope. BitNet scores CPU intent; float sim owns stocks / blast.
+Scene pack (ports module). Not the home clock. Do not boot Unreal on the 45 W envelope. BitNet scores CPU intent; float sim owns stocks / blast.
 
 | Surface | URL |
 |---|---|
@@ -84,6 +97,7 @@ Copy `FrameForge/juniorhome/FrameForge2D` into `apps/` and serve loopback `:8765
 - Ternary x 3.0 + larger models when the box allows.
 - Core → Intel → orchestration → clients.
 - This repo orchestrates. It does not vendor every tree.
+- New engines are systems-native and interoperable across repo + hardware stack.
 
 ## Next
 
@@ -91,6 +105,6 @@ Copy `FrameForge/juniorhome/FrameForge2D` into `apps/` and serve loopback `:8765
 - SwiftApp parity with the Python home
 - MCP + BitNet-Intel production orchestration
 - JuniorDrive sim-to-real
-- Keep games on the 2D loopback; Unreal stays a studio presenter
+- Keep scene packs on the 2D loopback; Unreal stays a studio presenter
 
 JuniorCloud LLC · MIT
