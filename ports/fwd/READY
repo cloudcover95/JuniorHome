@@ -1,0 +1,18 @@
+# ports/fwd — READY
+
+Protocol: goldend-osai-omega/1
+Status: runnable and tested (source only; do not commit libfwd.so).
+
+## Build command (from JuniorHome repo root)
+```bash
+python3 -c "from ports.fwd import build_c_lib; print(build_c_lib())"
+```
+
+## Test command (from JuniorHome repo root)
+```bash
+python3 -m pytest ports/fwd/tests/test_fwd.py -v
+```
+
+## Verified results
+- Unit tests: 3 passed (I2_S pack/unpack, C99 vs NumPy reference parity < 5e-4 across multiple prompts + seeded/greedy sampling, ARM64 NEON + non-NEON cross-compile & qemu-aarch64 parity).
+- ARM64 cross-compile (`aarch64-linux-gnu-gcc`) verified both with NEON (`neon=1`) and without NEON (`-DFWD_NO_NEON`, `neon=0`) under `qemu-aarch64`: NEON vs scalar ARM max logit diff < 1e-5, x86_64 vs ARM64 NEON max logit diff < 1e-4, identical greedy generation.
