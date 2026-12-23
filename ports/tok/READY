@@ -1,0 +1,22 @@
+# ports/tok — READY
+
+Protocol: goldend-osai-omega/1
+Status: runnable and tested (source only; do not commit libtok_fast.so).
+
+## Build command (from JuniorHome repo root)
+```bash
+python3 -c "from ports.tok import build_c_lib; print(build_c_lib())"
+```
+
+## Test command (from JuniorHome repo root)
+```bash
+python3 -m pytest ports/tok/tests/test_tok.py -v
+```
+
+## Verified results
+- Unit tests: 3 passed in 0.05s (byte round-trip including non-UTF-8 & random binary, exact Python == C parity, save/load & special tokens).
+- Full local corpus benchmark (2,258 files, 8,993,442 bytes, vocab=4096):
+  - Exact Python == C parity and lossless byte round-trip verified on all 8,993,442 bytes.
+  - Total tokens: 2,899,648 (3.102 bytes/token).
+  - Python encode: 13.214s (0.65 MB/s, 219,435 tok/s).
+  - C fast-path encode: 0.990s (8.66 MB/s, 2,927,639 tok/s) — 13.3x faster.
