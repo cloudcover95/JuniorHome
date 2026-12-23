@@ -1,0 +1,12 @@
+# ports/train — READY
+
+Protocol: goldend-osai-omega/1
+Status: runnable and tested (source only).
+
+## Test command (from JuniorHome repo root)
+```bash
+python3 -m pytest ports/train/tests/test_train.py -v
+```
+
+## Verified results
+- Unit tests: 2 passed (central finite-difference numerical gradient check across all 20 parameter tensors in a 2-layer GQA transformer, plus STE quantized BitNet b1.58 training convergence & checkpoint round-trip).
