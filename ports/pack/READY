@@ -1,0 +1,12 @@
+# ports/pack — READY
+
+Protocol: goldend-osai-omega/1
+Status: runnable and tested (source only).
+
+## Test command (from JuniorHome repo root)
+```bash
+python3 -m pytest ports/pack/tests/test_pack.py -v
+```
+
+## Verified results
+- Unit tests: 1 passed (GGUF v3 write, embedded junior_bpe tokenizer round-trip, ports/osai/slot.py read_header verification reporting architecture=junior_bitnet, quantization=TQ2_0, exact parameter_count, plus unigram baseline & C-forward-pass perplexity eval).
