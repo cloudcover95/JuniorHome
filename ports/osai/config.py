@@ -75,6 +75,11 @@ def repo(name: str):
     return None
 
 
+def repo_or_missing(name: str) -> Path:
+    """Folder of a sibling repo, or a path that does not exist when it is missing."""
+    return repo(name) or (JH / ".missing-sibling-repo" / name)
+
+
 def data() -> Path:
     return Path(_OVERRIDE.get("data") or os.environ.get("JH_DATA_DIR") or runroot() / "launcher-data")
 
