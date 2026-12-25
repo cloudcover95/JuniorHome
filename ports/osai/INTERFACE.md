@@ -132,3 +132,15 @@ the native app to plot, not converted by Omega.
 Run from the JuniorHome checkout root:
     python -m pytest -q -p no:cacheprovider ports/osai/tests
 Tests that need a missing sibling repo or the optional Omega venv skip with a reason.
+
+## ports.osai.agent (Calc fast-path, serial 45 W cursor fallback, agy_local SDK)
+- `overview()` -> 45 W / 0.3–1.0 Hz envelope spec, Calc backend probe, `agy_local` SDK status, 16 GB M4 model slots.
+- `model_slots()` -> `qwen3.5:9b` (default), `gemma4:12b` (official 12B), `bonsai-2:27b`, `qwen3:14b`, `junior-bitnet-4b-tq2` (`qwen:12b` rejected).
+- `calc_selftest()` / `calc_chore(path, edits, export_csv=None)` -> UNO/openpyxl/stdlib OOXML fast path (<100 ms, 0 vision tokens).
+- `observe_act_dryrun(goal, kind="gui", cell_count=1, has_api=False)` -> single-cursor sequential fallback with `fcntl.flock` lock.
+
+## ports.osai.brain (JuniorFetch, MemSys MSIS palace, Obsidian close-ledger, 4B harness)
+- `overview()` -> parameter/memory budgets (`micro_gate`, `mini_125m`, `junior_bitnet_4b`), detected NumPy Python, pipeline stages.
+- `budget_4b(target="junior_bitnet_4b")` -> exact `TQ2_0` weight bytes + `q8_0` KV-cache bytes for 16 GB M4.
+- `pipeline_selftest()` -> end-to-end Fetch + MemSys MSIS + BPE + STE train + GGUFv3 + C99 `fwd.c` + Obsidian `verify_close_chain`.
+- `memsys_selftest()` / `obsidian_selftest()` -> isolated subsystem checks.

@@ -129,6 +129,9 @@ def ledgers() -> list:
     q = home / ".juniorhome" / "notes" / "quant_brain" / "ledger.jsonl"
     rows.append({"ledger": "quant brain ledger", "source": "JuniorHome kernel/notes/quant_brain_obsidian.py", "path": str(q),
                  "exists": q.is_file(), "entries": _count_lines(q), "chain": "plain JSONL"})
+    b4 = home / ".juniorhome" / "obsidian" / "brain_close_ledger.jsonl"
+    rows.append(dict({"ledger": "brain 4B obsidian close ledger", "source": "JuniorHome ports/brain/obsidian_ledger.py", "path": str(b4)},
+                     **verify_close_chain(b4)))
     if llm is not None:
         rows.append({"ledger": "close ledger tool", "source": "JuniorLLM rails/ledger/close_ledger.py",
                      "path": "JuniorLLM rails/ledger/close_ledger.py", "exists": (llm / "rails/ledger/close_ledger.py").is_file(),
