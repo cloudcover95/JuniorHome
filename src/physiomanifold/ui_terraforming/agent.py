@@ -1,36 +1,69 @@
-# src/physiomanifold/ui_terraforming/agent.py
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 JuniorCloud LLC (cloudcover95).
+# Protocol: goldend-osai-omega/1
+"""Offline-first JuniorHome OS UI Terraforming Agent (model_pull=False).
 
-import mlx.core as mx
-from mlx_lm import load, generate
+Never auto-downloads Hugging Face or GGUF weights. Loads a local MLX model ONLY
+if JUNIOR_MLX_MODEL points to an existing local directory on disk; otherwise
+delegates deterministically to kernel.ui.desktop_server.synthesize_sandbox_response.
+"""
+from __future__ import annotations
+
 import logging
+import os
+from pathlib import Path
+from typing import Any, Dict
+
+PROTOCOL = "goldend-osai-omega/1"
+MODEL_PULL = False
+
 
 class TerraformingAgent:
-    """
-    The Local AGI Frontend Developer (JuniorHome OS).
-    Translates physical states or user requests into executable HTML/JS components.
-    """
-    def __init__(self, model_path="mlx-community/Meta-Llama-3-8B-Instruct-4bit"):
-        self.model_path = model_path
-        self.model, self.tokenizer = None, None
-        self._load_model()
+    """Local AGI Frontend Synthesizer strictly honoring model_pull=False."""
 
-    def _load_model(self):
+    def __init__(self, model_path: str | None = None):
+        env_path = os.environ.get("JUNIOR_MLX_MODEL", "").strip()
+        self.model_path = model_path or env_path
+        self.model = None
+        self.tokenizer = None
+        self.backend = "offline_deterministic_compiler"
+        self._load_local_only()
+
+    def _load_local_only(self) -> None:
+        if not self.model_path:
+            return
+        local_dir = Path(self.model_path).expanduser()
+        if not local_dir.is_dir():
+            logging.info("JUNIOR_MLX_MODEL not present locally (%s); using offline compiler.", local_dir)
+            return
         try:
-            self.model, self.tokenizer = load(self.model_path)
-            logging.info("JuniorHome Terraforming Agent loaded to MLX Unified Memory.")
-        except Exception as e:
-            logging.error(f"Node Failure: LLM Matrix allocation failed. Error: {e}")
+            from mlx_lm import load  # optional local Apple Silicon dependency
+
+            self.model, self.tokenizer = load(str(local_dir))
+            self.backend = "mlx_local"
+            logging.info("Loaded local MLX model from %s (model_pull=False).", local_dir)
+        except Exception as exc:
+            logging.warning("Local MLX load skipped (%s); using offline compiler.", exc)
 
     def generate_board(self, system_context: str, component_request: str) -> str:
-        if not self.model:
-            return "<div class='text-red-500'>AGENT OFFLINE</div>"
+        if self.model is not None and self.tokenizer is not None:
+            from mlx_lm import generate
 
-        prompt = f"""<|begin_of_text|><|start_header_id|>system<|end_header_id|>
-You are the JuniorHome OS UI Harvester. Output ONLY raw, executable HTML/TailwindCSS/JS.
-Do not use markdown backticks. Do not apologize.
-System Context: {system_context}
-<|eot_id|><|start_header_id|>user<|end_header_id|>
-Build component: {component_request}<|eot_id|><|start_header_id|>assistant<|end_header_id|>"""
+            prompt = (
+                "System: Output compact offline HTML/CSS/JS component without external URLs.\n"
+                f"Context: {system_context}\n"
+                f"Request: {component_request}\nComponent:"
+            )
+            response = generate(self.model, self.tokenizer, prompt=prompt, max_tokens=512, verbose=False)
+            return str(response).replace("```html", "").replace("```", "").strip()
 
-        response = generate(self.model, self.tokenizer, prompt=prompt, max_tokens=1024, verbose=False)
-        return response.replace("```html", "").replace("```", "").strip()
+        from kernel.ui.desktop_server import synthesize_sandbox_response
+
+        res: Dict[str, Any] = synthesize_sandbox_response(component_request)
+        return (
+            "<div class='jc-card'>"
+            f"<div class='jc-card-title'>{res.get('status', 'NODE: Ready')}</div>"
+            f"<pre>{res.get('code', '')}</pre>"
+            f"<div class='jc-card-foot'>protocol={PROTOCOL} · model_pull=false · close={res.get('close', '')}</div>"
+            "</div>"
+        )

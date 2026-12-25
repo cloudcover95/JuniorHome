@@ -1,0 +1,10 @@
+build/
+bin/
+rust/target/
+*.dylib
+*.so
+*.o
+__pycache__/
+.DS_Store
+!include/
+!include/*.h

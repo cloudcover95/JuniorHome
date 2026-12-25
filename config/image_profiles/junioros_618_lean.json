@@ -1,0 +1,78 @@
+{
+  "protocol": "goldend-osai-omega/1",
+  "profile_id": "junioros-6.18-lean",
+  "target_contract": {
+    "base": "JuniorOS Linux 6.18 userspace overlay (cloudcover95/JuniorLLM rails/linux)",
+    "packaging_spec": "overlay-tarball-manifest",
+    "vmlinuz": false,
+    "iso": false,
+    "docker_default": false,
+    "actions_required": false
+  },
+  "bind_host": "127.0.0.1",
+  "rate": 0.05,
+  "flags": {
+    "mint": false,
+    "socket": false,
+    "layer_one": false,
+    "model_pull": false,
+    "ue5_launch": false,
+    "ml_kem": false,
+    "junior_svd_env": 0
+  },
+  "runtimes": [
+    "os",
+    "vault",
+    "notes"
+  ],
+  "math_tiers": [
+    "T0",
+    "T1"
+  ],
+  "included_module_count": 6,
+  "included_modules": [
+    "JuniorHome",
+    "BitNet-mlx",
+    "FrameForge2D",
+    "JuniorCoach",
+    "JuniorMemSys-Suite",
+    "JuniorFetch"
+  ],
+  "excluded_repos": [
+    "JuniorCloud",
+    "JuniorSolana"
+  ],
+  "file_count": 39,
+  "total_bytes": 222535,
+  "root_sprawl_excluded": 291,
+  "sample_files": [
+    ".trit/mcp.toml",
+    ".trit/pin_core.toml",
+    "catalog/repos.json",
+    "config/pin_registry.toml",
+    "kernel/engines/coach_swarm_rail.py",
+    "kernel/engines/omni_svd_tda.py",
+    "kernel/runtimes/__init__.py",
+    "kernel/runtimes/cad.py",
+    "kernel/runtimes/index.py",
+    "kernel/runtimes/linux_probe.py",
+    "kernel/runtimes/media.py",
+    "kernel/runtimes/notes.py",
+    "kernel/runtimes/orchestrator.py",
+    "kernel/runtimes/os.py",
+    "kernel/runtimes/stock.py",
+    "kernel/runtimes/vault.py",
+    "ports/junioros_control_gate.py",
+    "ports/osai/INTERFACE.md",
+    "ports/osai/READY.md",
+    "ports/osai/STATUS.md"
+  ],
+  "seal": {
+    "ml_kem": false,
+    "sha256": "6a943f35e340530ac26aa52cfedd753a03d46d12201d5eec1afd42af043eb237",
+    "sha3_256": "9f0c0ba5c13441bc7a323d361af8c8a9a3214fe19b340e83cd64aebc6971912f",
+    "blake2b": "338ddca90a343db6c370f0da8317529d7856d5d5f86c7a0511ddda634192aae2"
+  },
+  "note": "receipt: build_linux_packages | profile=junioros-6.18-lean | modules=6 | files=39 | bytes=222535 | excluded_sprawl=291 | vmlinuz=false iso=false ml_kem=false",
+  "close": "a9b1dc673ac6f2f7"
+}

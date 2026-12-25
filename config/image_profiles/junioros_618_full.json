@@ -1,0 +1,99 @@
+{
+  "protocol": "goldend-osai-omega/1",
+  "profile_id": "junioros-6.18-full",
+  "target_contract": {
+    "base": "JuniorOS Linux 6.18 userspace overlay (cloudcover95/JuniorLLM rails/linux)",
+    "packaging_spec": "native/packaging/build-deb.sh",
+    "vmlinuz": false,
+    "iso": false,
+    "docker_default": false,
+    "actions_required": false
+  },
+  "bind_host": "127.0.0.1",
+  "rate": 0.05,
+  "flags": {
+    "mint": false,
+    "socket": false,
+    "layer_one": false,
+    "model_pull": false,
+    "ue5_launch": false,
+    "ml_kem": false,
+    "junior_svd_env": 1
+  },
+  "runtimes": [
+    "vault",
+    "media",
+    "notes",
+    "stock",
+    "cad",
+    "os"
+  ],
+  "math_tiers": [
+    "T0",
+    "T1",
+    "T2"
+  ],
+  "included_module_count": 23,
+  "included_modules": [
+    "JuniorHome",
+    "BitNet-mlx",
+    "FrameForge2D",
+    "JuniorCoach",
+    "JuniorMemSys-Suite",
+    "JuniorFetch",
+    "JuniorOmega",
+    "JuniorEngrTools",
+    "JuniorClimbs",
+    "JuniorStock",
+    "JuniorQuant",
+    "stocksnode",
+    "web3node",
+    "JuniorSOL",
+    "AGI_SDK",
+    "JuniorAGI_SDK",
+    "JuniorDrive",
+    "crispy-mouse",
+    "JuniorPoker",
+    "JuniorPython-Suite",
+    "JuniorPiPython",
+    "JuniorPiThon",
+    "FrameForge"
+  ],
+  "excluded_repos": [
+    "JuniorCloud",
+    "JuniorSolana"
+  ],
+  "file_count": 325,
+  "total_bytes": 1837533,
+  "root_sprawl_excluded": 291,
+  "sample_files": [
+    ".trit/mcp.toml",
+    ".trit/pin_core.toml",
+    "catalog/repos.json",
+    "catalog/test_catalog.py",
+    "catalog/workspace.py",
+    "config/deck_audio.toml",
+    "config/deck_board.toml",
+    "config/deck_port.toml",
+    "config/dependabot.template.yml",
+    "config/pin_registry.toml",
+    "config/protocol.toml",
+    "kernel/bench/icosa_trit_bench.py",
+    "kernel/bench/prototype_test_bench.py",
+    "kernel/checks/runtime_phase_check.py",
+    "kernel/checks/session_phase_check.py",
+    "kernel/checks/stock_phase_check.py",
+    "kernel/checks/train_phase_check.py",
+    "kernel/compiler/ir.py",
+    "kernel/compiler/lower.py",
+    "kernel/compiler/pipeline.py"
+  ],
+  "seal": {
+    "ml_kem": false,
+    "sha256": "8e5e23ee67a105e8e84a40b43a44635f0fa09594645bda6df7823e436062cafe",
+    "sha3_256": "735959abe123a5ce4f3f9c7d4b11e13e3c1cd8462a5c5d642a4bca2dcd0a9a01",
+    "blake2b": "2e52438e79a0ba80852a0cfbfd8a4dd4461915a3171ecfbc1aa24a7dd558c61e"
+  },
+  "note": "receipt: build_linux_packages | profile=junioros-6.18-full | modules=23 | files=325 | bytes=1837533 | excluded_sprawl=291 | vmlinuz=false iso=false ml_kem=false",
+  "close": "007d8a106b41df70"
+}

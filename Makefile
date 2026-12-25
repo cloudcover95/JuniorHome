@@ -1,6 +1,7 @@
 # path: Makefile
+# JuniorHome Control Plane & Full-Stack Local-First Gate (127.0.0.1 only, zero Docker).
 
-.PHONY: install test lint format clean build check-platform cross-test platform-info phase-check runtime-check session-check train-check
+.PHONY: install test lint format clean build check-platform cross-test platform-info phase-check runtime-check session-check train-check gate desktop
 
 install:
 	python -m pip install --upgrade pip
@@ -20,6 +21,24 @@ session-check:
 
 train-check:
 	python -m kernel.checks.train_phase_check
+
+desktop:
+	python3 kernel/ui/desktop_server.py --port 8765
+
+gate:
+	python3 ports/junioros_control_gate.py --selftest
+	python3 ports/i2sd_home_hook_acceptance.py --selftest
+	python3 cad/deck_dfm_gate.py --selftest
+	python3 src/juniorctl_recursive_pin.py --selftest
+	python3 kernel/trit_mcp/gaia_receipt_emitter.py --selftest
+	$(MAKE) -C kernel/trit_mcp selftest
+	python3 scripts/pin_registry_inject.py --selftest
+	python3 kernel/engines/omni_svd_tda.py --selftest
+	python3 kernel/engines/omega_spatial_rail.py --selftest
+	python3 kernel/engines/fsd_drive_rail.py --selftest
+	python3 kernel/engines/coach_swarm_rail.py --selftest
+	python3 kernel/ui/desktop_server.py --selftest
+	python3 scripts/build_linux_packages.py --selftest
 
 lint:
 	ruff check src/

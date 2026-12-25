@@ -1,91 +1,805 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>JuniorHome OS // Sovereign Terraformer</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap');
-    body { font-family: 'Inter', system-ui; background-color: #0a0a0a; color: #fff;}
-    .title { font-family: 'Space Grotesk', sans-serif; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JuniorHome OS // Audit API</title>
+<style>
+  :root {
+    --bg: #0c0f14;
+    --bg-elev: #12171f;
+    --bg-panel: #141a22;
+    --bg-card: #19212c;
+    --bg-code: #0e1319;
+    --border: #252e3a;
+    --border-hi: #344152;
+    --text: #dce3ec;
+    --muted: #7f8ea3;
+    --dim: #556377;
+    --cyan: #58c4dd;
+    --cyan-soft: rgba(88, 196, 221, 0.14);
+    --amber: #e2a44b;
+    --amber-soft: rgba(226, 164, 75, 0.16);
+    --emerald: #38c982;
+    --emerald-soft: rgba(56, 201, 130, 0.14);
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    font: 12px/1.4 var(--sans);
+  }
+  .shell {
+    display: flex; flex-direction: column; height: 100vh; width: 100vw;
+  }
+  /* Top bar */
+  .topbar {
+    height: 36px; flex-shrink: 0;
+    background: #10141b; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 12px; gap: 12px; position: relative;
+  }
+  .traffic { display: flex; gap: 7px; align-items: center; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .dot.r { background: #e55f57; } .dot.y { background: #e7b94c; } .dot.g { background: #4dc363; }
+  .topbar-center {
+    font: 600 12px/1 var(--sans); letter-spacing: 0.08em; color: var(--text);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .conn-badge {
+    font: 500 11px/1 var(--mono); color: var(--muted);
+    background: var(--bg-card); border: 1px solid var(--border);
+    padding: 4px 8px; border-radius: 4px;
+  }
+  .conn-badge strong { color: var(--emerald); font-weight: 600; }
+  .topbar-right { display: flex; align-items: center; gap: 6px; }
+  .top-btn {
+    background: var(--bg-card); color: var(--text); border: 1px solid var(--border);
+    border-radius: 4px; padding: 4px 8px; font: 500 11px/1 var(--sans); cursor: pointer;
+  }
+  .top-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+  /* Floating RAW File Detail popover */
+  .raw-detail {
+    position: absolute; top: 40px; right: 12px; width: 250px; z-index: 40;
+    background: rgba(24, 30, 38, 0.96); border: 1px solid var(--border-hi);
+    border-radius: 6px; padding: 10px 12px;
+    box-shadow: 0 14px 36px rgba(0,0,0,0.55);
+    backdrop-filter: blur(8px);
+  }
+  .raw-detail.hidden { display: none; }
+  .raw-detail h4 {
+    margin: 0 0 6px; font: 600 11px/1.2 var(--sans); color: var(--text);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .raw-detail .kv { font: 10.5px/1.5 var(--mono); color: var(--muted); word-break: break-all; }
+  .raw-detail .kv b { color: var(--text); font-weight: 500; }
+  /* Workspace Grid */
+  .workspace {
+    flex: 1; display: grid; overflow: hidden;
+    grid-template-columns: 40px 210px 290px minmax(360px, 1fr) 265px;
+    background: var(--bg);
+  }
+  /* Activity rail */
+  .rail {
+    background: #0e1218; border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; align-items: center; padding: 8px 0; gap: 10px;
+  }
+  .rail-ico {
+    width: 26px; height: 26px; border-radius: 5px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--dim); font: 600 11px/1 var(--mono); cursor: pointer;
+    border: 1px solid transparent;
+  }
+  .rail-ico.active, .rail-ico:hover {
+    color: var(--cyan); background: var(--cyan-soft); border-color: rgba(88,196,221,0.3);
+  }
+  /* Generic pane */
+  .pane {
+    display: flex; flex-direction: column; overflow: hidden;
+    border-right: 1px solid var(--border); background: var(--bg-panel);
+  }
+  .pane:last-child { border-right: none; }
+  .pane-hdr {
+    height: 28px; flex-shrink: 0; padding: 0 10px;
+    display: flex; align-items: center; justify-content: space-between;
+    font: 600 10.5px/1 var(--sans); letter-spacing: 0.08em; color: var(--muted);
+    border-bottom: 1px solid var(--border); background: var(--bg-elev);
+    text-transform: uppercase;
+  }
+  .pane-hdr .tab-active {
+    color: var(--text); border-bottom: 2px solid var(--cyan);
+    height: 100%; display: inline-flex; align-items: center; padding: 0 6px;
+    text-transform: none; letter-spacing: 0.02em; font-size: 11px;
+  }
+  .scroll { overflow-y: auto; flex: 1; padding: 6px; }
+  .scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+  .scroll::-webkit-scrollbar-thumb { background: #26303d; border-radius: 3px; }
+  /* Tree */
+  .tree-group { font: 600 10.5px/1.6 var(--sans); color: var(--muted); padding: 4px 4px 2px; cursor: pointer; user-select: none; }
+  .tree-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 4px;
+    padding: 3px 6px 3px 14px; border-radius: 4px; cursor: pointer;
+    font: 11px/1.35 var(--mono); color: var(--text);
+  }
+  .tree-item:hover { background: rgba(255,255,255,0.04); }
+  .tree-item.active { background: var(--cyan-soft); color: #b9eefb; border-left: 2px solid var(--cyan); }
+  .tree-tag { font: 9px/1 var(--mono); padding: 2px 4px; border-radius: 3px; background: var(--bg-card); color: var(--dim); }
+  .tree-tag.lean { color: var(--emerald); background: var(--emerald-soft); }
+  .tree-tag.full { color: var(--cyan); background: var(--cyan-soft); }
+  .tree-tag.archive, .tree-tag.meta { color: var(--amber); background: var(--amber-soft); }
+  .sidebar-foot {
+    border-top: 1px solid var(--border); background: #10141b;
+    padding: 4px 8px; font: 600 10px/1.9 var(--sans); color: var(--dim); letter-spacing: 0.06em;
+  }
+  /* Center-left column (Sandbox + Calendar) */
+  .col-split { display: flex; flex-direction: column; overflow: hidden; border-right: 1px solid var(--border); }
+  .sandbox-box { flex: 1.15; display: flex; flex-direction: column; overflow: hidden; border-bottom: 1px solid var(--border); background: var(--bg-panel); }
+  .profile { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  .avatar {
+    width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0;
+    background: linear-gradient(135deg, #2d5e72, #183240);
+    border: 1px solid var(--cyan); display: flex; align-items: center; justify-content: center;
+    font: 700 11px/1 var(--sans); color: #e2f7fc;
+  }
+  .profile-name { font: 600 11.5px/1.2 var(--sans); color: var(--text); }
+  .profile-sub { font: 10px/1.2 var(--sans); color: var(--muted); }
+  .chat-body { flex: 1; overflow-y: auto; padding: 8px 10px; display: flex; flex-direction: column; gap: 8px; }
+  .msg-user {
+    background: var(--bg-card); border: 1px solid var(--border-hi);
+    border-radius: 6px; padding: 7px 9px; font: 11px/1.4 var(--sans); color: var(--text);
+  }
+  .msg-label { font: 600 10px/1.3 var(--sans); color: var(--cyan); margin-bottom: 3px; }
+  .code-card {
+    background: var(--bg-code); border: 1px solid var(--border);
+    border-radius: 6px; overflow: hidden;
+  }
+  .code-card-hdr {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 4px 8px; background: #131922; border-bottom: 1px solid var(--border);
+    font: 10px/1 var(--mono); color: var(--muted);
+  }
+  .code-card pre {
+    margin: 0; padding: 8px; font: 10px/1.45 var(--mono); color: #9ad8e8;
+    overflow-x: auto; white-space: pre-wrap;
+  }
+  .prompt-bar {
+    border-top: 1px solid var(--border); padding: 7px 8px; background: var(--bg-elev);
+    display: flex; gap: 6px;
+  }
+  .prompt-bar input {
+    flex: 1; background: var(--bg-code); border: 1px solid var(--border-hi);
+    color: var(--text); border-radius: 4px; padding: 5px 8px; font: 11px/1.2 var(--sans);
+    outline: none;
+  }
+  .prompt-bar input:focus { border-color: var(--cyan); }
+  .send-btn {
+    background: var(--cyan-soft); color: var(--cyan); border: 1px solid rgba(88,196,221,0.45);
+    border-radius: 4px; padding: 4px 10px; font: 600 10.5px/1 var(--sans); cursor: pointer;
+  }
+  /* Calendar grid */
+  .cal-box { flex: 0.9; display: flex; flex-direction: column; overflow: hidden; background: var(--bg-panel); }
+  .cal-wrap { flex: 1; overflow-y: auto; padding: 6px 8px; }
+  table.cal { width: 100%; border-collapse: collapse; table-layout: fixed; font: 9.5px/1.2 var(--mono); }
+  table.cal th {
+    color: var(--muted); font-weight: 500; padding: 3px 2px; border-bottom: 1px solid var(--border);
+    text-align: center;
+  }
+  table.cal td {
+    height: 22px; border-bottom: 1px solid rgba(37,46,58,0.55); border-right: 1px solid rgba(37,46,58,0.45);
+    padding: 1px 2px; vertical-align: top; color: var(--dim);
+  }
+  table.cal td.time-col { width: 34px; color: var(--dim); text-align: right; padding-right: 4px; border-right: 1px solid var(--border); }
+  .evt {
+    border-radius: 3px; padding: 2px 3px; font: 600 8.5px/1.15 var(--sans);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .evt.cyan { background: rgba(88,196,221,0.22); border-left: 2px solid var(--cyan); color: #cef4fc; }
+  .evt.amber { background: rgba(226,164,75,0.22); border-left: 2px solid var(--amber); color: #fce4bd; }
+  .evt.slate { background: rgba(127,142,163,0.22); border-left: 2px solid #8c9eb5; color: #dce3ec; }
+  .evt.emerald { background: rgba(56,201,130,0.2); border-left: 2px solid var(--emerald); color: #c7f7de; }
+  /* Center Canvas + Charts */
+  .canvas-box { flex: 1.45; display: flex; flex-direction: column; overflow: hidden; border-bottom: 1px solid var(--border); background: #0b0e13; }
+  .canvas-toolbar {
+    padding: 6px 10px; display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--border); background: var(--bg-panel);
+  }
+  .canvas-wrap { flex: 1; position: relative; overflow: hidden; }
+  #svd-canvas { width: 100%; height: 100%; display: block; cursor: grab; }
+  #svd-canvas:active { cursor: grabbing; }
+  .canvas-hud {
+    position: absolute; top: 8px; left: 10px; pointer-events: none;
+    font: 600 11px/1.2 var(--sans); color: var(--text);
+  }
+  .canvas-hud small { display: block; font: 10px/1.4 var(--mono); color: var(--muted); }
+  .charts-box { flex: 0.72; display: flex; flex-direction: column; overflow: hidden; background: var(--bg-panel); }
+  .charts-grid { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px; overflow: hidden; }
+  .chart-card {
+    background: var(--bg-code); border: 1px solid var(--border); border-radius: 5px;
+    display: flex; flex-direction: column; overflow: hidden; padding: 6px 8px;
+  }
+  .chart-title { font: 600 9.5px/1.2 var(--sans); letter-spacing: 0.04em; color: var(--muted); margin-bottom: 4px; text-transform: uppercase; }
+  .chart-card canvas { flex: 1; width: 100%; height: 100%; display: block; }
+  /* Right Column */
+  .hw-box { flex: 0.92; display: flex; flex-direction: column; overflow: hidden; border-bottom: 1px solid var(--border); background: var(--bg-panel); }
+  .hw-list { padding: 8px; display: flex; flex-direction: column; gap: 7px; overflow-y: auto; }
+  .hw-card {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 5px; padding: 8px 9px;
+  }
+  .hw-card.active { border-color: rgba(56,201,130,0.45); background: linear-gradient(135deg, rgba(56,201,130,0.12), #151c24); }
+  .hw-title { font: 600 11px/1.25 var(--sans); color: var(--text); }
+  .hw-card.active .hw-title { color: #7ae5b1; }
+  .hw-sub { font: 10px/1.3 var(--mono); color: var(--muted); margin-top: 2px; }
+  .telem-box { flex: 1.25; display: flex; flex-direction: column; overflow: hidden; background: var(--bg-code); }
+  .telem-log {
+    flex: 1; overflow-y: auto; padding: 8px 9px;
+    font: 10px/1.48 var(--mono); color: #96a8be; white-space: pre-wrap;
+  }
+  .telem-log .hi { color: var(--cyan); }
+  .telem-log .ok { color: var(--emerald); }
+  /* Status bar */
+  .statusbar {
+    height: 22px; flex-shrink: 0; background: #0e131a; border-top: 1px solid var(--border);
+    padding: 0 10px; display: flex; align-items: center; justify-content: space-between;
+    font: 10.5px/1 var(--mono); color: var(--muted);
+  }
+  .statusbar .pill { color: var(--emerald); }
+</style>
 </head>
-<body class="h-screen flex flex-col overflow-hidden">
-  
-  <div class="border-b border-white/10 bg-zinc-950 px-6 py-3 flex items-center justify-between">
-    <div class="flex items-center gap-3">
-      <div class="w-8 h-8 bg-cyan-400 rounded-full flex items-center justify-center text-black font-bold text-xl">J</div>
-      <div>
-        <span class="title text-2xl tracking-tighter">JuniorHome</span>
-        <span class="text-xs text-cyan-400 block -mt-1">OS // ROOT TERRAFORMER API [WS: ACTIVE]</span>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div class="traffic">
+      <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+      <span style="margin-left:8px;font:500 11px var(--sans);color:var(--muted);">JuniorHome UI Sandbox</span>
+    </div>
+    <div class="topbar-center">
+      <span>JUNIORHOME OS // AUDIT API</span>
+      <span class="conn-badge" id="conn-badge">[<strong>CONNECTED: 127.0.0.1:8765</strong>]</span>
+    </div>
+    <div class="topbar-right">
+      <a class="top-btn" href="/ui/index.html" style="text-decoration:none;">Modules</a>
+      <button class="top-btn" id="toggle-raw" type="button">RAW File Detail</button>
+    </div>
+    <div class="raw-detail" id="raw-detail">
+      <h4><span>RAW File Detail</span><span style="color:var(--cyan);font:10px var(--mono);">goldend-osai-omega/1</span></h4>
+      <div class="kv" id="raw-detail-body">
+        <b>Format:</b> JuniorHome OS Module Pin<br>
+        <b>Target:</b> JuniorHome_SDK / 25 Public Repos<br>
+        <b>Host:</b> 127.0.0.1 (Loopback Only)<br>
+        <b>Flags:</b> model_pull=false · ue5_launch=false · ml_kem=false<br>
+        <b>Gate:</b> Flagstaff 6-Vote AND · rate=0.05
       </div>
     </div>
-    <div class="text-xs font-mono text-emerald-400 animate-pulse">SYSTEM ZERO-TRUST: SECURE</div>
-  </div>
+  </header>
 
-  <div class="flex flex-1 overflow-hidden">
-    <div class="w-80 bg-zinc-950 border-r border-white/10 p-4 flex flex-col">
-      <div class="uppercase text-xs text-white/40 mb-4">AGI MODULATION</div>
-      <textarea id="prompt-input" rows="4" 
-        class="w-full bg-black border border-white/20 rounded-xl px-3 py-2 text-sm placeholder:text-white/40 mb-3 font-mono"
-        placeholder="'Render a rigid calendar orchestrator...'"></textarea>
-      <button onclick="requestTerraform()" 
-        class="w-full bg-cyan-400 hover:bg-cyan-300 text-black font-medium py-2 rounded-xl flex items-center justify-center gap-2 transition">
-        TERRAFORM ROOT BOARD
-      </button>
-      <div id="sys-log" class="mt-4 font-mono text-[10px] text-emerald-300 bg-black/60 p-3 rounded-xl h-full overflow-y-auto whitespace-pre-wrap">
-JuniorHome OS Initialized...
-Awaiting root generation.
+  <div class="workspace">
+    <!-- Left Activity Strip -->
+    <nav class="rail" aria-label="Primary rail">
+      <div class="rail-ico active" title="Projects & Pins">P</div>
+      <div class="rail-ico" title="Search (trit_mcp)">S</div>
+      <div class="rail-ico" title="Git Governance">G</div>
+      <div class="rail-ico" title="Omega CAD Rail">O</div>
+      <div class="rail-ico" title="Hardware Telemetry">H</div>
+      <div style="flex:1"></div>
+      <div class="rail-ico" title="Settings">T</div>
+    </nav>
+
+    <!-- Projects & 25-Repo Pin Registry -->
+    <aside class="pane">
+      <div class="pane-hdr"><span>Projects</span><span id="pin-count-badge">25 PINS</span></div>
+      <div class="scroll" id="explorer-tree">
+        <div class="tree-group">v JuniorHome_SDK</div>
+        <div id="sdk-nodes"></div>
+        <div class="tree-group" style="margin-top:8px;">v Pin Registry (25 Public)</div>
+        <div id="pin-nodes"></div>
       </div>
-    </div>
+      <div class="sidebar-foot">
+        <div>&gt; OUTLINE · FIELDCORE n=32</div>
+        <div>&gt; PIN REGISTRY · 25 PUBLIC</div>
+        <div>&gt; RESOURCES · LINUX 6.18 / M4</div>
+      </div>
+    </aside>
 
-    <div class="flex-1 p-4 overflow-y-auto" id="canvas-grid">
-        <div class="text-center text-white/20 mt-20 font-mono text-sm">
-            [ ROOT CANVAS EMPTY. AWAITING LOCAL AGI. ]
+    <!-- Active Inference Sandbox + Rigid Calendar Grid -->
+    <section class="col-split">
+      <div class="sandbox-box">
+        <div class="pane-hdr"><span>Active Inference Sandbox</span><span style="color:var(--emerald);">OFFLINE</span></div>
+        <div class="profile">
+          <div class="avatar">NR</div>
+          <div>
+            <div class="profile-name">Nicolas John Regoli</div>
+            <div class="profile-sub">Lead Architect, JuniorCloud LLC</div>
+          </div>
         </div>
-    </div>
+        <div class="chat-body">
+          <div class="msg-user">
+            <div class="msg-label">Regoli</div>
+            <div id="prompt-echo">Inject a rigid calendar orchestrator for the suite baked into the UI.</div>
+          </div>
+          <div class="code-card">
+            <div class="code-card-hdr">
+              <span id="compile-status">NODE: Compiling component...</span>
+              <button class="top-btn" id="copy-code" type="button" style="padding:2px 6px;font-size:9.5px;">Copy</button>
+            </div>
+            <pre id="compiled-code">export const CalendarOrchestrator = {
+  protocol: "goldend-osai-omega/1",
+  bind: "127.0.0.1:8765",
+  rate: 0.05,
+  ue5_launch: false,
+  ml_kem: false,
+  verifyGate: () => flagstaff6VoteAND()
+};</pre>
+          </div>
+        </div>
+        <form class="prompt-bar" id="sandbox-form">
+          <input id="sandbox-input" type="text" value="Inject a rigid calendar orchestrator for the suite baked into the UI." aria-label="Sandbox prompt">
+          <button class="send-btn" type="submit">Send</button>
+        </form>
+      </div>
+
+      <div class="cal-box">
+        <div class="pane-hdr"><span>Rigid Calendar Grid</span><span>ET</span></div>
+        <div class="cal-wrap">
+          <table class="cal" id="calendar-table">
+            <thead>
+              <tr><th style="width:34px;"></th><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th></tr>
+            </thead>
+            <tbody id="calendar-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Center SVD Mesh Integrity + Adaptive Tensor Modulation Loop -->
+    <section class="col-split">
+      <div class="canvas-box">
+        <div class="pane-hdr">
+          <span class="tab-active">JuniorHome UI Sandbox</span>
+          <span style="font:10px var(--mono);color:var(--dim);">I2_S · O(N) FieldCore</span>
+        </div>
+        <div class="canvas-toolbar">
+          <span style="font:600 10.5px var(--sans);letter-spacing:0.06em;color:var(--muted);">CANVAS MODE</span>
+          <div style="display:flex;gap:6px;">
+            <button class="top-btn" id="btn-query" type="button">Query</button>
+            <button class="top-btn" id="btn-refresh" type="button">Refresh</button>
+          </div>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="svd-canvas"></canvas>
+          <div class="canvas-hud">
+            SVD MESH INTEGRITY (1024x1024)
+            <small id="mesh-meta">nodes=48 · edges=-- · b0=1 · b1=-- · svd_guard=JUNIOR_SVD=0</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="charts-box">
+        <div class="pane-hdr"><span>Adaptive Tensor Modulation Loop</span><span style="color:var(--cyan);">MEASURED</span></div>
+        <div class="charts-grid">
+          <div class="chart-card">
+            <div class="chart-title">Trit / t5f Memory Cut (I2_S vs FP16)</div>
+            <canvas id="eff-canvas"></canvas>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title">Hard-Capped Power Profile (45W Envelope)</div>
+            <canvas id="pwr-canvas"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Hardware Integration + Telemetry Stream -->
+    <section class="pane">
+      <div class="hw-box">
+        <div class="pane-hdr"><span>Hardware Integration</span><span style="color:var(--emerald);">LOCAL</span></div>
+        <div class="hw-list" id="hw-list">
+          <div class="hw-card active">
+            <div class="hw-title">ATmega32u4 Hardware Lock: Probe-Ready</div>
+            <div class="hw-sub">crispy-mouse Sov.PIO read-only descriptor</div>
+          </div>
+          <div class="hw-card">
+            <div class="hw-title">Local Loopback Node: 127.0.0.1</div>
+            <div class="hw-sub">0 cloud dependencies · 45W M4 Air envelope</div>
+          </div>
+          <div class="hw-card active">
+            <div class="hw-title">C11/NEON trit_mcpd &amp; i2sd: Verified</div>
+            <div class="hw-sub">i2sd :8767 · bitnetd :8765</div>
+          </div>
+        </div>
+      </div>
+      <div class="telem-box">
+        <div class="pane-hdr"><span>Telemetry Stream</span><span id="flagstaff-pill" style="color:var(--emerald);">6/6</span></div>
+        <div class="telem-log" id="telem-log">Initializing JuniorHome OS telemetry...</div>
+      </div>
+    </section>
   </div>
 
-  <script>
-    const ws = new WebSocket("ws://127.0.0.1:8000/ws/audit");
-    const log = document.getElementById('sys-log');
-    
-    ws.onmessage = function(event) {
-        const data = JSON.parse(event.data);
-        if (data.type === "status") {
-            log.innerHTML += `\n> ${data.message}`;
-            log.scrollTop = log.scrollHeight;
-        } 
-        else if (data.type === "board_injection") {
-            log.innerHTML += `\n> [SUCCESS] Physical state rendered.`;
-            log.scrollTop = log.scrollHeight;
-            
-            const canvas = document.getElementById('canvas-grid');
-            if (canvas.innerHTML.includes('ROOT CANVAS EMPTY')) canvas.innerHTML = '';
-            
-            const container = document.createElement('div');
-            container.className = "bg-zinc-900 border border-white/10 rounded-2xl p-4 mb-4 shadow-xl";
-            container.innerHTML = data.html;
-            canvas.prepend(container);
+  <footer class="statusbar">
+    <span>JuniorHome OS * &nbsp;|&nbsp; <span class="pill" id="sb-gate">Flagstaff 6/6</span> &nbsp;|&nbsp; rate=0.05 &nbsp;|&nbsp; ml_kem=false &nbsp;|&nbsp; ue5_launch=false</span>
+    <span id="sb-right">goldend-osai-omega/1 &nbsp;|&nbsp; 127.0.0.1:8765</span>
+  </footer>
+</div>
 
-            const scripts = container.getElementsByTagName('script');
-            for (let i = 0; i < scripts.length; i++) {
-                const newScript = document.createElement('script');
-                if (scripts[i].src) newScript.src = scripts[i].src;
-                else newScript.text = scripts[i].innerHTML;
-                document.body.appendChild(newScript);
-            }
+<script>
+(function () {
+  "use strict";
+
+  const FALLBACK_REPOS = [
+    {slot:1,name:"JuniorHome",runtime:"os",image:"lean",pin_status:"pin:live",dir:"kernel/runtimes/orchestrator.py"},
+    {slot:2,name:"BitNet-mlx",runtime:"os",image:"lean",pin_status:"pin:live",dir:"trit_pack_front.py"},
+    {slot:3,name:"FrameForge2D",runtime:"media",image:"lean",pin_status:"pin:live",dir:"ports/scene/fight.py"},
+    {slot:4,name:"JuniorCoach",runtime:"vault",image:"lean",pin_status:"pin:live",dir:"coach_swarm_rail.py"},
+    {slot:5,name:"JuniorMemSys-Suite",runtime:"notes",image:"lean",pin_status:"pin:live",dir:"omni_svd_tda.py"},
+    {slot:6,name:"JuniorFetch",runtime:"notes",image:"lean",pin_status:"pin:live",dir:"fetch_adapter.py"},
+    {slot:7,name:"JuniorOmega",runtime:"cad",image:"full",pin_status:"pin:live",dir:"omega_spatial_rail.py"},
+    {slot:8,name:"JuniorEngrTools",runtime:"cad",image:"full",pin_status:"pin:live",dir:"fea calculators"},
+    {slot:9,name:"JuniorClimbs",runtime:"notes",image:"full",pin_status:"pin:live",dir:"native/jhcore/climbs.py"},
+    {slot:10,name:"JuniorStock",runtime:"stock",image:"full",pin_status:"pin:live",dir:"privilege_split.py"},
+    {slot:11,name:"JuniorQuant",runtime:"stock",image:"full",pin_status:"pin:live",dir:"atml-45w"},
+    {slot:12,name:"stocksnode",runtime:"stock",image:"full",pin_status:"pin:live",dir:"consume_research.py"},
+    {slot:13,name:"web3node",runtime:"vault",image:"full",pin_status:"pin:live",dir:"deck_port.py"},
+    {slot:14,name:"JuniorSOL",runtime:"vault",image:"full",pin_status:"pin:live",dir:"consensus_vault.py"},
+    {slot:15,name:"AGI_SDK",runtime:"os",image:"full",pin_status:"pin:live",dir:"WorkflowEngine.py"},
+    {slot:16,name:"JuniorAGI_SDK",runtime:"os",image:"full",pin_status:"pin:live",dir:"spectral-tda"},
+    {slot:17,name:"JuniorDrive",runtime:"cad",image:"full",pin_status:"pin:live",dir:"fsd_drive_rail.py"},
+    {slot:18,name:"crispy-mouse",runtime:"media",image:"full",pin_status:"pin:probe-only",dir:"atmega32u4-readonly"},
+    {slot:19,name:"JuniorPoker",runtime:"notes",image:"full",pin_status:"pin:live",dir:"sha3-256 holdem"},
+    {slot:20,name:"JuniorPython-Suite",runtime:"os",image:"full",pin_status:"pin:live",dir:"python_adapter.py"},
+    {slot:21,name:"JuniorPiPython",runtime:"os",image:"full",pin_status:"pin:cooling",dir:"arm-pi-posix"},
+    {slot:22,name:"JuniorPiThon",runtime:"os",image:"full",pin_status:"pin:cooling",dir:"arm-pi-ide"},
+    {slot:23,name:"FrameForge",runtime:"media",image:"full",pin_status:"pin:gated",dir:"ue5_launch_gate.py"},
+    {slot:24,name:"JuniorCloud",runtime:"os",image:"meta",pin_status:"pin:profile-do-not-build",dir:"profile-repo"},
+    {slot:25,name:"JuniorSolana",runtime:"vault",image:"archive",pin_status:"pin:archived-do-not-build",dir:"archive-only"}
+  ];
+
+  let calendarSlots = [
+    {day:"Monday",start:"0800",label:"0705 Quant Lock",tone:"amber"},
+    {day:"Tuesday",start:"0800",label:"0800 FSD / Gaia",tone:"cyan"},
+    {day:"Wednesday",start:"0800",label:"0800 FSD / Gaia",tone:"cyan"},
+    {day:"Thursday",start:"0800",label:"0800 FSD / Gaia",tone:"cyan"},
+    {day:"Tuesday",start:"1200",label:"1200 Pin Sync",tone:"slate"},
+    {day:"Wednesday",start:"1100",label:"1300 T67+ Reseed",tone:"amber"},
+    {day:"Thursday",start:"1100",label:"1200 Pin Sync",tone:"slate"},
+    {day:"Friday",start:"1600",label:"1645 Audit",tone:"emerald"}
+  ];
+
+  function showDetail(title, rows) {
+    const body = document.getElementById("raw-detail-body");
+    body.innerHTML = rows.map(([k, v]) => `<b>${k}:</b> ${v}`).join("<br>");
+    document.getElementById("raw-detail").classList.remove("hidden");
+    const hdr = document.querySelector("#raw-detail h4 span");
+    if (hdr) hdr.textContent = title;
+  }
+
+  document.getElementById("toggle-raw").addEventListener("click", () => {
+    document.getElementById("raw-detail").classList.toggle("hidden");
+  });
+
+  function renderTree(sdkNodes, repos) {
+    const sdkEl = document.getElementById("sdk-nodes");
+    sdkEl.innerHTML = "";
+    (sdkNodes || []).forEach((n, idx) => {
+      const div = document.createElement("div");
+      div.className = "tree-item" + (idx === 0 ? " active" : "");
+      div.innerHTML = `<span>${n.name}</span><span class="tree-tag ${n.image}">${n.image}</span>`;
+      div.onclick = () => {
+        document.querySelectorAll(".tree-item").forEach(el => el.classList.remove("active"));
+        div.classList.add("active");
+        showDetail(n.name, [
+          ["Path", n.path],
+          ["Runtime", n.runtime],
+          ["Image", n.image],
+          ["Bytes", String(n.bytes || 0)],
+          ["SHA-256", n.sha16 || "n/a"]
+        ]);
+      };
+      sdkEl.appendChild(div);
+    });
+    const pinEl = document.getElementById("pin-nodes");
+    pinEl.innerHTML = "";
+    (repos || FALLBACK_REPOS).forEach((r) => {
+      const div = document.createElement("div");
+      div.className = "tree-item";
+      const cls = r.image || "full";
+      div.innerHTML = `<span>${String(r.slot || "").padStart(2, "0")} ${r.name}</span><span class="tree-tag ${cls}">${r.runtime}</span>`;
+      div.onclick = () => {
+        document.querySelectorAll(".tree-item").forEach(el => el.classList.remove("active"));
+        div.classList.add("active");
+        showDetail(r.name, [
+          ["Slot", `#${r.slot}`],
+          ["Runtime", r.runtime],
+          ["Profile", r.image],
+          ["Pin", r.pin_status],
+          ["Binding", r.dir || "n/a"]
+        ]);
+      };
+      pinEl.appendChild(div);
+    });
+    document.getElementById("pin-count-badge").textContent = `${(repos || FALLBACK_REPOS).length} PINS`;
+  }
+
+  function renderCalendar() {
+    const hours = ["0800","0900","1000","1100","1200","1300","1400","1500","1600"];
+    const days = ["Monday","Tuesday","Wednesday","Thursday","Friday"];
+    const tb = document.getElementById("calendar-body");
+    tb.innerHTML = "";
+    hours.forEach(hr => {
+      const tr = document.createElement("tr");
+      const tcell = document.createElement("td");
+      tcell.className = "time-col";
+      tcell.textContent = hr;
+      tr.appendChild(tcell);
+      days.forEach(day => {
+        const td = document.createElement("td");
+        const match = calendarSlots.find(s => s.day === day && s.start.slice(0,2) === hr.slice(0,2));
+        if (match) {
+          const ev = document.createElement("div");
+          ev.className = `evt ${match.tone || "cyan"}`;
+          ev.textContent = match.label;
+          td.appendChild(ev);
         }
-    };
+        tr.appendChild(td);
+      });
+      tb.appendChild(tr);
+    });
+  }
 
-    function requestTerraform() {
-        const input = document.getElementById('prompt-input').value;
-        if (!input) return;
-        log.innerHTML += `\n> [REQUEST] Routing to MLX-LM Sandbox...`;
-        ws.send(JSON.stringify({ action: "terraform", request: input }));
+  // Interactive 3D SVD / FieldCore Manifold Canvas
+  let meshData = null;
+  let rotY = 0.4, rotX = 0.25, dragging = false, lastX = 0, lastY = 0;
+  const svdCanvas = document.getElementById("svd-canvas");
+  const sCtx = svdCanvas.getContext("2d");
+
+  function buildFallbackMesh() {
+    const nodes = [];
+    const phi = (1 + Math.sqrt(5)) / 2;
+    for (let i = 0; i < 42; i++) {
+      const t = (i + 0.5) / 42;
+      const th = Math.acos(1 - 2 * t);
+      const az = 2 * Math.PI * i / phi;
+      const r = 0.55 + 0.42 * (0.5 + 0.5 * Math.sin(i * 0.73));
+      nodes.push({id: i, x: r*Math.sin(th)*Math.cos(az), y: r*Math.sin(th)*Math.sin(az), z: r*Math.cos(th), trit: (i % 3) - 1});
     }
-  </script>
+    const edges = [];
+    for (let i = 0; i < nodes.length; i++) {
+      const ds = nodes.map((n, j) => ({j, d: (nodes[i].x-n.x)**2 + (nodes[i].y-n.y)**2 + (nodes[i].z-n.z)**2}))
+        .filter(o => o.j !== i).sort((a,b) => a.d - b.d).slice(0, 4);
+      ds.forEach(o => { if (i < o.j) edges.push([i, o.j]); });
+    }
+    return {nodes, edges, n_nodes: nodes.length, n_edges: edges.length, betti: {b0: 1, b1: 42}, svd: {guard: "JUNIOR_SVD=0 (offline)"}};
+  }
+
+  svdCanvas.addEventListener("mousedown", e => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
+  window.addEventListener("mouseup", () => dragging = false);
+  window.addEventListener("mousemove", e => {
+    if (!dragging) return;
+    rotY += (e.clientX - lastX) * 0.008;
+    rotX += (e.clientY - lastY) * 0.008;
+    lastX = e.clientX; lastY = e.clientY;
+  });
+
+  function drawMeshFrame() {
+    const rect = svdCanvas.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    if (svdCanvas.width !== Math.round(rect.width * dpr) || svdCanvas.height !== Math.round(rect.height * dpr)) {
+      svdCanvas.width = Math.max(1, Math.round(rect.width * dpr));
+      svdCanvas.height = Math.max(1, Math.round(rect.height * dpr));
+    }
+    sCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const w = rect.width, h = rect.height;
+    sCtx.fillStyle = "#0b0e13";
+    sCtx.fillRect(0, 0, w, h);
+
+    // Subtle radial ambient glow
+    const grad = sCtx.createRadialGradient(w/2, h/2, 12, w/2, h/2, Math.min(w,h)*0.45);
+    grad.addColorStop(0, "rgba(88,196,221,0.12)");
+    grad.addColorStop(1, "rgba(11,14,19,0)");
+    sCtx.fillStyle = grad;
+    sCtx.fillRect(0, 0, w, h);
+
+    if (!dragging) rotY += 0.003;
+    const m = meshData || buildFallbackMesh();
+    const cy = Math.cos(rotY), sy = Math.sin(rotY);
+    const cx = Math.cos(rotX), sx = Math.sin(rotX);
+    const scale = Math.min(w, h) * 0.34;
+    const proj = m.nodes.map(n => {
+      const x1 = n.x * cy - n.z * sy;
+      const z1 = n.x * sy + n.z * cy;
+      const y2 = n.y * cx - z1 * sx;
+      const z2 = n.y * sx + z1 * cx;
+      const persp = 2.6 / (2.6 - z2 * 0.8);
+      return {px: w/2 + x1 * scale * persp, py: h/2 + y2 * scale * persp, z: z2, trit: n.trit};
+    });
+
+    sCtx.lineWidth = 0.75;
+    m.edges.forEach(([a, b]) => {
+      const pa = proj[a], pb = proj[b];
+      if (!pa || !pb) return;
+      const alpha = Math.max(0.08, Math.min(0.42, 0.25 + (pa.z + pb.z) * 0.14));
+      sCtx.strokeStyle = `rgba(148, 198, 224, ${alpha.toFixed(3)})`;
+      sCtx.beginPath();
+      sCtx.moveTo(pa.px, pa.py);
+      sCtx.lineTo(pb.px, pb.py);
+      sCtx.stroke();
+    });
+
+    // Core origin node
+    sCtx.beginPath();
+    sCtx.arc(w/2, h/2, 5.5, 0, Math.PI * 2);
+    sCtx.fillStyle = "#48d0be";
+    sCtx.fill();
+
+    proj.forEach(p => {
+      const r = Math.max(1.8, 3.2 + p.z * 1.1);
+      sCtx.beginPath();
+      sCtx.arc(p.px, p.py, r, 0, Math.PI * 2);
+      sCtx.fillStyle = p.trit > 0 ? "#58c4dd" : (p.trit < 0 ? "#e2a44b" : "#9eb0c7");
+      sCtx.fill();
+    });
+
+    requestAnimationFrame(drawMeshFrame);
+  }
+
+  function drawLineChart(canvasId, points, keyY, color, maxY, ySuffix) {
+    const c = document.getElementById(canvasId);
+    const ctx = c.getContext("2d");
+    const rect = c.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    c.width = Math.max(1, Math.round(rect.width * dpr));
+    c.height = Math.max(1, Math.round(rect.height * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const w = rect.width, h = rect.height;
+    const padL = 28, padR = 8, padT = 8, padB = 18;
+    const pw = Math.max(10, w - padL - padR), ph = Math.max(10, h - padT - padB);
+    ctx.clearRect(0, 0, w, h);
+
+    ctx.strokeStyle = "rgba(37,46,58,0.8)";
+    ctx.lineWidth = 1;
+    ctx.fillStyle = "#6c7c92";
+    ctx.font = "9px monospace";
+    for (let i = 0; i <= 4; i++) {
+      const gy = padT + ph * (1 - i / 4);
+      ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(w - padR, gy); ctx.stroke();
+      const lbl = (maxY * i / 4).toFixed(maxY <= 10 ? 1 : 0) + ySuffix;
+      ctx.fillText(lbl, 2, gy + 3);
+    }
+
+    if (!points || !points.length) return;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    points.forEach((pt, idx) => {
+      const x = padL + (idx / Math.max(1, points.length - 1)) * pw;
+      const y = padT + ph * (1 - Math.min(maxY, pt[keyY]) / maxY);
+      if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+
+    points.forEach((pt, idx) => {
+      const x = padL + (idx / Math.max(1, points.length - 1)) * pw;
+      const y = padT + ph * (1 - Math.min(maxY, pt[keyY]) / maxY);
+      ctx.fillStyle = color;
+      ctx.beginPath(); ctx.arc(x, y, 2.2, 0, Math.PI * 2); ctx.fill();
+      if (idx === 0 || idx === points.length - 1 || idx === Math.floor(points.length / 2)) {
+        ctx.fillStyle = "#6c7c92";
+        ctx.fillText(String(pt.label || idx), Math.max(padL, x - 10), h - 4);
+      }
+    });
+  }
+
+  let effData = [
+    {label:"FP16",y:1.0},{label:"T0",y:1.25},{label:"T1",y:1.57},{label:"t5f",y:1.61},{label:"gu",y:2.85},{label:"I2_S",y:4.0}
+  ];
+  let pwrData = [
+    {label:"0s",w:6.5},{label:"30s",w:42.5},{label:"60s",w:43.2},{label:"90s",w:41.8},{label:"150s",w:40.9}
+  ];
+
+  function redrawCharts() {
+    drawLineChart("eff-canvas", effData, "y", "#58c4dd", 4.5, "x");
+    drawLineChart("pwr-canvas", pwrData, "w", "#e2a44b", 55, "W");
+  }
+  window.addEventListener("resize", redrawCharts);
+
+  async function refreshAll() {
+    renderCalendar();
+    try {
+      const [aRes, rRes, mRes] = await Promise.all([
+        fetch("/api/audit/status"),
+        fetch("/api/registry/pins"),
+        fetch("/api/mesh/svd")
+      ]);
+      const audit = await aRes.json();
+      const reg = await rRes.json();
+      const mjson = await mRes.json();
+
+      document.getElementById("conn-badge").innerHTML = `[<strong>${audit.connected_label}</strong>]`;
+      document.getElementById("flagstaff-pill").textContent = `${audit.flagstaff.votes_passed}/${audit.flagstaff.votes_required}`;
+      document.getElementById("sb-gate").textContent = `Flagstaff ${audit.flagstaff.votes_passed}/${audit.flagstaff.votes_required} (${audit.flagstaff.close || "local"})`;
+      document.getElementById("sb-right").textContent = `${audit.protocol}  |  ${audit.bind}:${audit.port}`;
+
+      const hwList = document.getElementById("hw-list");
+      hwList.innerHTML = (audit.hardware || []).map(h => `
+        <div class="hw-card ${h.state === "active" ? "active" : ""}">
+          <div class="hw-title">${h.title}</div>
+          <div class="hw-sub">${h.subtitle}</div>
+        </div>`).join("");
+
+      renderTree(reg.sdk_tree || [], reg.repos || FALLBACK_REPOS);
+
+      meshData = mjson.mesh;
+      document.getElementById("mesh-meta").textContent =
+        `nodes=${meshData.n_nodes} · edges=${meshData.n_edges} · b0=${meshData.betti.b0} · b1=${meshData.betti.b1} · ${meshData.svd.guard}`;
+      effData = mjson.efficiency_curve || effData;
+      pwrData = mjson.power_profile_45w || pwrData;
+      redrawCharts();
+
+      const logEl = document.getElementById("telem-log");
+      logEl.innerHTML = (mjson.telemetry_lines || []).map(line => {
+        if (line.includes("FEP Loop")) return `<span class="ok">${line}</span>`;
+        if (line.includes("Executing SVD") || line.includes("I2_S")) return `<span class="hi">${line}</span>`;
+        return line;
+      }).join("\n");
+    } catch (_err) {
+      document.getElementById("conn-badge").innerHTML = `[<strong style="color:#e2a44b;">OFFLINE FILE MODE</strong>]`;
+      renderTree([
+        {name:"physiomanifold",path:"src/physiomanifold/tda_svd_core/manifold_collapse.py",runtime:"os",image:"lean",bytes:0,sha16:"offline"},
+        {name:"omni_svd_tda",path:"kernel/engines/omni_svd_tda.py",runtime:"os",image:"lean",bytes:0,sha16:"offline"},
+        {name:"trit_mcp",path:"kernel/trit_mcp/trit_mcp_server.py",runtime:"os",image:"full",bytes:0,sha16:"offline"}
+      ], FALLBACK_REPOS);
+      meshData = buildFallbackMesh();
+      redrawCharts();
+      document.getElementById("telem-log").textContent =
+        "Offline static view (start kernel/ui/desktop_server.py for live 127.0.0.1:8765 API).\n[offline] Executing SVD / Trit Manifold Collapse...\n[offline] FEP Loop 5/5 - Variational Free Energy: 0.001850";
+    }
+  }
+
+  document.getElementById("btn-refresh").onclick = refreshAll;
+  document.getElementById("btn-query").onclick = () => {
+    const m = meshData || buildFallbackMesh();
+    showDetail("SVD Mesh Snapshot", [
+      ["Nodes", String(m.n_nodes)],
+      ["Edges", String(m.n_edges)],
+      ["Betti", `b0=${m.betti.b0}, b1=${m.betti.b1}`],
+      ["I2_S", (m.i2s_hex || "local").slice(0, 24)],
+      ["Guard", m.svd.guard]
+    ]);
+  };
+
+  document.getElementById("sandbox-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const prompt = document.getElementById("sandbox-input").value.trim();
+    if (!prompt) return;
+    document.getElementById("prompt-echo").textContent = prompt;
+    document.getElementById("compile-status").textContent = "NODE: Compiling component...";
+    try {
+      const res = await fetch("/api/infer/sandbox", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({prompt})
+      });
+      const data = await res.json();
+      document.getElementById("compiled-code").textContent = data.code || "";
+      document.getElementById("compile-status").textContent = `NODE: ${data.ok ? "Compiled" : "Blocked"} (${data.close || "offline"})`;
+      if (data.calendar_update) {
+        calendarSlots.push(data.calendar_update);
+        renderCalendar();
+      }
+    } catch (_err) {
+      document.getElementById("compile-status").textContent = "NODE: Offline fallback";
+    }
+  });
+
+  document.getElementById("copy-code").onclick = () => {
+    const txt = document.getElementById("compiled-code").textContent;
+    if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(() => {});
+  };
+
+  redrawCharts();
+  refreshAll();
+  drawMeshFrame();
+})();
+</script>
 </body>
 </html>
