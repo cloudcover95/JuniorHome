@@ -11,6 +11,9 @@ and live offline JSON telemetry endpoints:
   GET  /api/audit/status    -> Flagstaff 6-vote gate, host probe, hardware lock status
   GET  /api/registry/pins   -> 25-public-repo pin registry & JuniorHome_SDK tree
   GET  /api/mesh/svd        -> omni_svd_tda manifold, measured ATML/45W curves, FEP trace
+  GET  /api/agent/status    -> ports.osai.agent overview (Calc backends, 45W envelope, agy_local)
+  POST /api/agent/calc      -> LibreOffice Calc / stdlib OOXML fast path (<100ms, 0 vision tokens)
+  GET  /api/brain/status    -> ports.osai.brain overview (4B TQ2_0 budget, pipeline stages)
   POST /api/infer/sandbox   -> offline deterministic component synthesizer (model_pull=False)
 
 Hard Invariants: strictly binds 127.0.0.1, zero downloads, zero container sockets,
@@ -25,6 +28,7 @@ import http.client
 import io
 import json
 import sys
+import tempfile
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -266,6 +270,106 @@ def synthesize_sandbox_response(prompt: str) -> Dict[str, Any]:
             "  verifyGate: () => flagstaff6VoteAND()\n"
             "};"
         )
+    elif "calc" in low:
+        from ports.agent import calc as agent_calc
+
+        cc = agent_calc.selftest()
+        code = json.dumps(
+            {
+                "module": "ports.agent.calc",
+                "backend_used": cc["backend_used"],
+                "elapsed_ms": cc["elapsed_ms"],
+                "within_100ms_budget": cc["within_100ms_budget"],
+                "vision_tokens": 0,
+                "calculated_sample": {
+                    "B4": cc["calculated"]["B4"],
+                    "D4": cc["calculated"]["D4"],
+                    "B5": cc["calculated"]["B5"],
+                },
+                "close": cc["close"],
+            },
+            indent=2,
+        )
+    elif "agy" in low:
+        from ports.agent import agy_local
+
+        st = agy_local.sdk_status()
+        code = json.dumps(
+            {
+                "module": "ports.agent.agy_local",
+                "default_model": agy_local.DEFAULT_MODEL,
+                "disallowed": list(agy_local.DISALLOWED_MODEL_TAGS.keys()),
+                "sdk_installed": st["sdk_installed"],
+                "config_pattern": st["local_openai_config"],
+                "slots": list(agy_local.MODEL_CATALOG.keys()),
+                "endpoint": st["endpoint"],
+                "model_pull": False,
+            },
+            indent=2,
+        )
+    elif "fetch" in low:
+        from kernel.engines import fetch_adapter
+
+        fa = fetch_adapter.selftest()
+        code = json.dumps(
+            {
+                "module": "kernel.engines.fetch_adapter",
+                "files_indexed": fa["index"]["files_indexed"],
+                "elapsed_ms": fa["index"]["elapsed_ms"],
+                "top_hit": fa["top_hit"],
+                "close": fa["close"],
+            },
+            indent=2,
+        )
+    elif "memsys" in low:
+        from ports.brain import memsys_palace
+
+        mp = memsys_palace.selftest()
+        code = json.dumps(
+            {
+                "module": "ports.brain.memsys_palace",
+                "rooms": mp["rooms"],
+                "msis_tamper_detected": mp["msis_tamper_detected"],
+                "kg_edges": mp["kg_edges"],
+                "consolidated_long_term": mp["consolidated_long_term"],
+                "ml_kem": mp["ml_kem"],
+                "close": mp["close"],
+            },
+            indent=2,
+        )
+    elif "4b" in low:
+        from ports.brain import brain_4b
+
+        b4 = brain_4b.architecture_budget("junior_bitnet_4b")
+        code = json.dumps(
+            {
+                "module": "ports.brain.brain_4b",
+                "target": b4["target"],
+                "total_params_b": b4["total_params_b"],
+                "tq2_0_weights_gb": b4["tq2_0_weights_gb"],
+                "fp16_embeddings_gb": b4["fp16_embeddings_gb"],
+                "est_residency_32k_gb": b4["est_residency_32k_gb"],
+                "fits_16gb_m4": b4["fits_16gb_m4"],
+                "headroom_16gb_gb": b4["headroom_16gb_gb"],
+                "model_pull": False,
+            },
+            indent=2,
+        )
+    elif "agent" in low or "serial" in low or "cursor" in low:
+        from ports.agent import observe_act
+
+        oa = observe_act.selftest()
+        code = json.dumps(
+            {
+                "module": "ports.agent.observe_act",
+                "calc_auto_redirect": oa["calc_auto_redirect"],
+                "cursor_contention_fail_closed": oa["cursor_contention_fail_closed"],
+                "malicious_action_blocked": oa["malicious_action_blocked"],
+                "non_loopback_blocked": oa["non_loopback_blocked"],
+                "close": oa["close"],
+            },
+            indent=2,
+        )
     elif "omega" in low or "cad" in low or "gcode" in low:
         om = omega_spatial_rail.selftest()
         code = (
@@ -359,6 +463,16 @@ def make_handler(bound_port_box: Dict[str, int]):
             if path == "/api/mesh/svd":
                 self._send_json(200, build_mesh_svd())
                 return
+            if path == "/api/agent/status":
+                from ports.osai import agent as osai_agent
+
+                self._send_json(200, osai_agent.overview())
+                return
+            if path == "/api/brain/status":
+                from ports.osai import brain as osai_brain
+
+                self._send_json(200, osai_brain.overview())
+                return
             if path == "/api/calendar":
                 self._send_json(200, {"protocol": PROTOCOL, "slots": DEFAULT_CALENDAR_SLOTS})
                 return
@@ -366,6 +480,39 @@ def make_handler(bound_port_box: Dict[str, int]):
 
         def do_POST(self) -> None:
             path = self.path.split("?", 1)[0]
+            if path == "/api/agent/calc":
+                try:
+                    length = min(65536, int(self.headers.get("Content-Length", "0")))
+                    raw = self.rfile.read(length) if length > 0 else b"{}"
+                    data = json.loads(raw.decode("utf-8")) if raw.strip() else {}
+                except (ValueError, json.JSONDecodeError):
+                    self._send_json(400, {"ok": False, "error": "invalid_json"})
+                    return
+                from ports.agent import calc as agent_calc
+
+                edits = data.get("edits") if isinstance(data, dict) else None
+                try:
+                    if isinstance(edits, dict) and edits:
+                        with tempfile.TemporaryDirectory() as td:
+                            res = agent_calc.execute_chore(Path(td) / "ui_chore.xlsx", edits)
+                    else:
+                        res = agent_calc.selftest()
+                    self._send_json(
+                        200,
+                        {
+                            "protocol": PROTOCOL,
+                            "ok": bool(res.get("ok", True)),
+                            "backend_used": res.get("backend_used"),
+                            "calculated": res.get("calculated"),
+                            "elapsed_ms": res.get("elapsed_ms"),
+                            "within_100ms_budget": res.get("within_100ms_budget"),
+                            "vision_tokens": 0,
+                            "close": res.get("close"),
+                        },
+                    )
+                except Exception as exc:
+                    self._send_json(400, {"ok": False, "error": f"{type(exc).__name__}: {exc}"})
+                return
             if path == "/api/infer/sandbox":
                 try:
                     length = min(65536, int(self.headers.get("Content-Length", "0")))
@@ -445,6 +592,18 @@ def run_selftest() -> Dict[str, Any]:
                 conn.request("POST", "/api/infer/sandbox", body=payload, headers={"Content-Type": "application/json"})
                 r = conn.getresponse()
                 s_inf, infer = r.status, json.loads(r.read().decode("utf-8"))
+
+                conn.request("GET", "/api/agent/status")
+                r = conn.getresponse()
+                s_agent, agent_st = r.status, json.loads(r.read().decode("utf-8"))
+
+                conn.request("POST", "/api/agent/calc", body="{}", headers={"Content-Type": "application/json"})
+                r = conn.getresponse()
+                s_calc, calc_res = r.status, json.loads(r.read().decode("utf-8"))
+
+                conn.request("GET", "/api/brain/status")
+                r = conn.getresponse()
+                s_brain, brain_st = r.status, json.loads(r.read().decode("utf-8"))
             finally:
                 conn.close()
         finally:
@@ -462,6 +621,12 @@ def run_selftest() -> Dict[str, Any]:
         mesh = json.loads(raw_mesh)
         s_inf, raw_inf = _dispatch_in_memory_http(handler_cls, "POST", "/api/infer/sandbox", body=payload)
         infer = json.loads(raw_inf)
+        s_agent, raw_agent = _dispatch_in_memory_http(handler_cls, "GET", "/api/agent/status")
+        agent_st = json.loads(raw_agent)
+        s_calc, raw_calc = _dispatch_in_memory_http(handler_cls, "POST", "/api/agent/calc", body="{}")
+        calc_res = json.loads(raw_calc)
+        s_brain, raw_brain = _dispatch_in_memory_http(handler_cls, "GET", "/api/brain/status")
+        brain_st = json.loads(raw_brain)
 
     assert s_root == 200, f"GET / returned {s_root}"
     assert "JUNIORHOME OS // AUDIT API" in html
@@ -480,6 +645,15 @@ def run_selftest() -> Dict[str, Any]:
     assert infer["ok"] is True
     assert infer["model_pull"] is False
     assert infer["calendar_update"] is not None
+    assert s_agent == 200
+    assert agent_st["model_slots"]["default_model"] == "qwen3.5:9b"
+    assert "qwen:12b" in agent_st["model_slots"]["disallowed"]
+    assert s_calc == 200
+    assert calc_res["ok"] is True and calc_res["vision_tokens"] == 0
+    assert calc_res["within_100ms_budget"] is True and calc_res["calculated"]["B5"] == "PASS"
+    assert s_brain == 200
+    assert brain_st["budgets"]["junior_bitnet_4b"]["fits_16gb_m4"] is True
+    assert brain_st["model_pull"] is False
 
     note = (
         f"receipt: desktop_server selftest | bind={HOST} | pins={pins['public_repo_count']} "
@@ -498,6 +672,9 @@ def run_selftest() -> Dict[str, Any]:
         "flagstaff_approved": audit["flagstaff"]["approved"],
         "flagstaff_votes": audit["flagstaff"]["votes_passed"],
         "sandbox_close": infer["close"],
+        "calc_elapsed_ms": calc_res["elapsed_ms"],
+        "calc_close": calc_res["close"],
+        "brain_4b_residency_32k_gb": brain_st["budgets"]["junior_bitnet_4b"]["est_residency_32k_gb"],
         "offline_cdn_free": True,
         "note": note,
         "close": h.hexdigest()[:16],

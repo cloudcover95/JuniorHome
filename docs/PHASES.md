@@ -27,6 +27,19 @@ Bind: `127.0.0.1` only. No JavaScript. Additive only. Never touch main.
 - jhtheme — goldend
 - native-scene-jhcore — scene + jhcore + native app
 - scene-cpu (in flight) — CPU fork
+- slice/20261224-fullstack-desktop-pin25 — unified stack + `ports/agent` + `ports/brain`
+
+## Phase 4 — Agentic Observe-Act, Calc Fast-Path & `agy_local` (`ports/agent/`)
+- Narrow serial window: `0.5–3.0 s` per observe-act cycle (`0.3–1.0 Hz` sustainable inside `~45 W` envelope; agent peak `10–20 W`).
+- LibreOffice Calc fast-path (`UNO/Python`, `openpyxl`, or built-in stdlib OOXML/ODF/CSV safe-AST formula evaluator): `< 100 ms`, `0` vision tokens.
+- Serial single-cursor fallback (`fcntl.flock` + `threading.Lock`) strictly reserved for UI surfaces lacking API exposure.
+- Local Antigravity SDK wrapper (`scripts/agy_local.py` -> `LocalOpenAIAgentConfig.lightweight()` + `juniorhome_trit_mcp` stdio): rejects nonexistent `qwen:12b`; validated 16 GB M4 tags `qwen3.5:9b`, `gemma4:12b`, `bonsai-2:27b`, `qwen3:14b`, `junior-bitnet-4b-tq2` strictly on `127.0.0.1` (`OLLAMA_KV_CACHE_TYPE=q8_0`).
+
+## Phase 5 — Unified Fetch, MemSys MSIS Palace, Obsidian Close-Ledgers & 4B Brain (`ports/brain/`)
+- `kernel/engines/fetch_adapter.py`: offline `JuniorFetchIndexer` (`I2_S` Hamming search, air-gap safe).
+- `ports/brain/memsys_palace.py`: `wing/hall/room` memory palace, `msis_commit` (`Q=8380417`), short->long->episodic consolidation, JSONL KG.
+- `ports/brain/obsidian_ledger.py`: `goldend-osai-omega/1` Markdown notes + `sha256(prev || pack || text)[:16]` close chain matching `ports.osai.vault.verify_close_chain()`.
+- `ports/brain/brain_4b.py`: exact `junior_bitnet_4b` 16 GB M4 budget (`3.322B` params, `3.657 GB` @ 32K ctx) + live BPE -> STE -> GGUFv3 `TQ2_0` -> C99/NEON `fwd.c` harness.
 
 Verification before any merge:
 - git diff main..<branch> --stat → zero model files, zero JS, zero secrets for jhfix; only additive scaffolding for ports-llm.

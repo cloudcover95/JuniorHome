@@ -39,6 +39,14 @@ gate:
 	python3 kernel/engines/coach_swarm_rail.py --selftest
 	python3 kernel/ui/desktop_server.py --selftest
 	python3 scripts/build_linux_packages.py --selftest
+	python3 ports/agent/envelope.py --selftest
+	python3 ports/agent/calc.py --selftest
+	python3 ports/agent/observe_act.py --selftest
+	python3 scripts/agy_local.py --selftest
+	python3 kernel/engines/fetch_adapter.py --selftest
+	python3 ports/brain/memsys_palace.py --selftest
+	python3 ports/brain/obsidian_ledger.py --selftest
+	python3 ports/brain/brain_4b.py --selftest
 
 lint:
 	ruff check src/

@@ -16,6 +16,8 @@ c1_linux_isolation = "cgroups v2, namespaces, seccomp, IPC"
 c2_uefi = "bare-metal/UEFI boundary spec only (separate from C1)"
 d_scripting = "POSIX-first, identical binaries, explicit IPC/config"
 e_local_stack = "Ollama / llama-server on 127.0.0.1 behind osai_gate_prod.py"
+f_agent_calc_loop = "ports/agent (Calc UNO/OOXML <100ms, serial 45W 0.3-1.0 Hz cursor fallback, agy_local SDK wrapper with qwen3.5:9b/gemma4:12b)"
+g_brain_4b_vault = "JuniorFetch I2_S + MemSys MSIS palace + Obsidian close-ledger + ports/brain/brain_4b C99/GGUFv3 E2E harness"
 
 [branches]
 ports_llm = "2f7f7cf"
@@ -23,7 +25,9 @@ jhfix = "70ed9e3"
 native_scene_jhcore = "active"
 kernel = "in progress"
 scene_cpu = "in flight"
+agent_brain_slice = "slice/20261224-fullstack-desktop-pin25"
 
 [decisions]
 # Append one line after approval, e.g.:
 # 2026-12-23 | C1 and C2 kept separate | approved
+# 2026-12-24 | qwen:12b rejected; 16GB M4 uses qwen3.5:9b / gemma4:12b / bonsai-2:27b / junior-bitnet-4b-tq2 via google-antigravity SDK LocalOpenAIAgentConfig.lightweight() | locked
