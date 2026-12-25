@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=JuniorHome
+Comment=JuniorCloud local hub: Scene, StoneField, JuniorOmega, JuniorLLM prompts, JuniorClimbs
+Exec=juniorhome
+Icon=juniorhome
+Terminal=false
+Categories=Utility;
+StartupNotify=true
