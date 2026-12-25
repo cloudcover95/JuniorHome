@@ -158,7 +158,8 @@ def test_templates_and_variables():
     assert "blank" in ids
     if config.repo("JuniorLLM") is None:
         return
-    assert "self_prompt" in ids and "playground" in ids
+    assert "playground" in ids
+    assert "self_prompt" in ids
     sp = next(t for t in ts if t["id"] == "self_prompt")
     assert sp["variables"] == ["state", "last", "objective"]
 
@@ -218,6 +219,7 @@ class _FakeOllama(BaseHTTPRequestHandler):
 
 
 def test_send_against_fake_test_server():
+    _need("JuniorLLM")
     srv = ThreadingHTTPServer(("127.0.0.1", 0), _FakeOllama)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     try:
@@ -233,6 +235,18 @@ def test_send_against_fake_test_server():
             assert blocked["blocked"] and blocked["answer"] is None
     finally:
         srv.shutdown()
+
+
+def test_send_blocks_when_guardrails_unavailable(monkeypatch):
+    monkeypatch.setattr(prompts, "rails", lambda text, task="chat": {"scan_prompt": {"error": "missing"}})
+    monkeypatch.setattr(prompts, "backend_status", lambda *a, **k: {"status": "model connected"})
+    r = prompts.send("hello", {})
+    assert r["blocked"] and r["answer"] is None and "nothing was sent" in r["result"]
+
+
+def test_structured_output_rejected_without_scene_schema(monkeypatch):
+    monkeypatch.setattr(guardrails, "_frameforge_validate", lambda kind, obj: {"available": False, "errors": [], "note": "missing"})
+    assert not guardrails.check_structured_output('{"id": "t", "name": "T", "attributes": {"weight": 100}}', "fighter")["ok"]
 
 
 def test_backend_rejects_non_loopback():
@@ -350,7 +364,7 @@ def test_write_note_fix_imports_and_writes_temp_note():
         assert p.returncode == 0, (m, p.stderr[-300:])
     vault = tempfile.mkdtemp(prefix="osai-vault-")
     code = ("import sys, json; sys.path.insert(0, 'web3node'); import second_brain as s; "
-            "p = s.write_note(%r, '# osai test note\\nbody\\n'); print(p)" % vault)
+            "p = s.write_note(%r, %r); print(p)" % (vault, '# osai test note\nbody\n'))
     p = subprocess.run([sys.executable, "-c", code], cwd=str(JH), capture_output=True, text=True, env=config.env())
     assert p.returncode == 0, p.stderr[-300:]
     f = Path(p.stdout.strip())

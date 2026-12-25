@@ -156,7 +156,7 @@ print(json.dumps({"errors": errors}))
 
 
 def _frameforge_validate(kind: str, obj) -> dict:
-    ff = config.repo("FrameForge") or Path("/nonexistent-sibling-repo")
+    ff = config.repo_or_missing("FrameForge")
     if not (ff / "python/frameforge/schema.py").is_file():
         return {"available": False, "errors": [], "note": "scene schema (FrameForge python/frameforge/schema.py) not found; sibling repo FrameForge is missing"}
     try:
@@ -282,7 +282,7 @@ def check_structured_output(output, kind: str | None = None) -> dict:
         if fv.get("available"):
             errors += fv["errors"]
         else:
-            warnings.append("scene schema validator (FrameForge) unavailable: " + str(fv.get("note")))
+            errors.append("scene schema validator (FrameForge) unavailable: " + str(fv.get("note")))
         b = _bounds(k, data)
         checks["bounds"] = b
         errors += b

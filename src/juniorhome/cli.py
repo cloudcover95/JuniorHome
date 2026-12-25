@@ -53,7 +53,7 @@ def main():
     app = Application(config_file=getattr(args, "config", None))
 
     if args.command == "status":
-        print(app.get_status())
+        print(app.get_full_status())  # local fix: Application defines get_full_status, not get_status
 
     elif args.command == "dashboard":
         dashboard = Dashboard(orchestrator=app.orchestrator)

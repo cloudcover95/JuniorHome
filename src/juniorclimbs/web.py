@@ -42,7 +42,7 @@ em = EventManager()
 @app.get("/", response_class=HTMLResponse)
 async def dashboard(request: Request):
     active_members = len(mm.get_active_members())
-    return templates.TemplateResponse("dashboard.html", {
+    return templates.TemplateResponse(request, "dashboard.html", {  # local fix: Starlette >= 0.29 new signature
         "request": request,
         "active_members": active_members,
         "title": "JuniorClimbs Dashboard"
@@ -50,7 +50,7 @@ async def dashboard(request: Request):
 
 @app.get("/checkin", response_class=HTMLResponse)
 async def checkin_page(request: Request):
-    return templates.TemplateResponse("checkin.html", {
+    return templates.TemplateResponse(request, "checkin.html", {  # local fix: Starlette >= 0.29 new signature
         "request": request,
         "title": "Member Check-in"
     })
@@ -65,7 +65,7 @@ async def do_checkin(member_id: str = Form(...)):
 
 @app.get("/pos", response_class=HTMLResponse)
 async def pos_page(request: Request):
-    return templates.TemplateResponse("pos.html", {
+    return templates.TemplateResponse(request, "pos.html", {  # local fix: Starlette >= 0.29 new signature
         "request": request,
         "title": "Point of Sale"
     })
@@ -88,7 +88,7 @@ async def do_pos(
 @app.get("/safety", response_class=HTMLResponse)
 async def safety_page(request: Request):
     areas = safety.get_all_areas()
-    return templates.TemplateResponse("safety.html", {
+    return templates.TemplateResponse(request, "safety.html", {  # local fix: Starlette >= 0.29 new signature
         "request": request,
         "areas": areas,
         "title": "Safety Zones"
@@ -102,7 +102,7 @@ async def update_safety(area_id: str = Form(...), status: str = Form(...)):
 @app.get("/members", response_class=HTMLResponse)
 async def members_page(request: Request):
     members = mm.get_active_members()
-    return templates.TemplateResponse("members.html", {
+    return templates.TemplateResponse(request, "members.html", {  # local fix: Starlette >= 0.29 new signature
         "request": request,
         "members": members,
         "title": "Members"

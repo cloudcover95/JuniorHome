@@ -20,7 +20,7 @@ from . import config
 
 
 def _stock():
-    return config.repo("JuniorStock") or Path("/nonexistent-sibling-repo")
+    return config.repo_or_missing("JuniorStock")
 
 
 def simulated_series(n: int = 120, seed: int = 20261223, start: float = 100.0):
@@ -80,7 +80,15 @@ def _worker():
     return WORKER_SRC % str(_stock())
 
 
+MISSING = "sibling repo JuniorStock not found; set JH_REPOS or place it next to JuniorHome"
+
+
 def research(n: int = 120, seed: int = 20261223):
+    if config.repo("JuniorStock") is None:
+        s = simulated_series(max(30, min(int(n), 1000)), seed)
+        return {"protocol": config.PROTOCOL, "label": "SIMULATED", "prices": s, "indicators": {},
+                "risk": {}, "errors": {"JuniorStock": MISSING}, "known_problems": [],
+                "data_note": "SIMULATED price series; JuniorStock indicators unavailable", "mode": "paper research only: no broker, no orders, no daemon"}
     n = max(30, min(int(n), 1000))
     s = simulated_series(n, seed)
     try:
@@ -104,6 +112,8 @@ def _tail(r):
 
 
 def known_problems():
+    if config.repo("JuniorStock") is None:
+        return [{"item": "JuniorStock", "status": "missing", "detail": MISSING}]
     out = []
     f = _stock() / "agents/fable_sovereign_long_horizon_agent.py"
     r = subprocess.run([sys.executable, "-m", "py_compile", str(f)], capture_output=True, text=True, env=config.env())
