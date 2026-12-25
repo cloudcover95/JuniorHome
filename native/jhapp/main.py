@@ -30,7 +30,7 @@ from jhcore.supervisor import InstanceLock, Supervisor  # noqa: E402
 APP_ID = "llc.juniorcloud.JuniorHome"
 
 # Optional screen modules (may be absent).
-OPTIONAL_SCREEN_MODULES = ("osai_screen", "llm_screen", "agent_screen")
+OPTIONAL_SCREEN_MODULES = ("osai_screen", "llm_screen", "agent_screen", "mce_screen")
 
 CSS = b"""
 .sidebar { min-width: 190px; }

@@ -47,6 +47,22 @@ gate:
 	python3 ports/brain/memsys_palace.py --selftest
 	python3 ports/brain/obsidian_ledger.py --selftest
 	python3 ports/brain/brain_4b.py --selftest
+	python3 brain/gaia_bus.py --selftest
+	python3 brain/stellation_gravity.py --selftest
+	python3 web3node/inference_viewports.py --selftest
+	python3 web3node/mce_node.py --selftest
+	python3 junioros/thermal_power_governor.py --selftest
+	python3 junioros/compute_envelope.py --selftest
+	python3 brain/compute_head_registry.py --selftest
+	python3 brain/architecture_graph.py --selftest
+	python3 brain/replay_verifier.py --selftest
+	python3 brain/mce_contract.py --selftest
+	python3 ports/workflows/temporal_trit_durable.py --selftest
+	python3 ports/workflows/activepieces_trit_flows.py --selftest
+	python3 ports/workflows/tri_pack_orchestrator.py --selftest
+	python3 brain/subagent_4b_swarm.py --selftest
+	python3 brain/olympus_swarm_runner.py --selftest
+	python3 scripts/automate_4b_campaign.py --selftest
 
 lint:
 	ruff check src/

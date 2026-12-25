@@ -41,6 +41,13 @@ Bind: `127.0.0.1` only. No JavaScript. Additive only. Never touch main.
 - `ports/brain/obsidian_ledger.py`: `goldend-osai-omega/1` Markdown notes + `sha256(prev || pack || text)[:16]` close chain matching `ports.osai.vault.verify_close_chain()`.
 - `ports/brain/brain_4b.py`: exact `junior_bitnet_4b` 16 GB M4 budget (`3.322B` params, `3.657 GB` @ 32K ctx) + live BPE -> STE -> GGUFv3 `TQ2_0` -> C99/NEON `fwd.c` harness.
 
+## Phase 6 — JuniorMCE × Temporal (MIT) × Activepieces (MIT) Tri-Pack & 4B Swarms
+- `brain/` (`gaia_bus`, `stellation_gravity`, `compute_head_registry`, `architecture_graph`, `replay_verifier`, `mce_contract`, `subagent_4b_swarm`, `olympus_swarm_runner`): 22-ledger Gaia spine, canonical `I2_S` (`0->0, +1->1, -1->2`), zero-SVD (`web3node_stellations_only` FP32 exception).
+- `web3node/` (`inference_viewports`, `mce_node`): 5-viewport math (`rotations`, `state`, `phase`, `integrity`, `match`) + `Web3NodeMCEClone`.
+- `ports/workflows/` (`temporal_trit_durable`, `activepieces_trit_flows`, `tri_pack_orchestrator`): SQLite WAL durable event replay + LIFO saga compensations, 6 local Activepieces pieces + `07:05–09:05 ET` quant-window guard + MCP Toolkit auto-export.
+- `scripts/automate_4b_campaign.py`, `ports/osai/mce.py`, `native/jhapp/mce_screen.py`, Desktop `POST /api/mcp` (`Origin` 403 guard).
+- `BitNet-mlx` (`443987e`): `engine_metrics.py`, `trit_pack_4b.py`, `recipe_engine.py`, `i2sd_loopback.py` (`:8767`), `bitnetd_loopback.py` (`:8765`).
+
 Verification before any merge:
 - git diff main..<branch> --stat → zero model files, zero JS, zero secrets for jhfix; only additive scaffolding for ports-llm.
 - Every new listener binds strictly to 127.0.0.1.

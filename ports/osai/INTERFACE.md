@@ -144,3 +144,11 @@ Tests that need a missing sibling repo or the optional Omega venv skip with a re
 - `budget_4b(target="junior_bitnet_4b")` -> exact `TQ2_0` weight bytes + `q8_0` KV-cache bytes for 16 GB M4.
 - `pipeline_selftest()` -> end-to-end Fetch + MemSys MSIS + BPE + STE train + GGUFv3 + C99 `fwd.c` + Obsidian `verify_close_chain`.
 - `memsys_selftest()` / `obsidian_selftest()` -> isolated subsystem checks.
+
+## `mce` (`ports/osai/mce.py`)
+- `overview()` -> Tri-Pack status (`JuniorMCE` × `Temporal` MIT × `Activepieces` MIT), MCE evaluation, 5-viewport summary.
+- `evaluate_mce()` -> Flagstaff 6-vote `Mesh × Compute × Envelope` verdict in isolated temp dir.
+- `web3node_viewports(height=1)` -> Zero-SVD 5-viewport frame (`rotations`, `state`, `phase`, `integrity`, `match`).
+- `web3node_mce_step()` -> Single `Web3NodeMCEClone` tick with air-gap/SVD guardrails.
+- `run_tripack_4b()` -> Unified `JuniorMCE × Activepieces × Temporal` 4B campaign with zero-drift replay check.
+- `run_temporal_4b()` / `run_activepieces_flow(flow_id)` / `mcp_toolkit()` / `run_4b_swarm()` / `run_olympus_swarm()`.

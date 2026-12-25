@@ -347,6 +347,10 @@
           <button class="pill-btn" id="pill-serial" type="button">Serial 45W</button>
           <button class="pill-btn" id="pill-4b" type="button">4B Brain</button>
           <button class="pill-btn" id="pill-agy" type="button">agy_local Slots</button>
+          <button class="pill-btn" id="pill-mce" type="button">JuniorMCE Gate</button>
+          <button class="pill-btn" id="pill-temporal" type="button">Temporal 4B</button>
+          <button class="pill-btn" id="pill-ap" type="button">Activepieces MCP</button>
+          <button class="pill-btn" id="pill-stell" type="button">5-Viewport Stellations</button>
         </div>
         <form class="prompt-bar" id="sandbox-form">
           <input id="sandbox-input" type="text" value="Inject a rigid calendar orchestrator for the suite baked into the UI." aria-label="Sandbox prompt">
@@ -720,18 +724,20 @@
   async function refreshAll() {
     renderCalendar();
     try {
-      const [aRes, rRes, mRes, agRes, brRes] = await Promise.all([
+      const [aRes, rRes, mRes, agRes, brRes, mceRes] = await Promise.all([
         fetch("/api/audit/status"),
         fetch("/api/registry/pins"),
         fetch("/api/mesh/svd"),
         fetch("/api/agent/status").catch(() => null),
-        fetch("/api/brain/status").catch(() => null)
+        fetch("/api/brain/status").catch(() => null),
+        fetch("/api/mce/status").catch(() => null)
       ]);
       const audit = await aRes.json();
       const reg = await rRes.json();
       const mjson = await mRes.json();
       const agentSt = agRes && agRes.ok ? await agRes.json() : null;
       const brainSt = brRes && brRes.ok ? await brRes.json() : null;
+      const mceSt = mceRes && mceRes.ok ? await mceRes.json() : null;
 
       document.getElementById("conn-badge").innerHTML = `[<strong>${audit.connected_label}</strong>]`;
       document.getElementById("flagstaff-pill").textContent = `${audit.flagstaff.votes_passed}/${audit.flagstaff.votes_required}`;
@@ -761,6 +767,13 @@
           <div class="hw-sub">${b4.total_params_b}B params · MemSys MSIS · Obsidian close-chain</div>
         </div>`);
       }
+      if (mceSt && mceSt.tripack && mceSt.mce) {
+        hwCards.push(`
+        <div class="hw-card ${mceSt.mce.flagstaff_and_pass ? "active" : ""}">
+          <div class="hw-title">JuniorMCE Tri-Pack: ${mceSt.mce.flagstaff_and_pass ? "PASS" : "CHECK"} (${mceSt.mce.ledgers_registered} ledgers)</div>
+          <div class="hw-sub">Temporal ${mceSt.tripack.temporal.mode} · Activepieces ${mceSt.tripack.mcp_toolkit_count} MCP tools</div>
+        </div>`);
+      }
       document.getElementById("hw-list").innerHTML = hwCards.join("");
 
       renderTree(reg.sdk_tree || [], reg.repos || FALLBACK_REPOS);
@@ -782,10 +795,14 @@
         extraLines.push(`Brain_4B_TQ2_0: params=${b4.total_params_b}B res32k=${b4.est_residency_32k_gb}GB headroom=${b4.headroom_16gb_gb}GB fits_16gb=${b4.fits_16gb_m4}`);
         extraLines.push(`Vault_ledgers: MemSys MSIS Q=8380417 + Obsidian sha256(prev||pack||text)[:16]`);
       }
+      if (mceSt && mceSt.tripack && mceSt.mce) {
+        extraLines.push(`JuniorMCE_TriPack: pass=${mceSt.mce.flagstaff_and_pass} temporal=${mceSt.tripack.temporal.mode} ap=${mceSt.tripack.activepieces.mode} mcp_tools=${mceSt.tripack.mcp_toolkit_count}`);
+        extraLines.push(`Web3Node_MCE: 5-viewport svd_removed=true scope=${mceSt.viewports_summary.float_exception_scope}`);
+      }
       const logEl = document.getElementById("telem-log");
       logEl.innerHTML = (mjson.telemetry_lines || []).concat(extraLines).map(line => {
-        if (line.includes("FEP Loop") || line.includes("Brain_4B") || line.includes("Calc_fast_path")) return `<span class="ok">${line}</span>`;
-        if (line.includes("Executing SVD") || line.includes("I2_S") || line.includes("agy_local")) return `<span class="hi">${line}</span>`;
+        if (line.includes("FEP Loop") || line.includes("Brain_4B") || line.includes("Calc_fast_path") || line.includes("JuniorMCE_TriPack")) return `<span class="ok">${line}</span>`;
+        if (line.includes("Executing SVD") || line.includes("I2_S") || line.includes("agy_local") || line.includes("Web3Node_MCE")) return `<span class="hi">${line}</span>`;
         return line;
       }).join("\n");
     } catch (_err) {
@@ -869,6 +886,10 @@
   document.getElementById("pill-serial").onclick = () => runSandboxPrompt("Verify serial 45W single-cursor agent fallback");
   document.getElementById("pill-4b").onclick = () => runSandboxPrompt("Show 4B TQ2_0 brain 16GB M4 residency budget");
   document.getElementById("pill-agy").onclick = () => runSandboxPrompt("List agy_local 16GB model slots and disallowed tags");
+  document.getElementById("pill-mce").onclick = () => runSandboxPrompt("Evaluate JuniorMCE tri-pack contract gate");
+  document.getElementById("pill-temporal").onclick = () => runSandboxPrompt("Run Temporal 4B durable SQLite WAL replay check");
+  document.getElementById("pill-ap").onclick = () => runSandboxPrompt("Run Activepieces local pieces and MCP toolkit");
+  document.getElementById("pill-stell").onclick = () => runSandboxPrompt("Compute Web3Node 5-viewport stellations");
 
   document.getElementById("copy-code").onclick = () => {
     const txt = document.getElementById("compiled-code").textContent;

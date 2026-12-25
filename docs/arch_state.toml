@@ -18,6 +18,7 @@ d_scripting = "POSIX-first, identical binaries, explicit IPC/config"
 e_local_stack = "Ollama / llama-server on 127.0.0.1 behind osai_gate_prod.py"
 f_agent_calc_loop = "ports/agent (Calc UNO/OOXML <100ms, serial 45W 0.3-1.0 Hz cursor fallback, agy_local SDK wrapper with qwen3.5:9b/gemma4:12b)"
 g_brain_4b_vault = "JuniorFetch I2_S + MemSys MSIS palace + Obsidian close-ledger + ports/brain/brain_4b C99/GGUFv3 E2E harness"
+h_juniormce_tripack = "JuniorMCE (Mesh x Compute x Envelope) x Temporal MIT (SQLite WAL Trit-Pack replay + saga) x Activepieces MIT (6 local pieces + MCP toolkit) + Web3Node 5-viewport stellations + 5-subagent 4B swarm"
 
 [branches]
 ports_llm = "2f7f7cf"
@@ -31,3 +32,4 @@ agent_brain_slice = "slice/20261224-fullstack-desktop-pin25"
 # Append one line after approval, e.g.:
 # 2026-12-23 | C1 and C2 kept separate | approved
 # 2026-12-24 | qwen:12b rejected; 16GB M4 uses qwen3.5:9b / gemma4:12b / bonsai-2:27b / junior-bitnet-4b-tq2 via google-antigravity SDK LocalOpenAIAgentConfig.lightweight() | locked
+# 2026-12-25 | JuniorMCE integrated with MIT Temporal & Activepieces Tri-Pack, 22-ledger Gaia bus, 10-stellation gravity, zero SVD (sole FP32 exception web3node_stellations_only), canonical I2_S 0->0/+1->1/-1->2 | locked

@@ -102,7 +102,10 @@ def text_to_i2s_hex(text: str, n_trits: int = EMBED_TRITS) -> str:
 def i2s_hamming(hex_a: str, hex_b: str) -> int:
     ba, bb = bytes.fromhex(hex_a), bytes.fromhex(hex_b)
     n = min(len(ba), len(bb))
-    diff = sum((ba[i] ^ bb[i]).bit_count() for i in range(n))
+    if hasattr(int, "bit_count"):
+        diff = sum((ba[i] ^ bb[i]).bit_count() for i in range(n))
+    else:
+        diff = sum(bin(ba[i] ^ bb[i]).count("1") for i in range(n))
     return diff + abs(len(ba) - len(bb)) * 8
 
 

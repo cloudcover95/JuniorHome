@@ -63,37 +63,37 @@
     "JuniorCloud",
     "JuniorSolana"
   ],
-  "file_count": 338,
-  "total_bytes": 1991821,
+  "file_count": 359,
+  "total_bytes": 2158826,
   "root_sprawl_excluded": 291,
   "sample_files": [
     ".trit/mcp.toml",
     ".trit/pin_core.toml",
+    "brain/__init__.py",
+    "brain/architecture_graph.py",
+    "brain/compute_head_registry.py",
+    "brain/gaia_bus.py",
+    "brain/mce_contract.py",
+    "brain/olympus_swarm_runner.py",
+    "brain/replay_verifier.py",
+    "brain/stellation_gravity.py",
+    "brain/subagent_4b_swarm.py",
     "catalog/repos.json",
     "catalog/test_catalog.py",
     "catalog/workspace.py",
+    "config/compute_heads.toml",
     "config/deck_audio.toml",
     "config/deck_board.toml",
     "config/deck_port.toml",
     "config/dependabot.template.yml",
-    "config/pin_registry.toml",
-    "config/protocol.toml",
-    "kernel/bench/icosa_trit_bench.py",
-    "kernel/bench/prototype_test_bench.py",
-    "kernel/checks/runtime_phase_check.py",
-    "kernel/checks/session_phase_check.py",
-    "kernel/checks/stock_phase_check.py",
-    "kernel/checks/train_phase_check.py",
-    "kernel/compiler/ir.py",
-    "kernel/compiler/lower.py",
-    "kernel/compiler/pipeline.py"
+    "config/pin_registry.toml"
   ],
   "seal": {
     "ml_kem": false,
-    "sha256": "924d693c1ce2408aef5f49b7f69a0d356bd95af72ea04948d7a64294a8a17c52",
-    "sha3_256": "27bb084718e914d2c2183d67b091ba51bdebfdcb954fbc3d43a27b07c8f7d014",
-    "blake2b": "86cdf06e21360ff5234e446597c03a1fda7b5fc988fa67f94ff75a9bd39b66d0"
+    "sha256": "9d30ed9a0c7c7a9e0087c303b4926b916d0c59497e0ed9bc27176852142be745",
+    "sha3_256": "72ebe46da83dd938244a64ce52a2721b3c72a04c0570f59c046c3aa0f42f2d73",
+    "blake2b": "021258d380090b70283f32df53d248760c6b655b3c4811a7511ce54bb6830256"
   },
-  "note": "receipt: build_linux_packages | profile=junioros-6.18-full | modules=23 | files=338 | bytes=1991821 | excluded_sprawl=291 | vmlinuz=false iso=false ml_kem=false",
-  "close": "5092b5ec2570800b"
+  "note": "receipt: build_linux_packages | profile=junioros-6.18-full | modules=23 | files=359 | bytes=2158826 | excluded_sprawl=291 | vmlinuz=false iso=false ml_kem=false",
+  "close": "0cca29c25257c7d4"
 }

@@ -452,6 +452,35 @@ TOOLS_SCHEMA = [
             },
         },
     },
+    {
+        "name": "trit_mce_evaluate",
+        "description": "Evaluate JuniorMCE (Mesh x Compute x Envelope) contract with Flagstaff 6-vote AND gate.",
+        "inputSchema": {"type": "object", "properties": {}},
+    },
+    {
+        "name": "trit_temporal_workflow",
+        "description": "Run Temporal (MIT) durable SQLite WAL Trit-Pack workflow selftest & deterministic replay check.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"workflow": {"type": "string", "description": "Optional workflow name"}},
+        },
+    },
+    {
+        "name": "trit_activepieces_flow",
+        "description": "Execute an Activepieces (MIT) local trigger-action flow (default 4b_trit_automation).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "flow_id": {"type": "string", "description": "4b_trit_automation | bms_envelope_guard | calc_vault_sync | quant_paper_tick"},
+                "et_hhmm": {"type": "string", "description": "Optional ET HH:MM for quant-window guard"},
+            },
+        },
+    },
+    {
+        "name": "trit_web3node_mce_step",
+        "description": "Execute one Web3Node MCE Clone tick (5-viewport, Top-3 stellations, zero SVD, paper-only).",
+        "inputSchema": {"type": "object", "properties": {}},
+    },
 ]
 
 
@@ -499,6 +528,30 @@ def handle_rpc(req: Dict[str, Any]) -> Optional[Dict[str, Any]]:
                 )
             elif tname == "trit_bench_pipe":
                 res = run_bench_pipe(int(targs.get("notes", 1024)))
+            elif tname in ("trit_mce_evaluate", "trit_temporal_workflow", "trit_activepieces_flow", "trit_web3node_mce_step"):
+                repo_root = str(HERE.parents[1])
+                if repo_root not in sys.path:
+                    sys.path.insert(0, repo_root)
+                import tempfile as _tf
+                from ports.osai import mce as _osai_mce
+
+                if tname == "trit_mce_evaluate":
+                    res = _osai_mce.evaluate_mce()
+                elif tname == "trit_temporal_workflow":
+                    res = _osai_mce.run_temporal_4b()
+                elif tname == "trit_activepieces_flow":
+                    fid = str(targs.get("flow_id", "4b_trit_automation"))
+                    et_hhmm = targs.get("et_hhmm")
+                    if et_hhmm:
+                        from ports.workflows.activepieces_trit_flows import ActivepiecesTritHub as _APHub
+
+                        with _tf.TemporaryDirectory() as _td:
+                            _hub = _APHub(mesh_dir=Path(_td) / "mesh", vault_dir=Path(_td) / "vault", write_ledger=False)
+                            res = _hub.run_flow(fid, trigger_type="schedule_et", et_hhmm=str(et_hhmm))
+                    else:
+                        res = _osai_mce.run_activepieces_flow(fid)
+                else:
+                    res = _osai_mce.web3node_mce_step()
             else:
                 raise ValueError(f"Unknown tool: {tname}")
             return {
@@ -558,10 +611,13 @@ def selftest() -> Dict[str, Any]:
 
     rpc_init = handle_rpc({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-03-26"}})
     assert rpc_init and rpc_init["result"]["serverInfo"]["name"] == "juniorcloud-trit-mcp"
+    rpc_list = handle_rpc({"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}})
+    assert rpc_list and len(rpc_list["result"]["tools"]) >= 8
     return {
         "protocol": PROTOCOL_ID,
         "selftest": "PASS",
         "backend": BRIDGE.backend,
+        "tools_count": len(rpc_list["result"]["tools"]),
         "top_search_hit": srch["results"][0]["rel_path"],
         "close": ok_vote["close"],
     }

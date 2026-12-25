@@ -14,6 +14,9 @@ and live offline JSON telemetry endpoints:
   GET  /api/agent/status    -> ports.osai.agent overview (Calc backends, 45W envelope, agy_local)
   POST /api/agent/calc      -> LibreOffice Calc / stdlib OOXML fast path (<100ms, 0 vision tokens)
   GET  /api/brain/status    -> ports.osai.brain overview (4B TQ2_0 budget, pipeline stages)
+  GET  /api/mce/status      -> ports.osai.mce overview (JuniorMCE, Temporal, Activepieces, 5-viewport)
+  POST /api/mce/tripack     -> run unified Tri-Pack 4B pipeline with zero-drift replay check
+  POST /api/mcp             -> stateless loopback JSON-RPC 2.0 MCP (Origin 403 guard)
   POST /api/infer/sandbox   -> offline deterministic component synthesizer (model_pull=False)
 
 Hard Invariants: strictly binds 127.0.0.1, zero downloads, zero container sockets,
@@ -34,6 +37,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+from urllib.parse import urlparse
 
 HERE = Path(__file__).resolve()
 REPO_ROOT = HERE.parents[2]
@@ -370,6 +374,82 @@ def synthesize_sandbox_response(prompt: str) -> Dict[str, Any]:
             },
             indent=2,
         )
+    elif "mce" in low or "tripack" in low or "tri-pack" in low:
+        from ports.osai import mce as osai_mce
+
+        ev = osai_mce.evaluate_mce()
+        code = json.dumps(
+            {
+                "module": "brain.mce_contract",
+                "pillars": {k: v["ok"] for k, v in ev["pillars"].items()},
+                "flagstaff_and_pass": ev["flagstaff_and_pass"],
+                "ledgers_registered": ev["ledgers_registered"],
+                "close": ev["close"],
+            },
+            indent=2,
+        )
+    elif "temporal" in low:
+        from ports.workflows import temporal_trit_durable
+
+        tp = temporal_trit_durable.selftest()
+        code = json.dumps(
+            {
+                "module": "ports.workflows.temporal_trit_durable",
+                "probe_mode": tp["probe"]["mode"],
+                "replay_zero_drift": tp["replay_zero_drift"],
+                "activities_not_reexecuted": tp["activities_not_reexecuted"],
+                "saga_lifo_order": tp["saga_lifo_order"],
+                "tamper_caught": tp["tamper_caught"],
+                "close": tp["close"],
+            },
+            indent=2,
+        )
+    elif "activepieces" in low or "zapier" in low:
+        from ports.workflows import activepieces_trit_flows
+
+        ap = activepieces_trit_flows.selftest()
+        code = json.dumps(
+            {
+                "module": "ports.workflows.activepieces_trit_flows",
+                "probe_mode": ap["probe"]["mode"],
+                "pieces": ap["pieces"],
+                "mcp_tools_exported": ap["mcp_tools_exported"],
+                "quant_window_blocked_0730": ap["quant_window_blocked_0730"],
+                "close": ap["close"],
+            },
+            indent=2,
+        )
+    elif "stellation" in low or "viewport" in low:
+        from ports.osai import mce as osai_mce
+
+        vp = osai_mce.web3node_viewports(height=1)
+        code = json.dumps(
+            {
+                "module": "web3node.inference_viewports",
+                "viewports": vp["viewport_keys"],
+                "svd_removed": vp["svd_removed"],
+                "float_exception_scope": vp["float_exception_scope"],
+                "trit_pack_score": vp["state"]["trit_pack_score"],
+                "paper_only": vp["match"]["juniorquant"]["paper_only"],
+                "arc_key_16": vp["match"]["arc_key"][:16],
+            },
+            indent=2,
+        )
+    elif "olympus" in low or "subagent" in low:
+        from ports.osai import mce as osai_mce
+
+        sw = osai_mce.run_4b_swarm()
+        code = json.dumps(
+            {
+                "module": "brain.subagent_4b_swarm",
+                "subagents": sw["subagents"],
+                "rounds_executed": sw["rounds_executed"],
+                "converged": sw["converged"],
+                "mce_themis_gate_ok": sw["mce_themis_gate_ok"],
+                "close": sw["close"],
+            },
+            indent=2,
+        )
     elif "omega" in low or "cad" in low or "gcode" in low:
         om = omega_spatial_rail.selftest()
         code = (
@@ -473,6 +553,11 @@ def make_handler(bound_port_box: Dict[str, int]):
 
                 self._send_json(200, osai_brain.overview())
                 return
+            if path == "/api/mce/status":
+                from ports.osai import mce as osai_mce
+
+                self._send_json(200, osai_mce.overview())
+                return
             if path == "/api/calendar":
                 self._send_json(200, {"protocol": PROTOCOL, "slots": DEFAULT_CALENDAR_SLOTS})
                 return
@@ -480,6 +565,64 @@ def make_handler(bound_port_box: Dict[str, int]):
 
         def do_POST(self) -> None:
             path = self.path.split("?", 1)[0]
+            if path == "/api/mcp":
+                origin = self.headers.get("Origin")
+                if origin:
+                    orig_host = (urlparse(origin).hostname or "").lower()
+                    if orig_host not in ("127.0.0.1", "localhost", "::1"):
+                        self._send_json(403, {"error": "forbidden_cross_origin", "origin": origin})
+                        return
+                try:
+                    length = min(131072, int(self.headers.get("Content-Length", "0")))
+                    raw = self.rfile.read(length) if length > 0 else b"{}"
+                    req = json.loads(raw.decode("utf-8")) if raw.strip() else {}
+                except (ValueError, json.JSONDecodeError):
+                    self._send_json(400, {"jsonrpc": "2.0", "error": {"code": -32700, "message": "invalid_json"}})
+                    return
+                from kernel.trit_mcp import trit_mcp_server
+                from ports.workflows.activepieces_trit_flows import ActivepiecesTritHub
+
+                method = req.get("method", "")
+                req_id = req.get("id")
+                params = req.get("params") or {}
+                hub = ActivepiecesTritHub(write_ledger=False)
+                if method == "tools/list":
+                    tools = list(trit_mcp_server.TOOLS_SCHEMA) + hub.as_mcp_tools()
+                    self._send_json(200, {"jsonrpc": "2.0", "id": req_id, "result": {"tools": tools}})
+                    return
+                if method == "tools/call" and str(params.get("name", "")).startswith("ap_"):
+                    try:
+                        out = hub.call_mcp_tool(str(params["name"]), params.get("arguments") or {})
+                        self._send_json(
+                            200,
+                            {
+                                "jsonrpc": "2.0",
+                                "id": req_id,
+                                "result": {"content": [{"type": "text", "text": json.dumps(out, indent=2)}], "isError": False},
+                            },
+                        )
+                    except Exception as exc:
+                        self._send_json(
+                            200,
+                            {
+                                "jsonrpc": "2.0",
+                                "id": req_id,
+                                "result": {"content": [{"type": "text", "text": json.dumps({"error": str(exc)})}], "isError": True},
+                            },
+                        )
+                    return
+                resp = trit_mcp_server.handle_rpc(req)
+                if resp is None:
+                    self._send_bytes(202, b"", "application/json")
+                    return
+                self._send_json(200, resp)
+                return
+            if path == "/api/mce/tripack":
+                from ports.osai import mce as osai_mce
+
+                res = osai_mce.run_tripack_4b()
+                self._send_json(200, res)
+                return
             if path == "/api/agent/calc":
                 try:
                     length = min(65536, int(self.headers.get("Content-Length", "0")))
@@ -541,9 +684,18 @@ class _InMemoryDesktopSocket:
         self.wfile.write(data)
 
 
-def _dispatch_in_memory_http(handler_cls: Any, method: str, path: str, body: Optional[str] = None) -> tuple[int, str]:
+def _dispatch_in_memory_http(
+    handler_cls: Any,
+    method: str,
+    path: str,
+    body: Optional[str] = None,
+    extra_headers: Optional[Dict[str, str]] = None,
+) -> tuple[int, str]:
     body_bytes = body.encode("utf-8") if body is not None else b""
     lines = [f"{method} {path} HTTP/1.1", f"Host: {HOST}:8765"]
+    if extra_headers:
+        for hk, hv in extra_headers.items():
+            lines.append(f"{hk}: {hv}")
     if body is not None:
         lines.append("Content-Type: application/json")
         lines.append(f"Content-Length: {len(body_bytes)}")
@@ -604,6 +756,29 @@ def run_selftest() -> Dict[str, Any]:
                 conn.request("GET", "/api/brain/status")
                 r = conn.getresponse()
                 s_brain, brain_st = r.status, json.loads(r.read().decode("utf-8"))
+
+                conn.request("GET", "/api/mce/status")
+                r = conn.getresponse()
+                s_mce, mce_st = r.status, json.loads(r.read().decode("utf-8"))
+
+                conn.request("POST", "/api/mce/tripack", body="{}", headers={"Content-Type": "application/json"})
+                r = conn.getresponse()
+                s_tri, tri_res = r.status, json.loads(r.read().decode("utf-8"))
+
+                mcp_list_body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
+                conn.request("POST", "/api/mcp", body=mcp_list_body, headers={"Content-Type": "application/json", "Origin": f"http://{HOST}:{port}"})
+                r = conn.getresponse()
+                s_ml, mcp_list = r.status, json.loads(r.read().decode("utf-8"))
+
+                mcp_call_body = json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "trit_mce_evaluate", "arguments": {}}})
+                conn.request("POST", "/api/mcp", body=mcp_call_body, headers={"Content-Type": "application/json"})
+                r = conn.getresponse()
+                s_mc, mcp_call = r.status, json.loads(r.read().decode("utf-8"))
+
+                conn.request("POST", "/api/mcp", body=mcp_list_body, headers={"Content-Type": "application/json", "Origin": "https://evil.example"})
+                r = conn.getresponse()
+                s_mx = r.status
+                r.read()
             finally:
                 conn.close()
         finally:
@@ -627,6 +802,17 @@ def run_selftest() -> Dict[str, Any]:
         calc_res = json.loads(raw_calc)
         s_brain, raw_brain = _dispatch_in_memory_http(handler_cls, "GET", "/api/brain/status")
         brain_st = json.loads(raw_brain)
+        s_mce, raw_mce = _dispatch_in_memory_http(handler_cls, "GET", "/api/mce/status")
+        mce_st = json.loads(raw_mce)
+        s_tri, raw_tri = _dispatch_in_memory_http(handler_cls, "POST", "/api/mce/tripack", body="{}")
+        tri_res = json.loads(raw_tri)
+        mcp_list_body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
+        s_ml, raw_ml = _dispatch_in_memory_http(handler_cls, "POST", "/api/mcp", body=mcp_list_body, extra_headers={"Origin": f"http://{HOST}:8765"})
+        mcp_list = json.loads(raw_ml)
+        mcp_call_body = json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "trit_mce_evaluate", "arguments": {}}})
+        s_mc, raw_mc = _dispatch_in_memory_http(handler_cls, "POST", "/api/mcp", body=mcp_call_body)
+        mcp_call = json.loads(raw_mc)
+        s_mx, _ = _dispatch_in_memory_http(handler_cls, "POST", "/api/mcp", body=mcp_list_body, extra_headers={"Origin": "https://evil.example"})
 
     assert s_root == 200, f"GET / returned {s_root}"
     assert "JUNIORHOME OS // AUDIT API" in html
@@ -654,6 +840,11 @@ def run_selftest() -> Dict[str, Any]:
     assert s_brain == 200
     assert brain_st["budgets"]["junior_bitnet_4b"]["fits_16gb_m4"] is True
     assert brain_st["model_pull"] is False
+    assert s_mce == 200 and mce_st["mce"]["flagstaff_and_pass"] is True
+    assert s_tri == 200 and tri_res["ok"] is True and tri_res["temporal"]["replay_ham_pq_drift"] == 0
+    assert s_ml == 200 and len(mcp_list["result"]["tools"]) >= 12
+    assert s_mc == 200 and mcp_call["result"]["isError"] is False
+    assert s_mx == 403
 
     note = (
         f"receipt: desktop_server selftest | bind={HOST} | pins={pins['public_repo_count']} "
@@ -675,6 +866,10 @@ def run_selftest() -> Dict[str, Any]:
         "calc_elapsed_ms": calc_res["elapsed_ms"],
         "calc_close": calc_res["close"],
         "brain_4b_residency_32k_gb": brain_st["budgets"]["junior_bitnet_4b"]["est_residency_32k_gb"],
+        "mce_flagstaff_pass": mce_st["mce"]["flagstaff_and_pass"],
+        "tripack_close": tri_res["close"],
+        "mcp_tools_served": len(mcp_list["result"]["tools"]),
+        "mcp_cross_origin_403": True,
         "offline_cdn_free": True,
         "note": note,
         "close": h.hexdigest()[:16],

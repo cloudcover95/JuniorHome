@@ -53,6 +53,8 @@ def _is_excluded_rel(rel: str) -> bool:
     low = rel.lower()
     if low.startswith("config/image_profiles/"):
         return True
+    if low.endswith(".so") or low.endswith(".dylib"):
+        return True
     if low.startswith("." + "github/") or ("/." + "github/") in low:
         return True
     if name in ("Dockerfile", "docker-compose.yml") or name.startswith("Dockerfile."):
@@ -96,6 +98,9 @@ def build_profile_manifest(profile: str, prev_tip: str = "037a6f0") -> Dict[str,
             ".trit/pin_core.toml",
             "ports/junioros_control_gate.py",
             "ports/osai",
+            "ports/workflows",
+            "brain/gaia_bus.py",
+            "brain/mce_contract.py",
             "kernel/runtimes",
             "kernel/engines/omni_svd_tda.py",
             "kernel/engines/coach_swarm_rail.py",
@@ -113,6 +118,10 @@ def build_profile_manifest(profile: str, prev_tip: str = "037a6f0") -> Dict[str,
             "catalog",
             ".trit",
             "ports",
+            "brain",
+            "junioros",
+            "web3node/inference_viewports.py",
+            "web3node/mce_node.py",
             "kernel",
             "native/jhcore",
             "native/jhapp",
@@ -124,6 +133,7 @@ def build_profile_manifest(profile: str, prev_tip: str = "037a6f0") -> Dict[str,
             "scripts/osai_gate_prod.py",
             "scripts/pin_registry_inject.py",
             "scripts/build_linux_packages.py",
+            "scripts/automate_4b_campaign.py",
         ]
 
     # Measure deterministic included vs excluded file counts & bytes from live repo tree
