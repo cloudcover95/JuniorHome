@@ -175,7 +175,7 @@ def selftest() -> int:
 
     # docker.sock reject
     r_bad = make_receipt(docker_sock=True)
-    if r_bad["ok"] or r_bad.get("rejected") != "docker.sock_rejected" or r_bad.get("listened"]:
+    if r_bad["ok"] or r_bad.get("rejected") != "docker.sock_rejected" or r_bad.get("listened"):
         errors.append(f"docker.sock reject failed: {r_bad}")
 
     # Determinism
