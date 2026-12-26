@@ -33,11 +33,12 @@ from brain.gaia_bus import (  # noqa: E402
     canonical_close,
     seal_hashlib,
 )
-from brain.mce_contract import evaluate_mce_contract  # noqa: E402
+from brain.mce_contract import evaluate_land_vs_sea_mce, evaluate_mce_contract  # noqa: E402
 from ports.workflows.activepieces_trit_flows import ActivepiecesTritHub, probe_activepieces_loopback  # noqa: E402
 from ports.workflows.temporal_trit_durable import (  # noqa: E402
     TemporalTritEngine,
     build_4b_campaign_steps,
+    build_mce_land_vs_sea_goldend_steps,
     build_olympus_steps,
     probe_temporal_loopback,
 )
@@ -141,10 +142,61 @@ def run_tri_pack_4b_pipeline(
         return out
 
 
+def run_tri_pack_land_vs_sea_goldend(
+    workflow_id: str = "tripack-lvs-goldend",
+    temp_c_override: float = 50.0,
+    write_ledger: bool = False,
+) -> Dict[str, Any]:
+    """Execute unified Tri-Pack Land vs Sea Goldend cycle across MCE, Activepieces & Temporal."""
+    t0 = time.perf_counter()
+    with tempfile.TemporaryDirectory() as td:
+        tmp = Path(td)
+        md = tmp / "gaia_mesh"
+        vd = tmp / "vault"
+        db = tmp / "temporal_lvs.sqlite3"
+        md.mkdir(parents=True, exist_ok=True)
+        vd.mkdir(parents=True, exist_ok=True)
+
+        lvs = evaluate_land_vs_sea_mce(md, vd, temp_c_override=temp_c_override, et_hhmm="10:30", write_ledger=write_ledger)
+        hub = ActivepiecesTritHub(mesh_dir=md, vault_dir=vd, write_ledger=write_ledger)
+        ap = hub.run_flow("land_vs_sea_mce_goldend", trigger_type="ledger_event")
+
+        eng = TemporalTritEngine(db, mesh_dir=md, write_ledger=write_ledger)
+        try:
+            steps = build_mce_land_vs_sea_goldend_steps(md, vd, temp_c_override=temp_c_override)
+            tr1 = eng.execute_workflow(workflow_id, "durable_mce_land_vs_sea_goldend", {"lvs": True}, steps)
+            tr2 = eng.execute_workflow(workflow_id, "durable_mce_land_vs_sea_goldend", {"lvs": True}, steps)
+        finally:
+            eng.close_db()
+
+        ok = bool(lvs["flagstaff_and_pass"] and ap["ok"] and tr1["ok"] and tr2["replay_ham_pq_drift"] == 0)
+        elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 3)
+        note = (
+            f"receipt: tri_pack_land_vs_sea_goldend | mce_lvs={lvs['flagstaff_and_pass']} "
+            f"| ap={ap['ok']} | replay_drift={tr2['replay_ham_pq_drift']} | rate={RATE}"
+        )
+        return {
+            "protocol": PROTOCOL,
+            "ok": ok,
+            "workflow_id": workflow_id,
+            "partition": lvs["partition"],
+            "cross_domain_ham_pq": lvs["cross_domain_ham_pq"],
+            "activepieces_steps": len(ap["steps"]),
+            "temporal_executed": len(tr1["executed_steps"]),
+            "temporal_replayed": len(tr2["replayed_steps"]),
+            "replay_ham_pq_drift": tr2["replay_ham_pq_drift"],
+            "elapsed_ms": elapsed_ms,
+            "note": note,
+            "close": canonical_close(lvs["close"], tr1["tip_close"], note),
+        }
+
+
 def selftest() -> Dict[str, Any]:
     res = run_tri_pack_4b_pipeline(workflow_id="tripack-selftest", write_ledger=False)
     assert res["ok"] is True and res["flagstaff_and_pass"] is True
     assert res["temporal"]["replay_ham_pq_drift"] == 0
+    lvs = run_tri_pack_land_vs_sea_goldend(workflow_id="tripack-lvs-selftest", write_ledger=False)
+    assert lvs["ok"] is True and lvs["replay_ham_pq_drift"] == 0
     return {
         "protocol": PROTOCOL,
         "selftest": "PASS",

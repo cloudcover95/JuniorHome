@@ -543,6 +543,98 @@ def build_olympus_steps(mesh_dir: Path) -> List[ActivitySpec]:
     ]
 
 
+def build_mce_land_vs_sea_goldend_steps(
+    mesh_dir: Path,
+    vault_dir: Path,
+    temp_c_override: Optional[float] = None,
+) -> List[ActivitySpec]:
+    """Built-in workflow: durable_mce_land_vs_sea_goldend (6 filtered Land x Sea Goldend activities)."""
+    def _t67_hdr(_ctx: Dict[str, Any]) -> Dict[str, Any]:
+        from ports.goldend_compute_bus import LandVsSeaBusFilter
+
+        flt = LandVsSeaBusFilter()
+        r = flt.filter_t67_kinship_header(hdr="d" * 64, degree=16, removal=1)
+        return {"ok": bool(r["ok"]), "op": r["op"], "fetch": r["fetch"], "body_included": r["body_included"]}
+
+    def _temp_duty(_ctx: Dict[str, Any]) -> Dict[str, Any]:
+        from ports.goldend_compute_bus import LandVsSeaBusFilter
+
+        flt = LandVsSeaBusFilter()
+        land_d = flt.filter_thermal_temp_duty("Land/Hephaestus", "cad_headless", temp_c_override=temp_c_override)
+        sea_d = flt.filter_thermal_temp_duty("Sea/Poseidon", "web3node_viewports", temp_c_override=temp_c_override)
+        return {
+            "ok": bool(land_d["ok"] and sea_d["ok"]),
+            "governor_state": land_d["governor_state"],
+            "max_workers": land_d["max_workers"],
+        }
+
+    def _land_goldend(_ctx: Dict[str, Any]) -> Dict[str, Any]:
+        from ports.goldend_compute_bus import GoldendComputeBus
+
+        bus = GoldendComputeBus(mesh_dir=mesh_dir, write_ledger=False)
+        r = bus.dispatch(
+            runtime="media",
+            kingdom="LandxSea/Olympus",
+            target_kingdom="Land/Hephaestus",
+            mce_bridge_mediated=True,
+            signal="temporal durable goldend 60hz land step",
+            schema_id="junior://osai/golden",
+            temp_c_override=temp_c_override,
+            extra_frame={"ticks": 10, "elev": True},
+        )
+        return {"ok": bool(r["ok"]), "i2s_hex": r.get("i2s_hex", ""), "close": r.get("close", "")}
+
+    def _sea_poseidon(_ctx: Dict[str, Any]) -> Dict[str, Any]:
+        from brain.stellation_gravity import PHI
+        from web3node.mce_node import Web3NodeMCEClone
+
+        node = Web3NodeMCEClone(node_id="temporal_sea_poseidon", mesh_dir=mesh_dir)
+        out = node.step([math.sin((i + 2) * PHI) for i in range(N_DIM)], write_ledger=False)
+        return {"ok": bool(out["ok"]), "arc_key_16": out["arc_key"][:16], "i2s_hex": out["i2s_hex"]}
+
+    def _mce_arbitrate(_ctx: Dict[str, Any]) -> Dict[str, Any]:
+        from brain.mce_contract import evaluate_land_vs_sea_mce
+
+        r = evaluate_land_vs_sea_mce(mesh_dir, vault_dir, temp_c_override=temp_c_override, et_hhmm="10:30", write_ledger=False)
+        return {"ok": bool(r["flagstaff_and_pass"]), "cross_ham_pq": r["cross_domain_ham_pq"], "close": r["close"]}
+
+    def _goldend_seal(ctx: Dict[str, Any]) -> Dict[str, Any]:
+        from ports.brain.obsidian_ledger import write_obsidian_note
+        from ports.osai import vault as osai_vault
+
+        obs_dir = vault_dir / "temporal_land_sea"
+        lpath = obs_dir / "brain_close_ledger.jsonl"
+        pack_hx = str(ctx["results"]["land_goldend_hephaestus"].get("i2s_hex") or "24")[:16]
+        write_obsidian_note(
+            obs_dir,
+            "temporal_land_sea",
+            "durable_mce_land_vs_sea_goldend",
+            "Durable MCE Land vs Sea Goldend Seal",
+            json.dumps(sorted(ctx["results"].keys())),
+            ledger_path=lpath,
+            pack_hex=pack_hx,
+        )
+        chain = osai_vault.verify_close_chain(lpath)
+        return {"ok": bool(chain["ok"]), "tip": chain["tip"]}
+
+    return [
+        ActivitySpec("t67_kinship_hdr_filter", _t67_hdr),
+        ActivitySpec("thermal_temp_duty_filter", _temp_duty),
+        ActivitySpec(
+            "land_goldend_hephaestus",
+            _land_goldend,
+            compensate_fn=lambda _c: {"rolled_back": "land_goldend_hephaestus"},
+        ),
+        ActivitySpec(
+            "sea_poseidon_stellations",
+            _sea_poseidon,
+            compensate_fn=lambda _c: {"quarantined": "sea_poseidon_cavity"},
+        ),
+        ActivitySpec("mce_land_vs_sea_arbitration", _mce_arbitrate),
+        ActivitySpec("goldend_osai_close_seal", _goldend_seal),
+    ]
+
+
 def selftest() -> Dict[str, Any]:
     probe = probe_temporal_loopback()
     with tempfile.TemporaryDirectory() as td:
@@ -598,6 +690,22 @@ def selftest() -> Dict[str, Any]:
                 ro = eng.execute_workflow("wf-oly-1", "durable_olympus_land_sea", {"target": "oly"}, build_olympus_steps(md))
                 assert ro["ok"] is True and len(ro["executed_steps"]) == 5
                 campaign_ok = True
+
+            # 3b. Durable MCE Land vs Sea Goldend workflow + zero-drift replay
+            rlvs = eng.execute_workflow(
+                "wf-lvs-goldend-1",
+                "durable_mce_land_vs_sea_goldend",
+                {"mode": "land_vs_sea"},
+                build_mce_land_vs_sea_goldend_steps(md, vd, temp_c_override=50.0),
+            )
+            assert rlvs["ok"] is True and len(rlvs["executed_steps"]) == 6
+            rlvs_rep = eng.execute_workflow(
+                "wf-lvs-goldend-1",
+                "durable_mce_land_vs_sea_goldend",
+                {"mode": "land_vs_sea"},
+                build_mce_land_vs_sea_goldend_steps(md, vd, temp_c_override=50.0),
+            )
+            assert rlvs_rep["ok"] is True and rlvs_rep["replay_ham_pq_drift"] == 0 and len(rlvs_rep["executed_steps"]) == 0
 
             # 4. Tamper detection raises NonDeterministicWorkflowError
             eng.conn.execute("UPDATE workflow_events SET payload_json='{\"tampered\":true}' WHERE workflow_id='wf-replay-1' AND event_index=1")

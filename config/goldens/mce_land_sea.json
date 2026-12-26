@@ -1,0 +1,57 @@
+{
+  "suite": "JuniorOSai",
+  "protocol": "goldend-osai-omega/1",
+  "schema_id": "junior://osai/gaia.system",
+  "species": "mce-land-sea",
+  "contract": "local_bus_mce_land_vs_sea",
+  "ml_kem": false,
+  "ue5_launch": false,
+  "download": false,
+  "fetch": false,
+  "body_included": false,
+  "paper_only": true,
+  "mint": false,
+  "t67_kinship": {
+    "op": "sixteenth-cousins-once-removed",
+    "degree": 16,
+    "removal": 1,
+    "header_only": true
+  },
+  "partition": {
+    "land": 9,
+    "sea": 6,
+    "land_x_sea": 7
+  },
+  "cases": [
+    {
+      "id": "land-hephaestus-filter",
+      "note": "omega drawing land hephaestus thermal filter nominal",
+      "area": "cad",
+      "expect_ok": true
+    },
+    {
+      "id": "sea-poseidon-paper-filter",
+      "note": "ticker book sea poseidon paper stellation viewport",
+      "area": "stock",
+      "expect_ok": true
+    },
+    {
+      "id": "t67-16c1r-header-only",
+      "note": "junioros sixteenth cousins once removed header only 127.0.0.1",
+      "area": "os",
+      "expect_ok": true
+    },
+    {
+      "id": "temps-actives-mce-bridge",
+      "note": "memsys palace temporal durable activepieces bridge seal",
+      "area": "memsys",
+      "expect_ok": true
+    },
+    {
+      "id": "reject-unmediated-external-area",
+      "note": "unmediated external cloud crossing",
+      "area": "external_cloud",
+      "expect_ok": false
+    }
+  ]
+}

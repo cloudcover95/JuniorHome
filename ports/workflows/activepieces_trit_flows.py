@@ -158,17 +158,26 @@ class ActivepiecesTritHub:
 
         # 3. piece:temporal-durable
         def _temp_start(p: Dict[str, Any]) -> Dict[str, Any]:
-            from ports.workflows.temporal_trit_durable import ActivitySpec, TemporalTritEngine, build_olympus_steps
+            from ports.workflows.temporal_trit_durable import (
+                ActivitySpec,
+                TemporalTritEngine,
+                build_mce_land_vs_sea_goldend_steps,
+                build_olympus_steps,
+            )
 
             with tempfile.TemporaryDirectory() as td:
                 db = Path(p["db_path"]) if p.get("db_path") else (Path(td) / "ap_temp.sqlite3")
                 eng = TemporalTritEngine(db, mesh_dir=self.mesh_dir, write_ledger=False)
                 try:
                     wf_id = str(p.get("workflow_id", "ap-temporal-001"))
-                    steps = build_olympus_steps(self.mesh_dir) if p.get("workflow_type") == "durable_olympus_land_sea" else [
-                        ActivitySpec("ap_step_pack", lambda _c: {"ok": True, "stage": "pack"})
-                    ]
-                    r = eng.execute_workflow(wf_id, str(p.get("workflow_type", "ap_inline")), {"source": "activepieces"}, steps)
+                    wf_type = str(p.get("workflow_type", "ap_inline"))
+                    if wf_type == "durable_olympus_land_sea":
+                        steps = build_olympus_steps(self.mesh_dir)
+                    elif wf_type == "durable_mce_land_vs_sea_goldend":
+                        steps = build_mce_land_vs_sea_goldend_steps(self.mesh_dir, self.vault_dir, temp_c_override=50.0)
+                    else:
+                        steps = [ActivitySpec("ap_step_pack", lambda _c: {"ok": True, "stage": "pack"})]
+                    r = eng.execute_workflow(wf_id, wf_type, {"source": "activepieces"}, steps)
                     return {"ok": bool(r["ok"]), "workflow_id": wf_id, "tip_close": r["tip_close"]}
                 finally:
                     eng.close_db()
@@ -253,6 +262,50 @@ class ActivepiecesTritHub:
             "memsys_store": _memsys_st,
         }
 
+        # 7. piece:goldend-bus (Local Bus MCE Land vs Sea + T67 header filter + Goldend 60Hz sim)
+        def _flt_lvs(p: Dict[str, Any]) -> Dict[str, Any]:
+            from ports.goldend_compute_bus import LandVsSeaBusFilter
+
+            flt = LandVsSeaBusFilter()
+            return flt.filter_land_vs_sea_frame(dict(p))
+
+        def _goldend_sim(p: Dict[str, Any]) -> Dict[str, Any]:
+            from ports.goldend_compute_bus import GoldendSimKernel
+
+            sim = GoldendSimKernel().rollout(ticks=int(p.get("ticks", 8)), elev=bool(p.get("elev", True)))
+            return {
+                "ok": bool(sim["ok"]),
+                "tier": sim["tier"],
+                "i2s_hex": sim["last_step"]["i2s_hex"],
+                "scale_knockback": sim["last_step"]["scale_knockback"],
+            }
+
+        def _t67_hdr_act(p: Dict[str, Any]) -> Dict[str, Any]:
+            from ports.goldend_compute_bus import LandVsSeaBusFilter
+
+            flt = LandVsSeaBusFilter()
+            hdr = str(p.get("hdr") or ("e" * 64))
+            return flt.filter_t67_kinship_header(hdr=hdr, degree=int(p.get("degree", 16)), removal=int(p.get("removal", 1)))
+
+        def _lvs_mce_act(p: Dict[str, Any]) -> Dict[str, Any]:
+            from brain.mce_contract import evaluate_land_vs_sea_mce
+
+            r = evaluate_land_vs_sea_mce(
+                self.mesh_dir,
+                self.vault_dir,
+                temp_c_override=float(p["temp_c"]) if "temp_c" in p else 50.0,
+                et_hhmm=str(p.get("et_hhmm", "10:30")),
+                write_ledger=False,
+            )
+            return {"ok": bool(r["flagstaff_and_pass"]), "cross_ham_pq": r["cross_domain_ham_pq"], "close": r["close"]}
+
+        self.pieces["piece:goldend-bus"] = {
+            "filter_land_sea_frame": _flt_lvs,
+            "goldend_sim_step": _goldend_sim,
+            "t67_kinship_hdr": _t67_hdr_act,
+            "evaluate_land_vs_sea_mce": _lvs_mce_act,
+        }
+
     def _register_builtin_flows(self) -> None:
         self.flows = {
             "4b_trit_automation": {
@@ -290,6 +343,21 @@ class ActivepiecesTritHub:
                 "touches_quant": True,
                 "steps": [
                     ("piece:junior-mce", "web3node_mce_step", {"node_id": "ap_quant_paper"}),
+                ],
+            },
+            "land_vs_sea_mce_goldend": {
+                "description": "Filter T67 16C1R header, step Goldend 60Hz bus, arbitrate MCE Land vs Sea, and run Temporal durable seal.",
+                "trigger_type": "ledger_event",
+                "touches_quant": False,
+                "steps": [
+                    ("piece:goldend-bus", "t67_kinship_hdr", {"degree": 16, "removal": 1}),
+                    ("piece:goldend-bus", "goldend_sim_step", {"ticks": 8, "elev": True}),
+                    ("piece:goldend-bus", "evaluate_land_vs_sea_mce", {"temp_c": 50.0, "et_hhmm": "10:30"}),
+                    (
+                        "piece:temporal-durable",
+                        "start_workflow",
+                        {"workflow_id": "ap-lvs-goldend", "workflow_type": "durable_mce_land_vs_sea_goldend"},
+                    ),
                 ],
             },
         }
@@ -394,6 +462,16 @@ class ActivepiecesTritHub:
                 "inputSchema": {"type": "object", "properties": {"text": {"type": "string"}}},
             }
         )
+        tools.append(
+            {
+                "name": "ap_piece_goldend_sim_step",
+                "description": "Activepieces piece:goldend-bus fixed-step FP_SHIFT=6 zero-multiply Goldend rollout.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {"ticks": {"type": "integer"}, "elev": {"type": "boolean"}},
+                },
+            }
+        )
         return tools
 
     def call_mcp_tool(self, tool_name: str, arguments: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
@@ -408,6 +486,8 @@ class ActivepiecesTritHub:
             )
         if tool_name == "ap_piece_winsor_pack":
             return self.pieces["piece:trit-pack"]["winsor_pack"](args)
+        if tool_name == "ap_piece_goldend_sim_step":
+            return self.pieces["piece:goldend-bus"]["goldend_sim_step"](args)
         raise ValueError(f"Unknown Activepieces MCP tool: {tool_name}")
 
 
@@ -420,7 +500,7 @@ def selftest() -> Dict[str, Any]:
         md.mkdir(parents=True)
         vd.mkdir(parents=True)
         hub = ActivepiecesTritHub(mesh_dir=md, vault_dir=vd, write_ledger=True)
-        assert len(hub.pieces) == 6
+        assert len(hub.pieces) == 7
 
         # 1. Non-quant flow runs even inside 07:30 ET window
         r_calc = hub.run_flow("calc_vault_sync", trigger_type="schedule_et", et_hhmm="07:30")
@@ -440,15 +520,21 @@ def selftest() -> Dict[str, Any]:
         assert r_bms["ok"] is True
         assert r_bms["steps"][0]["output"]["governor_state"] == "LOW_POWER_SURVIVAL"
 
+        # 3b. Land vs Sea MCE Goldend flow (T67 16C1R header filter + Goldend sim + MCE + Temporal)
+        r_lvs = hub.run_flow("land_vs_sea_mce_goldend", trigger_type="ledger_event")
+        assert r_lvs["ok"] is True and len(r_lvs["steps"]) == 4
+
         # 4. MCP Toolkit export & round-trip call
         tools = hub.as_mcp_tools()
-        assert len(tools) >= 4
+        assert len(tools) >= 6
         mcp_out = hub.call_mcp_tool("ap_flow_calc_vault_sync", {})
         assert mcp_out["ok"] is True
+        mcp_sim = hub.call_mcp_tool("ap_piece_goldend_sim_step", {"ticks": 4, "elev": True})
+        assert mcp_sim["ok"] is True and mcp_sim["scale_knockback"] is False
 
     note = (
-        f"receipt: activepieces_trit_flows selftest | pieces=6 | tools={len(tools)} "
-        f"| quant_window_guard=true | bms_survival=true | rate={RATE}"
+        f"receipt: activepieces_trit_flows selftest | pieces={len(hub.pieces)} | tools={len(tools)} "
+        f"| land_vs_sea_goldend=true | quant_window_guard=true | bms_survival=true | rate={RATE}"
     )
     cl = canonical_close("cd6846b", r_calc["close"], note)
     return {

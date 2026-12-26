@@ -1,0 +1,50 @@
+{
+  "suite": "JuniorOSai",
+  "protocol": "goldend-osai-omega/1",
+  "schema_id": "junior://osai/golden",
+  "species": "goldend-sim",
+  "contract": "goldend_sim_parity",
+  "ml_kem": false,
+  "ue5_launch": false,
+  "train": false,
+  "download": false,
+  "scale_knockback": false,
+  "items_default_off": true,
+  "fp_shift": 6,
+  "mobile_grab_cooldown_frames": 36,
+  "runtimes": ["vault", "media", "notes", "stock", "cad", "os"],
+  "network": {
+    "bind_host": "127.0.0.1",
+    "bind_wildcard": "reject",
+    "private_nest": "reject",
+    "container_socket": "reject"
+  },
+  "cases": [
+    {
+      "id": "goldend-60hz-step",
+      "note": "mp3 mix goldend fixed step sixty hz 127.0.0.1",
+      "area": "media",
+      "expect_ok": true
+    },
+    {
+      "id": "goldend-elev-seasons",
+      "note": "home vault goldend elev four seasons legal floor",
+      "area": "home",
+      "expect_ok": true
+    },
+    {
+      "id": "goldend-omega-capsule",
+      "note": "omega drawing goldend agi capsule dry run",
+      "area": "cad",
+      "expect_ok": true
+    },
+    {
+      "id": "goldend-reject-unconsented-private",
+      "note": "private nest goldend leak attempt",
+      "area": "vault",
+      "private": true,
+      "consent": false,
+      "expect_ok": false
+    }
+  ]
+}

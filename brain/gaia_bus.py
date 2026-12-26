@@ -81,6 +81,47 @@ LEDGER_REGISTRY: Dict[str, Dict[str, str]] = {
     "activepieces_flows_ledger.jsonl": {"kingdom": "LandxSea/Activepieces", "runtime": "os",  "folder": "22_Activepieces_Flows"},
 }
 
+ACTIVE_RUNTIMES = ("vault", "media", "notes", "stock", "cad", "os")
+ALLOWED_SCHEMAS = (
+    "junior://osai/gaia.system",
+    "junior://osai/golden",
+    "junior://omega/job",
+)
+OMEGA_JOBS = ("dash-viewport", "gaia-spine", "terrain-obj", "agi-capsule")
+
+
+def classify_kingdom(kingdom: str) -> str:
+    """Map LEDGER_REGISTRY kingdom tag into 'land', 'sea', or 'land_x_sea'."""
+    raw = (kingdom or "").strip().lower()
+    if raw.startswith("landxsea") or raw.startswith("land_x_sea"):
+        return "land_x_sea"
+    if raw.startswith("land"):
+        return "land"
+    if raw.startswith("sea"):
+        return "sea"
+    raise ValueError(f"Unknown Gaia Bus kingdom classification: {kingdom!r}")
+
+
+def partition_ledgers_land_vs_sea() -> Dict[str, Any]:
+    """Partition the 22 canonical Gaia ledgers across Land (9), Sea (5), and LandxSea Bridge (8)."""
+    buckets: Dict[str, List[str]] = {"land": [], "sea": [], "land_x_sea": []}
+    by_runtime: Dict[str, List[str]] = {rt: [] for rt in ACTIVE_RUNTIMES}
+    for fname, meta in sorted(LEDGER_REGISTRY.items()):
+        dom = classify_kingdom(meta["kingdom"])
+        buckets[dom].append(fname)
+        rt = meta.get("runtime", "os")
+        if rt in by_runtime:
+            by_runtime[rt].append(fname)
+    return {
+        "protocol": PROTOCOL,
+        "total": len(LEDGER_REGISTRY),
+        "counts": {k: len(v) for k, v in buckets.items()},
+        "land": buckets["land"],
+        "sea": buckets["sea"],
+        "land_x_sea": buckets["land_x_sea"],
+        "by_runtime": by_runtime,
+    }
+
 
 def bootstrap_paths() -> None:
     """Register JuniorHome & sibling BitNet-mlx paths once."""
@@ -334,6 +375,8 @@ HOT_CACHE = GaiaHotCache()
 
 def selftest() -> Dict[str, Any]:
     assert len(LEDGER_REGISTRY) == 22
+    part = partition_ledgers_land_vs_sea()
+    assert part["counts"] == {"land": 9, "sea": 6, "land_x_sea": 7}, part["counts"]
     assert FLAGS["svd_removed"] is True and FLAGS["ml_kem"] is False and FLAGS["ue5_launch"] is False
     pk = junior_absmean([0.0, 1.0, -1.0, 0.0])
     assert pk["trits"] == [0, 1, -1, 0] and pk["i2s_hex"] == "24" and pk["i2_s_hex"] == "24"

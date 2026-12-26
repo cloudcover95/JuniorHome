@@ -34,6 +34,8 @@ from brain.gaia_bus import (  # noqa: E402
     V00_GOLDEN_HASH,
     append_jsonl,
     canonical_close,
+    ham_pq,
+    partition_ledgers_land_vs_sea,
     seal_hashlib,
     verify_gaia_mesh_ledgers,
 )
@@ -140,6 +142,103 @@ def evaluate_mce_contract(
     return record
 
 
+def evaluate_land_vs_sea_mce(
+    mesh_dir: Path = DEFAULT_MESH,
+    vault_dir: Path = DEFAULT_VAULT,
+    temp_c_override: Optional[float] = None,
+    et_hhmm: str = "10:30",
+    t67_hdr: Optional[str] = None,
+    write_ledger: bool = False,
+) -> Dict[str, Any]:
+    """Arbitrate Local Bus MCE across Land (Hephaestus/Goldend/T67) vs Sea (Poseidon/5-Viewport) + Temps."""
+    import math
+    from brain.stellation_gravity import PHI
+    from ports.goldend_compute_bus import GoldendComputeBus
+    from web3node.inference_viewports import compute_web3node_viewports
+
+    t0 = time.perf_counter()
+    base = evaluate_mce_contract(mesh_dir, vault_dir, write_ledger=False)
+    part = partition_ledgers_land_vs_sea()
+    bus = GoldendComputeBus(mesh_dir=mesh_dir, write_ledger=write_ledger)
+    hdr64 = t67_hdr or ("c" * 64)
+
+    land_cad = bus.dispatch(
+        runtime="cad",
+        kingdom="Land/Hephaestus",
+        signal="land hephaestus omega dry-run bracket",
+        head="cad_headless",
+        schema_id="junior://omega/job",
+        job="terrain-obj",
+        temp_c_override=temp_c_override,
+        t67_hdr=hdr64,
+    )
+    sea_stock = bus.dispatch(
+        runtime="stock",
+        kingdom="Sea/Poseidon",
+        signal="sea poseidon 5-viewport paper stellation",
+        head="web3node_viewports",
+        schema_id="junior://osai/gaia.system",
+        temp_c_override=temp_c_override,
+        et_hhmm=et_hhmm,
+        touches_quant=True,
+    )
+    bridge_goldend = bus.dispatch(
+        runtime="media",
+        kingdom="LandxSea/Olympus",
+        target_kingdom="Land/Gaia",
+        mce_bridge_mediated=True,
+        signal="goldend 60hz fixed-step parity tick",
+        head="i2sd_packer",
+        schema_id="junior://osai/golden",
+        temp_c_override=temp_c_override,
+        extra_frame={"ticks": 8, "elev": True},
+    )
+    vp = compute_web3node_viewports([math.sin((i + 1) * PHI) for i in range(32)], height=1, write_ledger=False)
+    shear = float(vp["integrity"]["cavity_shear"])
+
+    land_pk = bus.cache.trit_cache.get("land:cad:cad_headless")
+    sea_pk = bus.cache.trit_cache.get("sea:stock:web3node_viewports")
+    cross_ham_pq = ham_pq(land_pk, sea_pk) if (land_pk is not None and sea_pk is not None) else 0
+
+    votes = {
+        "V1_base_mce_pass": bool(base["flagstaff_and_pass"]),
+        "V2_ledger_partition_22": part["counts"] == {"land": 9, "sea": 6, "land_x_sea": 7},
+        "V3_land_and_t67_hdr_ok": bool(land_cad.get("ok")) and land_cad.get("t67_kinship", {}).get("fetch") is False,
+        "V4_sea_paper_and_shear_ok": bool(sea_stock.get("ok")) and bool(vp["match"]["juniorquant"]["paper_only"]) and shear <= 0.85,
+        "V5_goldend_bridge_sim_ok": bool(bridge_goldend.get("ok")) and bridge_goldend["execution"]["result"]["last_step"]["scale_knockback"] is False,
+        "V6_loopback_and_no_svd": (BIND_HOST == "127.0.0.1") and bool(FLAGS["svd_removed"]) and (not FLAGS["ml_kem"]),
+    }
+    elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 4)
+    gov_state = bridge_goldend.get("governor_state", base["pillars"]["compute"]["governor_state"])
+    note = (
+        f"receipt: mce_land_vs_sea | land={land_cad.get('ok')} sea={sea_stock.get('ok')} "
+        f"goldend={bridge_goldend.get('ok')} | temp={gov_state} | cross_ham={cross_ham_pq} "
+        f"| shear={shear} | t67_16c1r=hdr_only | rate={RATE}"
+    )
+    pack_hx = str(bridge_goldend.get("i2s_hex") or "24")
+    rec: Dict[str, Any] = {
+        "ledger": "mce_gate",
+        "op": "mce_land_vs_sea_eval",
+        "protocol": PROTOCOL,
+        "bind_host": BIND_HOST,
+        "partition": part["counts"],
+        "governor_state": gov_state,
+        "land": {"ok": bool(land_cad.get("ok")), "i2s_hex": land_cad.get("i2s_hex", ""), "t67_fetch": False, "t67_body": False},
+        "sea": {"ok": bool(sea_stock.get("ok")), "i2s_hex": sea_stock.get("i2s_hex", ""), "cavity_shear": shear, "paper_only": True},
+        "bridge_goldend": {"ok": bool(bridge_goldend.get("ok")), "i2s_hex": pack_hx, "fp_shift": 6, "scale_knockback": False},
+        "cross_domain_ham_pq": cross_ham_pq,
+        "flagstaff_6_votes": votes,
+        "flagstaff_and_pass": all(votes.values()),
+        "elapsed_ms": elapsed_ms,
+        "note": note,
+        "close": canonical_close(base["close"], pack_hx, note),
+    }
+    rec["receipt"] = seal_hashlib(rec)
+    if write_ledger:
+        append_jsonl(Path(mesh_dir) / "mce_gate_ledger.jsonl", rec)
+    return rec
+
+
 def selftest() -> Dict[str, Any]:
     with tempfile.TemporaryDirectory() as td:
         root = Path(td)
@@ -151,16 +250,23 @@ def selftest() -> Dict[str, Any]:
         assert rec["flagstaff_and_pass"] is True
         assert all(p["ok"] for p in rec["pillars"].values())
         assert rec["receipt"]["ml_kem"] is False
+        lvs = evaluate_land_vs_sea_mce(md, vd, temp_c_override=50.0, et_hhmm="10:30", write_ledger=True)
+        assert lvs["flagstaff_and_pass"] is True, lvs
+        lvs_hot = evaluate_land_vs_sea_mce(md, vd, temp_c_override=78.0, et_hhmm="10:30", write_ledger=False)
+        assert lvs_hot["flagstaff_and_pass"] is False and lvs_hot["land"]["ok"] is False
         assert (md / "mce_gate_ledger.jsonl").is_file()
     return {
         "protocol": PROTOCOL,
         "selftest": "PASS",
         "pillars_ok": {k: v["ok"] for k, v in rec["pillars"].items()},
+        "land_vs_sea_pass": lvs["flagstaff_and_pass"],
+        "partition": lvs["partition"],
+        "cross_domain_ham_pq": lvs["cross_domain_ham_pq"],
         "flagstaff_and_pass": rec["flagstaff_and_pass"],
         "ledgers_registered": rec["ledgers_registered"],
         "bench_pipe_ms_per_note": rec["bench_pipe_ms_per_note"],
         "note": rec["note"],
-        "close": rec["close"],
+        "close": lvs["close"],
     }
 
 

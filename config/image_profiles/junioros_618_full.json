@@ -63,8 +63,8 @@
     "JuniorCloud",
     "JuniorSolana"
   ],
-  "file_count": 361,
-  "total_bytes": 2215382,
+  "file_count": 384,
+  "total_bytes": 2402861,
   "root_sprawl_excluded": 291,
   "sample_files": [
     ".trit/mcp.toml",
@@ -86,14 +86,14 @@
     "config/deck_board.toml",
     "config/deck_port.toml",
     "config/dependabot.template.yml",
-    "config/pin_registry.toml"
+    "config/goldens/goldend_sim.json"
   ],
   "seal": {
     "ml_kem": false,
-    "sha256": "eb3f1b9a128f3faf632e69799999b5c4a27e24428f3442fbb693eb976f29c213",
-    "sha3_256": "a8e89470966ca37843bfbb59bb5a3455a10d2ee47228214a07e80e655874f0d3",
-    "blake2b": "aff956830882f8872c2bc599bdf5a0f1e9c031b10b821e74fe055d721dceeeb3"
+    "sha256": "8d9e143a6e41581286c4c56d05e2920c80a07ae4827e59baf9619b21f67605b7",
+    "sha3_256": "63f54cf69b53b3137bfe7a43064601e8b482dd2892f6ebb48c985bfbf0508b9c",
+    "blake2b": "dcdd728583d5b021d8f22a9136b5e8400e26824fb834f200afcc39e148a07d94"
   },
-  "note": "receipt: build_linux_packages | profile=junioros-6.18-full | modules=23 | files=361 | bytes=2215382 | excluded_sprawl=291 | vmlinuz=false iso=false ml_kem=false",
-  "close": "bd122832fdafc0e6"
+  "note": "receipt: build_linux_packages | profile=junioros-6.18-full | modules=23 | files=384 | bytes=2402861 | excluded_sprawl=291 | vmlinuz=false iso=false ml_kem=false",
+  "close": "ee84a25287da3083"
 }

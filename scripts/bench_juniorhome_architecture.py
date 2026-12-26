@@ -38,10 +38,11 @@ from brain import gaia_bus, mce_contract, stellation_gravity, subagent_4b_swarm 
 from cad import deck_dfm_gate  # noqa: E402
 from junioros import security_posture, thermal_power_governor  # noqa: E402
 from kernel.engines import fetch_adapter, omni_svd_tda  # noqa: E402
-from ports import i2sd_home_hook_acceptance, junioros_control_gate  # noqa: E402
+from ports import goldend_compute_bus, i2sd_home_hook_acceptance, junioros_control_gate  # noqa: E402
 from ports.agent import agy_local, calc, envelope  # noqa: E402
 from ports.brain import brain_4b, memsys_palace  # noqa: E402
 from ports.workflows import activepieces_trit_flows, temporal_trit_durable  # noqa: E402
+from scripts import osai_suite_prod  # noqa: E402
 
 PROTOCOL = "goldend-osai-omega/1"
 RATE = 0.05
@@ -206,6 +207,11 @@ def run_architecture_benchmark() -> Dict[str, Any]:
     r1_gate = deck_dfm_gate.evaluate_r1_deck_gate()
     r1_ms = (time.perf_counter() - t0) * 1000.0
 
+    t0 = time.perf_counter()
+    gbus_res = goldend_compute_bus.selftest()
+    goldends_res = osai_suite_prod.run_goldends_suite()
+    goldends_ms = (time.perf_counter() - t0) * 1000.0
+
     posture = security_posture.posture([REPO_ROOT])
     jh_posture = posture["reports"][0]
 
@@ -256,6 +262,8 @@ def run_architecture_benchmark() -> Dict[str, Any]:
             and temp_res["replay_zero_drift"] is True
             and calc_res["within_100ms_budget"] is True
             and r1_gate["gate_approved"] is True
+            and gbus_res["selftest"] == "PASS"
+            and goldends_res["cases_passed"] == goldends_res["cases_total"]
         ),
         "v6_45w_and_16gb_envelope_met": (
             b4["est_residency_32k_gb"] <= 6.0
@@ -315,11 +323,16 @@ def run_architecture_benchmark() -> Dict[str, Any]:
             "track_h_mce_tripack_stellations": {
                 "stellation_10_clones_and_triad_ms": round(stell_ms, 3),
                 "mce_6vote_contract_ms": round(mce_ms, 3),
+                "mce_land_vs_sea_partition": mce["partition"],
+                "mce_cross_domain_ham_pq": mce["cross_domain_ham_pq"],
                 "temporal_sqlite_wal_replay_ms": round(temporal_ms, 3),
                 "temporal_replay_zero_drift": temp_res["replay_zero_drift"],
-                "activepieces_6_pieces_ms": round(ap_ms, 3),
+                "activepieces_7_pieces_ms": round(ap_ms, 3),
                 "olympus_5_subagent_4b_swarm_ms": round(swarm_ms, 3),
+                "goldend_bus_and_42_osai_goldends_ms": round(goldends_ms, 3),
+                "osai_goldends_cases": f"{goldends_res['cases_passed']}/{goldends_res['cases_total']}",
                 "mce_close": mce["close"],
+                "goldends_close": goldends_res["close"],
             },
             "r1_juniordeck_hardware": {
                 "dfm_and_watertight_stl_prover_ms": round(r1_ms, 3),
