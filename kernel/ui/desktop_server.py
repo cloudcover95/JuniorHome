@@ -638,6 +638,16 @@ def make_handler(bound_port_box: Dict[str, int]):
             if path == "/api/calendar":
                 self._send_json(200, {"protocol": PROTOCOL, "slots": DEFAULT_CALENDAR_SLOTS})
                 return
+            if path == "/api/calendar/status":
+                from kernel.engines import calendar_automation_rail
+
+                self._send_json(200, calendar_automation_rail.resolve_next_et_slot())
+                return
+            if path == "/api/federation/touring-sea":
+                from kernel.engines import federation_touring_sea_rail
+
+                self._send_json(200, federation_touring_sea_rail.run_touring_sea_federation_cycle())
+                return
             if path == "/api/security/posture":
                 self._send_json(200, build_security_posture())
                 return
@@ -710,6 +720,23 @@ def make_handler(bound_port_box: Dict[str, int]):
 
                 res = osai_mce.run_tripack_land_vs_sea()
                 self._send_json(200, res)
+                return
+            if path == "/api/calendar/run":
+                try:
+                    length = min(65536, int(self.headers.get("Content-Length", "0")))
+                    raw = self.rfile.read(length) if length > 0 else b"{}"
+                    data = json.loads(raw.decode("utf-8")) if raw.strip() else {}
+                except (ValueError, json.JSONDecodeError):
+                    self._send_json(400, {"ok": False, "error": "invalid_json"})
+                    return
+                from kernel.engines import calendar_automation_rail
+
+                slot_nm = str(data.get("slot", "Audit")) if isinstance(data, dict) else "Audit"
+                et_val = str(data["et_hhmm"]) if isinstance(data, dict) and data.get("et_hhmm") else None
+                try:
+                    self._send_json(200, calendar_automation_rail.run_calendar_automation_slot(slot_name=slot_nm, et_hhmm=et_val))
+                except Exception as exc:
+                    self._send_json(400, {"ok": False, "error": str(exc)})
                 return
             if path == "/api/agent/calc":
                 try:
@@ -896,6 +923,19 @@ def run_selftest() -> Dict[str, Any]:
                 conn.request("GET", "/api/security/posture")
                 r = conn.getresponse()
                 s_post, posture_st = r.status, json.loads(r.read().decode("utf-8"))
+
+                conn.request("GET", "/api/calendar/status")
+                r = conn.getresponse()
+                s_cal_st, cal_st = r.status, json.loads(r.read().decode("utf-8"))
+
+                conn.request("GET", "/api/federation/touring-sea")
+                r = conn.getresponse()
+                s_fed, fed_st = r.status, json.loads(r.read().decode("utf-8"))
+
+                cal_run_body = json.dumps({"slot": "Audit", "et_hhmm": "16:45"})
+                conn.request("POST", "/api/calendar/run", body=cal_run_body, headers={"Content-Type": "application/json"})
+                r = conn.getresponse()
+                s_cal_run, cal_run = r.status, json.loads(r.read().decode("utf-8"))
             finally:
                 conn.close()
         finally:
@@ -939,6 +979,14 @@ def run_selftest() -> Dict[str, Any]:
         s_plain, _ = _dispatch_in_memory_http(handler_cls, "POST", "/api/agent/calc", body="{}", content_type="text/plain")
         s_post, raw_post = _dispatch_in_memory_http(handler_cls, "GET", "/api/security/posture")
         posture_st = json.loads(raw_post)
+        s_cal_st, raw_cal_st = _dispatch_in_memory_http(handler_cls, "GET", "/api/calendar/status")
+        cal_st = json.loads(raw_cal_st)
+        s_fed, raw_fed = _dispatch_in_memory_http(handler_cls, "GET", "/api/federation/touring-sea")
+        fed_st = json.loads(raw_fed)
+        s_cal_run, raw_cal_run = _dispatch_in_memory_http(
+            handler_cls, "POST", "/api/calendar/run", body=json.dumps({"slot": "Audit", "et_hhmm": "16:45"})
+        )
+        cal_run = json.loads(raw_cal_run)
 
     assert s_root == 200, f"GET / returned {s_root}"
     assert "JUNIORHOME OS // AUDIT API" in html
@@ -978,6 +1026,9 @@ def run_selftest() -> Dict[str, Any]:
     assert s_post == 200 and posture_st["read_only"] is True and posture_st["votes_required"] == 6
     assert posture_st["guard"]["dns_rebinding_guard"] is True
     assert 0 <= posture_st["votes_passed"] <= 6 and len(posture_st["close"]) == 16
+    assert s_cal_st == 200 and cal_st["timezone"] == "America/Indiana/Indianapolis" and len(cal_st["slots"]) == 7
+    assert s_fed == 200 and fed_st["ok"] is True and fed_st["land_vehicle"] == "Touring" and fed_st["sea_vehicle"] == "SeaCraft"
+    assert s_cal_run == 200 and cal_run["ok"] is True and cal_run["build_forward_status"] == "READ_ONLY_GUARD"
 
     note = (
         f"receipt: desktop_server selftest | bind={HOST} | pins={pins['public_repo_count']} "
@@ -1009,6 +1060,9 @@ def run_selftest() -> Dict[str, Any]:
         "security_posture_votes": f"{posture_st['votes_passed']}/6",
         "security_posture_severity": posture_st["severity"],
         "security_posture_close": posture_st["close"],
+        "calendar_et_slots": len(cal_st["slots"]),
+        "federation_touring_sea_close": fed_st["close"],
+        "calendar_audit_close": cal_run["close"],
         "offline_cdn_free": True,
         "note": note,
         "close": h.hexdigest()[:16],

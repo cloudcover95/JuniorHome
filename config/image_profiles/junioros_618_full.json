@@ -63,8 +63,8 @@
     "JuniorCloud",
     "JuniorSolana"
   ],
-  "file_count": 453,
-  "total_bytes": 2654752,
+  "file_count": 455,
+  "total_bytes": 2710765,
   "root_sprawl_excluded": 324,
   "sample_files": [
     ".trit/mcp.toml",
@@ -90,10 +90,10 @@
   ],
   "seal": {
     "ml_kem": false,
-    "sha256": "9d279aace317b350882bb1332e1f05083743429b0418b8c191eeb8a8ab3dc65b",
-    "sha3_256": "be5778cd8e959e7cee5345c2a7aa772fac0dcd76702715f9c1a894d42d49b84a",
-    "blake2b": "045cd41bef81f6baa0ffdb08c9f5721f066fbb890e67573c81329c95e88e0f98"
+    "sha256": "0e00d4dc1dea74b1860d8d1fd600a75126fd875b9094aef1387f9e0ac98c17c9",
+    "sha3_256": "2452439024ac81048c204aab748a4eb95146a0bb8529340083633b0a91d9cc33",
+    "blake2b": "bb5470d59323d6aec0f80688ef7f791d25e61d10888d854bac3bb8dc70dcafa7"
   },
-  "note": "receipt: build_linux_packages | profile=junioros-6.18-full | modules=23 | files=453 | bytes=2654752 | excluded_sprawl=324 | vmlinuz=false iso=false ml_kem=false",
-  "close": "78497ed0976f2afc"
+  "note": "receipt: build_linux_packages | profile=junioros-6.18-full | modules=23 | files=455 | bytes=2710765 | excluded_sprawl=324 | vmlinuz=false iso=false ml_kem=false",
+  "close": "2ac7d111f8165649"
 }

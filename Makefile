@@ -48,6 +48,8 @@ gate:
 	python3 kernel/engines/sovereign_execution_bus.py --selftest
 	python3 kernel/engines/universal_asset_atml_rail.py --selftest
 	python3 kernel/engines/sov_pio_rail.py --selftest
+	python3 kernel/engines/federation_touring_sea_rail.py --selftest
+	python3 kernel/engines/calendar_automation_rail.py --selftest
 	python3 kernel/engines/drive_adapter.py --selftest
 	python3 kernel/engines/python_adapter.py --selftest
 	python3 kernel/harness/local_infer.py --selftest

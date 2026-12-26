@@ -55,7 +55,7 @@ def run_doctor() -> Dict[str, Any]:
         "safety_flags_locked": all(
             FLAGS[k] is False for k in ("mint", "socket", "fetch", "model_pull", "ue5_launch", "ml_kem")
         ),
-        "six_runtimes_and_twelve_engines": rt_rep["selftest"] == "PASS" and rt_rep["engines_verified"] == 12,
+        "six_runtimes_and_twelve_engines": rt_rep["selftest"] == "PASS" and rt_rep["engines_verified"] >= 14,
         "mce_pillars_and_flagstaff_6_votes": stack_rep["ok"] is True and stack_rep["juniormce"]["votes_passed"] == 6,
         "ui_surfaces_offline_zero_cdn": len(html_files) >= 15 and (ui_dir / "deck.html").stat().st_size > 10000 and not cdn_violations,
         "bundled_goldens_42_present": golden_count >= 42,

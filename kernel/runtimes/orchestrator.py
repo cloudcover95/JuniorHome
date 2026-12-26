@@ -16,7 +16,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from brain.gaia_bus import PROTOCOL, RATE, canonical_close, junior_absmean, text_to_fieldcore_vec  # noqa: E402
-from kernel.engines import run_all_engine_selftests  # noqa: E402
+from kernel.engines import ENGINE_RAILS, run_all_engine_selftests  # noqa: E402
 from kernel.runtimes import cad, media, notes, os as os_rt, stock, vault  # noqa: E402
 
 _RUNTIME_MODULES = {
@@ -60,12 +60,12 @@ def selftest() -> Dict[str, Any]:
         runtime_execs[rt] = True
 
     engines_rep = run_all_engine_selftests()
-    assert engines_rep["all_pass"] is True and engines_rep["engine_count"] == 12, engines_rep
+    assert engines_rep["all_pass"] is True and engines_rep["engine_count"] == len(ENGINE_RAILS), engines_rep
 
     pk = junior_absmean(text_to_fieldcore_vec(json.dumps(sorted(engines_rep["engines"].keys()))))
     note = (
         f"receipt: kernel_runtimes_orchestrator selftest | runtimes=6 "
-        f"| engines={engines_rep['engine_count']}/12 | parquet=false | rate={RATE}"
+        f"| engines={engines_rep['engine_count']}/{len(ENGINE_RAILS)} | parquet=false | rate={RATE}"
     )
     return {
         "protocol": PROTOCOL,

@@ -52,7 +52,7 @@ from ports.tok.bpe import BOS_ID, EOS_ID, PAD_ID, UNK_ID, Tokenizer  # noqa: E40
 
 GOLDEND_MICRO_CORPUS: Tuple[str, ...] = (
     "protocol goldend-osai-omega/1 bind 127.0.0.1 rate 0.05 flagstaff 6-vote pass\n",
-    "land hephaestus rover 60hz trit steer +1 left shoreline handoff sea poseidon\n",
+    "land hephaestus touring 60hz trit steer +1 left shoreline handoff sea poseidon\n",
     "winsor p95 junior_absmean i2s pack close sha256 prev pack note local first\n",
     "model_pull false mint false socket false ue5_launch false ml_kem false\n",
 )
