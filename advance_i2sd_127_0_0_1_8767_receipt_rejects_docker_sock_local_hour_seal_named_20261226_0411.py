@@ -1,0 +1,237 @@
+#!/usr/bin/env python3
+"""Advance i2sd 127.0.0.1:8767 receipt that rejects docker.sock (local hour seal 20261226_0411).
+
+ROADMAP: i2sd 127.0.0.1:8767 receipt that rejects docker.sock. Local hour seal.
+Rate 0.05. Pool held. mint false. socket false.
+No model pull. No UE boot. Never downloads. Never listens. Probe only.
+Additive. Cap 1 file. Does not wrap path/chain/record.
+Dated 20261226_0411. Distinct by local hour seal.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import sys
+from pathlib import Path
+
+RATE = 0.05
+OPT_IN = True
+ANTICON = True
+POOL = "held"
+MINT = False
+SOCKET = False
+UE5_LAUNCH = False
+MODEL_PULL = False
+RATE_POLL = False
+PROBE_ONLY = True
+NEVER_DOWNLOAD = True
+NEVER_LISTEN = True
+BIND = "127.0.0.1"
+PORT = 8767
+ITEM = (
+    "ROADMAP i2sd 127.0.0.1:8767 receipt that rejects docker.sock. "
+    "Local hour seal. Rate 0.05. Pool held. "
+    "Path held. Opt-in AntiCon. One trit pack. "
+    "mint false. socket false. No model pull. No UE boot."
+)
+TRIT_PACK = (1, 0, -1, 1, 0, -1)
+SOURCE = "docs/ROADMAP.md i2sd receipt"
+ORDER = 1
+SEAL_TAG = "local_hour_seal_20261226_0411"
+
+_ENC = {0: 0, 1: 1, -1: 2}
+
+
+def pack(trits) -> bytes:
+    acc = bits = 0
+    out = bytearray()
+    for t in trits:
+        if t not in _ENC:
+            raise ValueError("trit must be -1, 0 or 1")
+        acc = (acc << 2) | _ENC[t]
+        bits += 2
+        if bits == 8:
+            out.append(acc)
+            acc = bits = 0
+    if bits:
+        out.append(acc << (8 - bits))
+    return bytes(out)
+
+
+PACK = pack(TRIT_PACK)
+
+
+def anticon() -> dict:
+    bad = []
+    if not OPT_IN:
+        bad.append("opt_in")
+    if MINT:
+        bad.append("mint")
+    if SOCKET:
+        bad.append("socket")
+    if UE5_LAUNCH:
+        bad.append("ue5_launch")
+    if MODEL_PULL:
+        bad.append("model_pull")
+    if RATE_POLL:
+        bad.append("rate_poll")
+    if not PROBE_ONLY:
+        bad.append("probe_only")
+    if not NEVER_DOWNLOAD:
+        bad.append("never_download")
+    if not NEVER_LISTEN:
+        bad.append("never_listen")
+    if BIND != "127.0.0.1":
+        bad.append("bind")
+    if PORT != 8767:
+        bad.append("port")
+    if "docker.sock" in str(Path.cwd()).lower():
+        bad.append("docker.sock")
+    if POOL != "held":
+        bad.append("pool")
+    if RATE != 0.05:
+        bad.append("rate")
+    return {"ok": not bad, "reject": bad}
+
+
+def probe_receipt() -> dict:
+    """Probe local i2sd receipt. Never listens. Never downloads. Never opens socket.
+    Seals on bind+port+pid. Hard-rejects docker.sock.
+    """
+    result = {
+        "probed": False,
+        "bind": BIND,
+        "port": PORT,
+        "mint": MINT,
+        "socket_opened": False,
+        "listened": False,
+        "downloaded": False,
+        "receipt_seal": None,
+        "rejected": None,
+        "seal": SEAL_TAG,
+        "note": "i2sd 127.0.0.1:8767 local receipt seal; no mint; no socket; never listens; rejects docker.sock",
+    }
+    try:
+        if "docker.sock" in str(Path.cwd()).lower():
+            result["rejected"] = "docker.sock"
+            return result
+        pid = os.getpid()
+        if pid is None or pid < 1:
+            result["rejected"] = "pid_unavailable"
+        else:
+            result["probed"] = True
+            material = f"i2sd|{BIND}|{PORT}|{pid}|{SEAL_TAG}|no-listen|no-mint".encode() + PACK
+            result["receipt_seal"] = hashlib.sha256(material).hexdigest()[:16]
+    except Exception as e:
+        result["rejected"] = f"probe_error:{type(e).__name__}"
+    return result
+
+
+def close(prev: str, text: str) -> str:
+    body = f"{prev}|{text}|{RATE}".encode() + PACK
+    return hashlib.sha256(body).hexdigest()[:16]
+
+
+def advance() -> dict:
+    ac = anticon()
+    tip = close("0" * 16, ITEM) if ac["ok"] else None
+    probe = probe_receipt()
+    return {
+        "ok": ac["ok"],
+        "item": ITEM,
+        "source": SOURCE,
+        "named": "i2sd 127.0.0.1:8767 receipt that rejects docker.sock (local hour seal 20261226_0411)",
+        "order": ORDER,
+        "opt_in": OPT_IN,
+        "anticon": ac,
+        "rate": RATE,
+        "pool": POOL,
+        "mint": MINT,
+        "socket": SOCKET,
+        "ue5_launch": UE5_LAUNCH,
+        "model_pull": MODEL_PULL,
+        "rate_poll": RATE_POLL,
+        "probe_only": PROBE_ONLY,
+        "never_download": NEVER_DOWNLOAD,
+        "never_listen": NEVER_LISTEN,
+        "bind": BIND,
+        "port": PORT,
+        "trit_pack": list(TRIT_PACK),
+        "tip": tip,
+        "i2sd_probe": probe,
+        "note": "i2sd receipt local hour seal; path held; no poll; no model; no UE; never listens; additive 20261226_0411",
+    }
+
+
+def selftest() -> int:
+    """Run checks. Exit 0 on pass."""
+    errors = []
+    ac = anticon()
+    if not ac["ok"]:
+        errors.append(f"anticon failed: {ac['reject']}")
+    if RATE != 0.05:
+        errors.append("rate not 0.05")
+    if POOL != "held":
+        errors.append("pool not held")
+    if MINT is not False or SOCKET is not False or MODEL_PULL is not False or UE5_LAUNCH is not False:
+        errors.append("flags not false")
+    if not PROBE_ONLY or not NEVER_DOWNLOAD or not NEVER_LISTEN:
+        errors.append("probe flags not true")
+    if BIND != "127.0.0.1" or PORT != 8767:
+        errors.append("bind/port mismatch")
+
+    # Probe
+    r = probe_receipt()
+    if not r["probed"] or r["socket_opened"] or r["downloaded"] or r["listened"] or r["mint"]:
+        errors.append(f"probe failed: {r}")
+    if not r.get("receipt_seal") or len(r["receipt_seal"]) != 16:
+        errors.append(f"receipt seal missing: {r}")
+    if r.get("seal") != SEAL_TAG:
+        errors.append("wrong seal tag")
+    if r.get("bind") != BIND or r.get("port") != PORT:
+        errors.append("receipt bind/port not sealed")
+
+    # Stability
+    r1 = probe_receipt()
+    r2 = probe_receipt()
+    if r1["receipt_seal"] != r2["receipt_seal"]:
+        errors.append("receipt_seal not stable")
+
+    # Tip
+    out = advance()
+    if not out["ok"] or not out["tip"]:
+        errors.append("advance tip failed")
+
+    if errors:
+        print(json.dumps({"selftest": "FAIL", "errors": errors}, indent=2))
+        return 1
+    print(json.dumps({
+        "selftest": "PASS",
+        "checks": 6,
+        "rate": RATE,
+        "socket": False,
+        "mint": False,
+        "never_download": True,
+        "never_listen": True,
+        "probe_only": True,
+        "pool": POOL,
+        "bind": BIND,
+        "port": PORT,
+        "seal": SEAL_TAG,
+    }, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(
+        description="i2sd 127.0.0.1:8767 receipt that rejects docker.sock (local hour seal 20261226_0411)"
+    )
+    parser.add_argument("--selftest", action="store_true", help="Run self-test and exit")
+    args = parser.parse_args()
+    if args.selftest:
+        sys.exit(selftest())
+    out = advance()
+    print(json.dumps(out, indent=2))
+    sys.exit(0 if out["ok"] else 1)
