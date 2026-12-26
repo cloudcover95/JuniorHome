@@ -14,8 +14,12 @@ from dataclasses import dataclass, asdict
 from pathlib import Path
 from typing import Optional
 
+REPO_ROOT = Path(__file__).resolve().parents[2]
 MESH = Path.home() / ".juniorhome" / "gaia_mesh"
-MESH.mkdir(parents=True, exist_ok=True)
+try:
+    MESH.mkdir(parents=True, exist_ok=True)
+except OSError:
+    pass
 LEDGER = MESH / "stock_gate.jsonl"
 
 
@@ -116,8 +120,16 @@ class DeterministicRiskGate:
         return decision
 
     def _log(self, decision: dict) -> None:
-        with LEDGER.open("a") as f:
-            f.write(json.dumps(decision) + "\n")
+        line = json.dumps(decision) + "\n"
+        try:
+            LEDGER.parent.mkdir(parents=True, exist_ok=True)
+            with LEDGER.open("a", encoding="utf-8") as f:
+                f.write(line)
+        except OSError:
+            fb = REPO_ROOT / "archive" / "gaia_mesh_local" / "stock_gate.jsonl"
+            fb.parent.mkdir(parents=True, exist_ok=True)
+            with fb.open("a", encoding="utf-8") as f:
+                f.write(line)
 
 
 def emit_intent(ticker: str, side: str, qty: float, limit_price: float, rationale: str) -> TradeIntent:

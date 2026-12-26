@@ -14,9 +14,14 @@ import time
 from pathlib import Path
 from typing import Any
 
+REPO_ROOT = Path(__file__).resolve().parents[2]
 VAULT = Path.home() / ".juniorhome" / "notes" / "quant_brain"
 MODELS = VAULT / "trained"
-MODELS.mkdir(parents=True, exist_ok=True)
+try:
+    MODELS.mkdir(parents=True, exist_ok=True)
+except OSError:
+    MODELS = REPO_ROOT / "archive" / "gaia_mesh_local" / "trained"
+    MODELS.mkdir(parents=True, exist_ok=True)
 
 def _ternary(x: float, thresh: float) -> int:
     if x > thresh:
@@ -101,5 +106,12 @@ def train_tiny(
         "protocol": "goldend-osai-omega/1",
     }
     path = MODELS / f"{name}_{int(time.time())}.json"
-    path.write_text(json.dumps(env))
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(env), encoding="utf-8")
+    except OSError:
+        fb_dir = REPO_ROOT / "archive" / "gaia_mesh_local" / "trained"
+        fb_dir.mkdir(parents=True, exist_ok=True)
+        path = fb_dir / path.name
+        path.write_text(json.dumps(env), encoding="utf-8")
     return {"ok": True, "path": str(path), "params": in_dim * hidden + hidden * out_dim, "thresh": env["thresh"]}

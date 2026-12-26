@@ -92,6 +92,12 @@ def _build_sdk_tree() -> List[Dict[str, Any]]:
         ("omega_spatial_rail", "kernel/engines/omega_spatial_rail.py", "cad", "full"),
         ("fsd_drive_rail", "kernel/engines/fsd_drive_rail.py", "cad", "full"),
         ("coach_swarm_rail", "kernel/engines/coach_swarm_rail.py", "vault", "lean"),
+        ("backend_manifold_rail", "kernel/engines/backend_manifold_rail.py", "os", "full"),
+        ("vision_text_engine", "kernel/engines/vision_text_engine.py", "media", "full"),
+        ("sovereign_execution_bus", "kernel/engines/sovereign_execution_bus.py", "vault", "full"),
+        ("universal_asset_atml_rail", "kernel/engines/universal_asset_atml_rail.py", "stock", "full"),
+        ("sov_pio_rail", "kernel/engines/sov_pio_rail.py", "os", "full"),
+        ("goldend_compute_bus", "ports/goldend_compute_bus.py", "media", "full"),
         ("junioros_gate", "ports/junioros_control_gate.py", "os", "lean"),
         ("ports_osai", "ports/osai/guardrails.py", "os", "lean"),
         ("ports_tok", "ports/tok/bpe.py", "notes", "full"),
@@ -611,6 +617,24 @@ def make_handler(bound_port_box: Dict[str, int]):
 
                 self._send_json(200, osai_mce.overview())
                 return
+            if path == "/api/mce/land-sea":
+                from ports.osai import mce as osai_mce
+
+                self._send_json(200, osai_mce.evaluate_land_vs_sea())
+                return
+            if path == "/api/engines/status":
+                from kernel.runtimes import orchestrator as rt_orch
+                from src.sovereign_edge_orchestrator import SovereignEdgeOrchestrator
+
+                self._send_json(
+                    200,
+                    {
+                        "protocol": PROTOCOL,
+                        "runtimes_orchestrator": rt_orch.selftest(),
+                        "sovereign_edge": SovereignEdgeOrchestrator().get_status(),
+                    },
+                )
+                return
             if path == "/api/calendar":
                 self._send_json(200, {"protocol": PROTOCOL, "slots": DEFAULT_CALENDAR_SLOTS})
                 return
@@ -679,6 +703,12 @@ def make_handler(bound_port_box: Dict[str, int]):
                 from ports.osai import mce as osai_mce
 
                 res = osai_mce.run_tripack_4b()
+                self._send_json(200, res)
+                return
+            if path == "/api/mce/land-sea":
+                from ports.osai import mce as osai_mce
+
+                res = osai_mce.run_tripack_land_vs_sea()
                 self._send_json(200, res)
                 return
             if path == "/api/agent/calc":

@@ -31,6 +31,8 @@ suite-package:
 gate:
 	python3 ports/junioros_control_gate.py --selftest
 	python3 ports/i2sd_home_hook_acceptance.py --selftest
+	python3 ports/goldend_compute_bus.py --selftest
+	python3 scripts/osai_suite_prod.py --selftest
 	python3 cad/deck_dfm_gate.py --selftest
 	python3 src/juniorctl_recursive_pin.py --selftest
 	python3 kernel/trit_mcp/gaia_receipt_emitter.py --selftest
@@ -40,6 +42,28 @@ gate:
 	python3 kernel/engines/omega_spatial_rail.py --selftest
 	python3 kernel/engines/fsd_drive_rail.py --selftest
 	python3 kernel/engines/coach_swarm_rail.py --selftest
+	python3 kernel/engines/backend_manifold_rail.py --selftest
+	python3 kernel/engines/vision_text_engine.py --selftest
+	python3 kernel/engines/sovereign_execution_bus.py --selftest
+	python3 kernel/engines/universal_asset_atml_rail.py --selftest
+	python3 kernel/engines/sov_pio_rail.py --selftest
+	python3 kernel/engines/drive_adapter.py --selftest
+	python3 kernel/engines/python_adapter.py --selftest
+	python3 kernel/harness/local_infer.py --selftest
+	python3 kernel/harness/from_stock.py --selftest
+	python3 kernel/runtimes/orchestrator.py --selftest
+	python3 src/bitnet/backends.py
+	python3 src/manifolds/ternary_spatial_manifold.py
+	python3 src/neuromorphic/neuromorphic_interface.py
+	python3 src/juniorhome/datalake.py
+	python3 src/juniorhome/datalake_manager.py
+	python3 src/juniorhome/workflow_engine.py
+	python3 src/tri_state_execution_engine.py
+	python3 src/sovereign_edge_orchestrator.py
+	python3 -m kernel.checks.stock_phase_check
+	python3 -m kernel.checks.runtime_phase_check
+	python3 -m kernel.checks.session_phase_check
+	python3 -m kernel.checks.train_phase_check
 	python3 kernel/ui/loopback_guard.py --selftest
 	python3 kernel/ui/desktop_server.py --selftest
 	python3 junioros/security_posture.py --selftest

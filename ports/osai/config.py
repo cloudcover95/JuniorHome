@@ -48,6 +48,8 @@ def repo_bases() -> list:
     if ex is not None:
         bases.append(ex)
     bases += [runroot() / "repos", runroot(), JH.parent / "repos", JH.parent]
+    for anc in JH.parents:
+        bases += [anc / "repos", anc]
     out = []
     for b in bases:
         if b not in out:
