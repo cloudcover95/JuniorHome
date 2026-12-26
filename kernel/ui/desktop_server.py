@@ -18,6 +18,11 @@ and live offline JSON telemetry endpoints:
   POST /api/mce/tripack     -> run unified Tri-Pack 4B pipeline with zero-drift replay check
   POST /api/mcp             -> stateless loopback JSON-RPC 2.0 MCP (Origin 403 guard)
   POST /api/infer/sandbox   -> offline deterministic component synthesizer (model_pull=False)
+  GET  /api/security/posture -> junioros.security_posture 6-vote read-only audit + loopback guard posture
+
+Every request passes kernel.ui.loopback_guard first (Host allowlist vs DNS rebinding,
+Origin/Sec-Fetch-Site + JSON content-type vs cross-site POST, body cap) and every
+response carries an offline CSP (connect-src 'self') + nosniff/frame-deny headers.
 
 Hard Invariants: strictly binds 127.0.0.1, zero downloads, zero container sockets,
 ue5_launch=False, ml_kem=False, rate=0.05.
@@ -46,6 +51,7 @@ if str(REPO_ROOT) not in sys.path:
 
 from kernel.engines import coach_swarm_rail, fsd_drive_rail, omega_spatial_rail, omni_svd_tda  # noqa: E402
 from kernel.runtimes import linux_probe  # noqa: E402
+from kernel.ui import loopback_guard  # noqa: E402
 from ports import junioros_control_gate  # noqa: E402
 
 PROTOCOL = "goldend-osai-omega/1"
@@ -504,6 +510,38 @@ def synthesize_sandbox_response(prompt: str) -> Dict[str, Any]:
     }
 
 
+_POSTURE_CACHE: Dict[str, Any] = {"at": 0.0, "value": None}
+_POSTURE_TTL_S = 120.0
+_POSTURE_LOCK = threading.Lock()
+
+
+def build_security_posture(force: bool = False) -> Dict[str, Any]:
+    """Read-only 6-vote posture of this JuniorHome tree (cached) + loopback guard description."""
+    from junioros import security_posture
+
+    with _POSTURE_LOCK:
+        now = time.monotonic()
+        if force or _POSTURE_CACHE["value"] is None or now - _POSTURE_CACHE["at"] > _POSTURE_TTL_S:
+            _POSTURE_CACHE["value"] = security_posture.posture([REPO_ROOT])
+            _POSTURE_CACHE["at"] = now
+        res = _POSTURE_CACHE["value"]
+    rep = res["reports"][0]
+    return {
+        "protocol": PROTOCOL,
+        "read_only": True,
+        "repo": rep["repo"],
+        "votes": rep["votes"],
+        "votes_passed": rep["votes_passed"],
+        "votes_required": rep["votes_required"],
+        "severity": rep["severity"],
+        "counts": rep["counts"],
+        "samples": rep["samples"],
+        "elapsed_ms": rep["elapsed_ms"],
+        "guard": loopback_guard.describe(),
+        "close": res["close"],
+    }
+
+
 def make_handler(bound_port_box: Dict[str, int]):
     class DesktopHandler(BaseHTTPRequestHandler):
         def log_message(self, fmt: str, *args: Any) -> None:
@@ -514,13 +552,28 @@ def make_handler(bound_port_box: Dict[str, int]):
             self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
+            for hk, hv in loopback_guard.security_headers():
+                self.send_header(hk, hv)
             self.end_headers()
             self.wfile.write(body)
 
         def _send_json(self, code: int, payload: Dict[str, Any]) -> None:
             self._send_bytes(code, json.dumps(payload).encode("utf-8"), "application/json; charset=utf-8")
 
+        def _guard(self) -> bool:
+            """Fail-closed loopback guard; returns True when the request may be dispatched."""
+            verdict = loopback_guard.evaluate_request(
+                self.command, self.path, self.headers, bound_port=bound_port_box.get("port")
+            )
+            if verdict["allowed"]:
+                return True
+            self.close_connection = True
+            self._send_json(verdict["status"], {"error": verdict["reason"], "guard": "loopback_guard"})
+            return False
+
         def do_GET(self) -> None:
+            if not self._guard():
+                return
             path = self.path.split("?", 1)[0]
             if path in ("/", "/desktop.html", "/index.html"):
                 if UI_PATH.is_file():
@@ -561,9 +614,14 @@ def make_handler(bound_port_box: Dict[str, int]):
             if path == "/api/calendar":
                 self._send_json(200, {"protocol": PROTOCOL, "slots": DEFAULT_CALENDAR_SLOTS})
                 return
+            if path == "/api/security/posture":
+                self._send_json(200, build_security_posture())
+                return
             self._send_json(404, {"error": "not_found", "path": path})
 
         def do_POST(self) -> None:
+            if not self._guard():
+                return
             path = self.path.split("?", 1)[0]
             if path == "/api/mcp":
                 origin = self.headers.get("Origin")
@@ -690,14 +748,17 @@ def _dispatch_in_memory_http(
     path: str,
     body: Optional[str] = None,
     extra_headers: Optional[Dict[str, str]] = None,
+    host: str = f"{HOST}:8765",
+    content_type: str = "application/json",
+    head_out: Optional[List[str]] = None,
 ) -> tuple[int, str]:
     body_bytes = body.encode("utf-8") if body is not None else b""
-    lines = [f"{method} {path} HTTP/1.1", f"Host: {HOST}:8765"]
+    lines = [f"{method} {path} HTTP/1.1", f"Host: {host}"]
     if extra_headers:
         for hk, hv in extra_headers.items():
             lines.append(f"{hk}: {hv}")
     if body is not None:
-        lines.append("Content-Type: application/json")
+        lines.append(f"Content-Type: {content_type}")
         lines.append(f"Content-Length: {len(body_bytes)}")
     lines.extend(["", ""])
     sock = _InMemoryDesktopSocket("\r\n".join(lines).encode("utf-8") + body_bytes)
@@ -705,6 +766,8 @@ def _dispatch_in_memory_http(
     handler_cls(sock, (HOST, 54200), dummy_srv)
     raw = sock.wfile.getvalue().decode("utf-8", errors="replace")
     head, _, payload = raw.partition("\r\n\r\n")
+    if head_out is not None:
+        head_out.append(head)
     parts = (head.splitlines()[0] if head else "HTTP/1.1 500 ERR").split()
     code = int(parts[1]) if len(parts) >= 2 and parts[1].isdigit() else 500
     return code, payload
@@ -779,6 +842,30 @@ def run_selftest() -> Dict[str, Any]:
                 r = conn.getresponse()
                 s_mx = r.status
                 r.read()
+
+                conn.request("GET", "/")
+                r = conn.getresponse()
+                csp_header = r.getheader("Content-Security-Policy") or ""
+                r.read()
+
+                conn.request("GET", "/api/audit/status", headers={"Host": f"rebind.attacker.example:{port}"})
+                r = conn.getresponse()
+                s_rebind = r.status
+                r.read()
+
+                conn.request("POST", "/api/mce/tripack", body="{}", headers={"Content-Type": "text/plain", "Origin": "https://evil.example"})
+                r = conn.getresponse()
+                s_csrf = r.status
+                r.read()
+
+                conn.request("POST", "/api/agent/calc", body="{}", headers={"Content-Type": "text/plain"})
+                r = conn.getresponse()
+                s_plain = r.status
+                r.read()
+
+                conn.request("GET", "/api/security/posture")
+                r = conn.getresponse()
+                s_post, posture_st = r.status, json.loads(r.read().decode("utf-8"))
             finally:
                 conn.close()
         finally:
@@ -787,6 +874,7 @@ def run_selftest() -> Dict[str, Any]:
             thread.join(timeout=2)
     except PermissionError:
         # Seatbelt / socket:false sandbox fallback: drive real DesktopHandler over io.BytesIO
+        port_box["port"] = 8765
         s_root, html = _dispatch_in_memory_http(handler_cls, "GET", "/")
         s_audit, raw_audit = _dispatch_in_memory_http(handler_cls, "GET", "/api/audit/status")
         audit = json.loads(raw_audit)
@@ -813,6 +901,14 @@ def run_selftest() -> Dict[str, Any]:
         s_mc, raw_mc = _dispatch_in_memory_http(handler_cls, "POST", "/api/mcp", body=mcp_call_body)
         mcp_call = json.loads(raw_mc)
         s_mx, _ = _dispatch_in_memory_http(handler_cls, "POST", "/api/mcp", body=mcp_list_body, extra_headers={"Origin": "https://evil.example"})
+        heads: List[str] = []
+        _dispatch_in_memory_http(handler_cls, "GET", "/", head_out=heads)
+        csp_header = next((ln.split(":", 1)[1].strip() for ln in heads[0].splitlines() if ln.lower().startswith("content-security-policy:")), "")
+        s_rebind, _ = _dispatch_in_memory_http(handler_cls, "GET", "/api/audit/status", host="rebind.attacker.example:8765")
+        s_csrf, _ = _dispatch_in_memory_http(handler_cls, "POST", "/api/mce/tripack", body="{}", content_type="text/plain", extra_headers={"Origin": "https://evil.example"})
+        s_plain, _ = _dispatch_in_memory_http(handler_cls, "POST", "/api/agent/calc", body="{}", content_type="text/plain")
+        s_post, raw_post = _dispatch_in_memory_http(handler_cls, "GET", "/api/security/posture")
+        posture_st = json.loads(raw_post)
 
     assert s_root == 200, f"GET / returned {s_root}"
     assert "JUNIORHOME OS // AUDIT API" in html
@@ -845,6 +941,13 @@ def run_selftest() -> Dict[str, Any]:
     assert s_ml == 200 and len(mcp_list["result"]["tools"]) >= 12
     assert s_mc == 200 and mcp_call["result"]["isError"] is False
     assert s_mx == 403
+    assert "connect-src 'self'" in csp_header and "frame-ancestors 'none'" in csp_header, csp_header
+    assert s_rebind == 403, f"DNS-rebinding Host must be refused, got {s_rebind}"
+    assert s_csrf == 403, f"cross-origin text/plain POST must be refused, got {s_csrf}"
+    assert s_plain == 415, f"non-JSON POST must be refused, got {s_plain}"
+    assert s_post == 200 and posture_st["read_only"] is True and posture_st["votes_required"] == 6
+    assert posture_st["guard"]["dns_rebinding_guard"] is True
+    assert 0 <= posture_st["votes_passed"] <= 6 and len(posture_st["close"]) == 16
 
     note = (
         f"receipt: desktop_server selftest | bind={HOST} | pins={pins['public_repo_count']} "
@@ -870,6 +973,12 @@ def run_selftest() -> Dict[str, Any]:
         "tripack_close": tri_res["close"],
         "mcp_tools_served": len(mcp_list["result"]["tools"]),
         "mcp_cross_origin_403": True,
+        "guard_dns_rebind_403": True,
+        "guard_csrf_text_plain": [s_csrf, s_plain],
+        "csp_connect_src_self": True,
+        "security_posture_votes": f"{posture_st['votes_passed']}/6",
+        "security_posture_severity": posture_st["severity"],
+        "security_posture_close": posture_st["close"],
         "offline_cdn_free": True,
         "note": note,
         "close": h.hexdigest()[:16],

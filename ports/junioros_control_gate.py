@@ -61,13 +61,9 @@ def resolve_junioros_root(explicit_root: Optional[str] = None) -> Optional[Path]
 
     here = Path(__file__).resolve()
     repo_root = here.parents[1]
-    workspace_root = repo_root.parent
-    candidates.extend(
-        [
-            workspace_root / "JuniorLLM",
-            repo_root / "JuniorLLM",
-        ]
-    )
+    candidates.append(repo_root / "JuniorLLM")
+    for anc in repo_root.parents:
+        candidates.append(anc / "JuniorLLM")
     for cand in candidates:
         if (cand / "rails" / "linux" / "os-release.junior").is_file():
             return cand.resolve()

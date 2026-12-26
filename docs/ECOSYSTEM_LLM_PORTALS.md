@@ -10,7 +10,7 @@ Three complementary portals inside JuniorLLM, all running on the shared BitNet 1
 - Sparse MoE + SmartExpertOffloader + rigid routing
 - Location: JuniorLLM adaptations/kimi_k3/ + junior_bitnet scaffolding
 
-### 2. JuniorLLM-Fable (Claude Fable 5 style)
+### 2. JuniorLLM-Fable (Long-Horizon Rigid Safety Portal)
 - Behavioral / architectural adaptation (no public weights)
 - Long-horizon agentic reliability + transparent safety classifiers with fallback/refuse
 - **NOW WIRED** into IntentRouter (SafetyClassifier runs first on every request)

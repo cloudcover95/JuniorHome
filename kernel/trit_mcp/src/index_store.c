@@ -473,6 +473,7 @@ static int walk_repo_tree(
         if (S_ISLNK(st.st_mode)) continue;
         if (S_ISDIR(st.st_mode)) {
             if (str_ieq(nm, "target") || str_ieq(nm, "dist") || str_ieq(nm, "build") ||
+                str_ieq(nm, "UPS") || str_ieq(nm, "gitDNV001") ||
                 str_ieq(nm, ".pytest_cache") || str_ieq(nm, ".ruff_cache") || str_ieq(nm, ".mypy_cache")) {
                 continue;
             }

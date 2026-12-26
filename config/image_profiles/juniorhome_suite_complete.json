@@ -1,0 +1,127 @@
+{
+  "protocol": "goldend-osai-omega/1",
+  "profile_id": "juniorhome-suite-complete",
+  "target_contract": {
+    "base": "Dual-target Apple Silicon M1-M4 (arm64 macOS/Asahi) + JuniorOS Linux 6.18 userspace overlay",
+    "packaging_spec": "reproducible-tar.gz + native/packaging/build-deb.sh",
+    "host_targets": [
+      "apple-silicon-m1-m4-arm64",
+      "junioros-linux-6.18-userspace-overlay"
+    ],
+    "tracks_locked": [
+      "A",
+      "B",
+      "C1",
+      "C2",
+      "D",
+      "E",
+      "F",
+      "G",
+      "H",
+      "Gate1",
+      "Gate3",
+      "Gate5",
+      "R1"
+    ],
+    "svd_sole_fp32_exception": "web3node_stellations_only",
+    "sibling_integrations": [
+      "JuniorLLM (T67+ juniorctl, rails/linux/i2sd :8767, rails/linux/hook :8770)",
+      "BitNet-mlx (TQ2_0 / trit_pack_4b ternary slices, model_pull=false)",
+      "FrameForge2D (v0.4.2 <80W 60Hz HTML5 Canvas, ?elev=1, scale_knockback=false)",
+      "JuniorClimbs (offline session gate, loopback 127.0.0.1 API)",
+      "JuniorMemSys-Suite (MSIS memory palace & close-chained vault)"
+    ],
+    "vmlinuz": false,
+    "iso": false,
+    "docker_default": false,
+    "actions_required": false
+  },
+  "bind_host": "127.0.0.1",
+  "rate": 0.05,
+  "flags": {
+    "mint": false,
+    "socket": false,
+    "layer_one": false,
+    "model_pull": false,
+    "ue5_launch": false,
+    "ml_kem": false,
+    "junior_svd_env": 0
+  },
+  "runtimes": [
+    "vault",
+    "media",
+    "notes",
+    "stock",
+    "cad",
+    "os"
+  ],
+  "math_tiers": [
+    "T0",
+    "T1",
+    "T2",
+    "T3-header-only"
+  ],
+  "included_module_count": 23,
+  "included_modules": [
+    "JuniorHome",
+    "BitNet-mlx",
+    "FrameForge2D",
+    "JuniorCoach",
+    "JuniorMemSys-Suite",
+    "JuniorFetch",
+    "JuniorOmega",
+    "JuniorEngrTools",
+    "JuniorClimbs",
+    "JuniorStock",
+    "JuniorQuant",
+    "stocksnode",
+    "web3node",
+    "JuniorSOL",
+    "AGI_SDK",
+    "JuniorAGI_SDK",
+    "JuniorDrive",
+    "crispy-mouse",
+    "JuniorPoker",
+    "JuniorPython-Suite",
+    "JuniorPiPython",
+    "JuniorPiThon",
+    "FrameForge"
+  ],
+  "excluded_repos": [
+    "JuniorCloud",
+    "JuniorSolana"
+  ],
+  "file_count": 378,
+  "total_bytes": 2287480,
+  "root_sprawl_excluded": 291,
+  "sample_files": [
+    ".trit/mcp.toml",
+    ".trit/pin_core.toml",
+    "Makefile",
+    "README.md",
+    "brain/__init__.py",
+    "brain/architecture_graph.py",
+    "brain/compute_head_registry.py",
+    "brain/gaia_bus.py",
+    "brain/mce_contract.py",
+    "brain/olympus_swarm_runner.py",
+    "brain/replay_verifier.py",
+    "brain/stellation_gravity.py",
+    "brain/subagent_4b_swarm.py",
+    "cad/deck_dfm_gate.py",
+    "cad/deck_keys.scad",
+    "cad/deck_shell.scad",
+    "cad/deck_shell_dfm.scad",
+    "cad/deck_shell_field.scad",
+    "cad/deck_trit_band.scad",
+    "cad/deck_well.scad"
+  ],
+  "seal": {
+    "ml_kem": false,
+    "sha256": "caf06d0e00006c9c11776d56cb277bd6cf4ffafcfa383be6bf6544e97cda1618",
+    "sha3_256": "6e6db29f8e067333ae54759c500b9ebbc2f945ccf8473157d85c0428d4bfe511",
+    "blake2b": "1f32259eb09e53775ea1e9ec138529e34aee19d63e8c5180b5dd9c13794b2573"
+  },
+  "note": "receipt: build_linux_packages | profile=juniorhome-suite-complete | modules=23 | files=378 | bytes=2287480 | excluded_sprawl=291 | vmlinuz=false iso=false ml_kem=false",
+  "close": "3a2c2fc981956900"
+}

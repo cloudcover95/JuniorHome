@@ -38,8 +38,15 @@ FLAGS: Dict[str, bool] = {
     "svd_removed": True,
 }
 
+def _resolve_workspace_root(home_root: Path) -> Path:
+    for anc in home_root.parents:
+        if (anc / "docs" / "ECOSYSTEM_MAP.md").is_file() or (anc / "BitNet-mlx").is_dir() or (anc / "JuniorLLM").is_dir():
+            return anc
+    return home_root.parent
+
+
 HOME_ROOT = Path(__file__).resolve().parent.parent
-WORKSPACE = HOME_ROOT.parent
+WORKSPACE = _resolve_workspace_root(HOME_ROOT)
 DEFAULT_MESH = Path.home() / ".juniorhome" / "gaia_mesh"
 FALLBACK_MESH = HOME_ROOT / "archive" / "gaia_mesh_local"
 DEFAULT_VAULT = Path.home() / "JuniorBrain-Vault"

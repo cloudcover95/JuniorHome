@@ -5,6 +5,8 @@ Rate 0.05, mint=false, socket=false, model_pull=false, bind=127.0.0.1
 
 Thin stdio bridge. After each runtime tick, emits a Gaia-mesh receipt.
 """
+from __future__ import annotations
+
 import json
 import subprocess
 import sys

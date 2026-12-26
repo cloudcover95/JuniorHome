@@ -1,7 +1,7 @@
 # path: Makefile
 # JuniorHome Control Plane & Full-Stack Local-First Gate (127.0.0.1 only, zero Docker).
 
-.PHONY: install test lint format clean build check-platform cross-test platform-info phase-check runtime-check session-check train-check gate desktop
+.PHONY: install test lint format clean build check-platform cross-test platform-info phase-check runtime-check session-check train-check gate desktop suite-package
 
 install:
 	python -m pip install --upgrade pip
@@ -25,6 +25,9 @@ train-check:
 desktop:
 	python3 kernel/ui/desktop_server.py --port 8765
 
+suite-package:
+	python3 scripts/build_linux_packages.py --profile all --write-manifests --bundle-tar dist/juniorhome-suite-complete.tar.gz
+
 gate:
 	python3 ports/junioros_control_gate.py --selftest
 	python3 ports/i2sd_home_hook_acceptance.py --selftest
@@ -37,7 +40,9 @@ gate:
 	python3 kernel/engines/omega_spatial_rail.py --selftest
 	python3 kernel/engines/fsd_drive_rail.py --selftest
 	python3 kernel/engines/coach_swarm_rail.py --selftest
+	python3 kernel/ui/loopback_guard.py --selftest
 	python3 kernel/ui/desktop_server.py --selftest
+	python3 junioros/security_posture.py --selftest
 	python3 scripts/build_linux_packages.py --selftest
 	python3 ports/agent/envelope.py --selftest
 	python3 ports/agent/calc.py --selftest
@@ -63,6 +68,7 @@ gate:
 	python3 brain/subagent_4b_swarm.py --selftest
 	python3 brain/olympus_swarm_runner.py --selftest
 	python3 scripts/automate_4b_campaign.py --selftest
+	python3 scripts/bench_juniorhome_architecture.py --selftest
 
 lint:
 	ruff check src/

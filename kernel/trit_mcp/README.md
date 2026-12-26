@@ -59,7 +59,7 @@ make -C /Users/nico/Documents/JuniorCloud/JuniorHome/kernel/trit_mcp gate
 make -C /Users/nico/Documents/JuniorCloud/JuniorHome/kernel/trit_mcp rust
 ```
 
-### Client MCP Configuration (Antigravity / Continue / Claude Desktop)
+### Client MCP Configuration (Google Antigravity / MCP Stdio Clients)
 
 ```json
 {
