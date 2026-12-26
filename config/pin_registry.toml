@@ -16,6 +16,7 @@ model_pull = false
 docker_default = false
 actions_required = false
 companion_overlay = "JuniorLLM"
+federation_triad = ["goldend", "JuniorLand", "JuniorSea"]
 
 [descriptions]
 juniorhome_about = "Local-first JuniorCloud OS hub: JuniorOS Linux 6.18 overlay & GTK4 .deb, POSIX/Apple Silicon runtimes (vault,media,notes,stock,cad,os), juniorctl CLI, 127.0.0.1 MCP (.trit/mcp.toml), goldend-osai-omega/1 6-vote gates, Winsor-P95->trit->I2_S math, restored Desktop Audit UI, and pin-driven 25-repo registry."

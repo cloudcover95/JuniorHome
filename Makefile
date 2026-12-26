@@ -32,6 +32,7 @@ gate:
 	python3 ports/junioros_control_gate.py --selftest
 	python3 ports/i2sd_home_hook_acceptance.py --selftest
 	python3 ports/goldend_compute_bus.py --selftest
+	python3 ports/goldend_local_infer.py --selftest
 	python3 scripts/osai_suite_prod.py --selftest
 	python3 cad/deck_dfm_gate.py --selftest
 	python3 src/juniorctl_recursive_pin.py --selftest
@@ -82,6 +83,8 @@ gate:
 	python3 web3node/mce_node.py --selftest
 	python3 junioros/thermal_power_governor.py --selftest
 	python3 junioros/compute_envelope.py --selftest
+	python3 junioros/envelope_worker.py --selftest
+	python3 junioros/fleet_bundle_sync.py --selftest
 	python3 brain/compute_head_registry.py --selftest
 	python3 brain/architecture_graph.py --selftest
 	python3 brain/replay_verifier.py --selftest
@@ -89,9 +92,11 @@ gate:
 	python3 ports/workflows/temporal_trit_durable.py --selftest
 	python3 ports/workflows/activepieces_trit_flows.py --selftest
 	python3 ports/workflows/tri_pack_orchestrator.py --selftest
+	python3 ports/workflows/tri_pack_bridge.py --selftest
 	python3 brain/subagent_4b_swarm.py --selftest
 	python3 brain/olympus_swarm_runner.py --selftest
 	python3 scripts/automate_4b_campaign.py --selftest
+	python3 scripts/juniorhome_doctor.py --selftest
 	python3 scripts/bench_juniorhome_architecture.py --selftest
 
 lint:

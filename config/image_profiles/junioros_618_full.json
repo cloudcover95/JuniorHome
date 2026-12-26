@@ -63,12 +63,13 @@
     "JuniorCloud",
     "JuniorSolana"
   ],
-  "file_count": 384,
-  "total_bytes": 2402861,
-  "root_sprawl_excluded": 291,
+  "file_count": 453,
+  "total_bytes": 2654752,
+  "root_sprawl_excluded": 324,
   "sample_files": [
     ".trit/mcp.toml",
     ".trit/pin_core.toml",
+    "app/serve.py",
     "brain/__init__.py",
     "brain/architecture_graph.py",
     "brain/compute_head_registry.py",
@@ -85,15 +86,14 @@
     "config/deck_audio.toml",
     "config/deck_board.toml",
     "config/deck_port.toml",
-    "config/dependabot.template.yml",
-    "config/goldens/goldend_sim.json"
+    "config/dependabot.template.yml"
   ],
   "seal": {
     "ml_kem": false,
-    "sha256": "8d9e143a6e41581286c4c56d05e2920c80a07ae4827e59baf9619b21f67605b7",
-    "sha3_256": "63f54cf69b53b3137bfe7a43064601e8b482dd2892f6ebb48c985bfbf0508b9c",
-    "blake2b": "dcdd728583d5b021d8f22a9136b5e8400e26824fb834f200afcc39e148a07d94"
+    "sha256": "9d279aace317b350882bb1332e1f05083743429b0418b8c191eeb8a8ab3dc65b",
+    "sha3_256": "be5778cd8e959e7cee5345c2a7aa772fac0dcd76702715f9c1a894d42d49b84a",
+    "blake2b": "045cd41bef81f6baa0ffdb08c9f5721f066fbb890e67573c81329c95e88e0f98"
   },
-  "note": "receipt: build_linux_packages | profile=junioros-6.18-full | modules=23 | files=384 | bytes=2402861 | excluded_sprawl=291 | vmlinuz=false iso=false ml_kem=false",
-  "close": "ee84a25287da3083"
+  "note": "receipt: build_linux_packages | profile=junioros-6.18-full | modules=23 | files=453 | bytes=2654752 | excluded_sprawl=324 | vmlinuz=false iso=false ml_kem=false",
+  "close": "78497ed0976f2afc"
 }

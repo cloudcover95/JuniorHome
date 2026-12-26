@@ -42,17 +42,20 @@
     "JuniorCloud",
     "JuniorSolana"
   ],
-  "file_count": 48,
-  "total_bytes": 339917,
-  "root_sprawl_excluded": 291,
+  "file_count": 93,
+  "total_bytes": 663185,
+  "root_sprawl_excluded": 324,
   "sample_files": [
     ".trit/mcp.toml",
     ".trit/pin_core.toml",
+    "app/serve.py",
     "brain/gaia_bus.py",
     "brain/mce_contract.py",
     "catalog/repos.json",
     "config/pin_registry.toml",
     "kernel/engines/coach_swarm_rail.py",
+    "kernel/engines/fsd_drive_rail.py",
+    "kernel/engines/omega_spatial_rail.py",
     "kernel/engines/omni_svd_tda.py",
     "kernel/runtimes/__init__.py",
     "kernel/runtimes/cad.py",
@@ -62,17 +65,14 @@
     "kernel/runtimes/notes.py",
     "kernel/runtimes/orchestrator.py",
     "kernel/runtimes/os.py",
-    "kernel/runtimes/stock.py",
-    "kernel/runtimes/vault.py",
-    "ports/junioros_control_gate.py",
-    "ports/osai/INTERFACE.md"
+    "kernel/runtimes/stock.py"
   ],
   "seal": {
     "ml_kem": false,
-    "sha256": "9732f4c5ef5b3115832b3b10c49aecd5ea605a89e22c0d916e036b257bf6eb1f",
-    "sha3_256": "6260a540a085766f059c9da7122e6587abfb7accdd00943adddb7ab9ec5db786",
-    "blake2b": "2a96f287b4d9f18f2005e4ba5228ec2bf3e4916ab6b3620274cbe4126b635b9a"
+    "sha256": "fbc1b76157f2f936f455b6f9054cb407935ed0e4bab05f3a25ff1794e327bc7f",
+    "sha3_256": "7133a9758c03823d0e09d09431b89537406e8469f15133273ced160f20b24577",
+    "blake2b": "97e0c4afddb06f68b20c94eb0031ac49254d2c4c115181ad9632d181f8f37566"
   },
-  "note": "receipt: build_linux_packages | profile=junioros-6.18-lean | modules=6 | files=48 | bytes=339917 | excluded_sprawl=291 | vmlinuz=false iso=false ml_kem=false",
-  "close": "d7b1d6494796012b"
+  "note": "receipt: build_linux_packages | profile=junioros-6.18-lean | modules=6 | files=93 | bytes=663185 | excluded_sprawl=324 | vmlinuz=false iso=false ml_kem=false",
+  "close": "bd5f8325350c7511"
 }
