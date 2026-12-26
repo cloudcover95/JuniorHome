@@ -39,6 +39,25 @@ DEFAULT_OUT_DIR = REPO_ROOT / "config" / "image_profiles"
 LEAN_RUNTIMES = ["os", "vault", "notes"]
 FULL_RUNTIMES = ["vault", "media", "notes", "stock", "cad", "os"]
 EXCLUDED_REPOS = {"JuniorSolana", "JuniorCloud"}
+WEB3NODE_GATE_FILES = [
+    "web3node/deck_port.py",
+    "web3node/deck_usb.py",
+    "web3node/trit_wave.py",
+    "web3node/trit_mesh.py",
+    "web3node/trit_cache.py",
+    "web3node/test_trit_cache.py",
+    "web3node/pio_sm.py",
+    "web3node/cli.py",
+    "web3node/pick.py",
+    "web3node/deck_cli.py",
+    "web3node/lean.py",
+    "web3node/os_shell.py",
+    "web3node/digest.py",
+    "web3node/engine.py",
+    "web3node/web3_mesh.py",
+    "app/serve.py",
+    "ports/i2sd_home_hook_acceptance.py",
+]
 SKIP_WALK_DIRS = {
     ".git",
     "__pycache__",
@@ -134,8 +153,13 @@ def _profile_spec(profile: str, repos: List[Dict[str, Any]]) -> Tuple[str, List[
                 "brain/gaia_bus.py",
                 "brain/mce_contract.py",
                 "kernel/runtimes",
+                "kernel/ui",
                 "kernel/engines/omni_svd_tda.py",
                 "kernel/engines/coach_swarm_rail.py",
+                "kernel/engines/fsd_drive_rail.py",
+                "kernel/engines/omega_spatial_rail.py",
+                "ui",
+                *WEB3NODE_GATE_FILES,
                 "vaults/templates/swarm-recipe.md",
                 "src/juniorctl_recursive_pin.py",
                 "scripts/osai_gate_prod.py",
@@ -165,6 +189,7 @@ def _profile_spec(profile: str, repos: List[Dict[str, Any]]) -> Tuple[str, List[
                 "junioros",
                 "web3node/inference_viewports.py",
                 "web3node/mce_node.py",
+                *WEB3NODE_GATE_FILES,
                 "kernel",
                 "native/jhcore",
                 "native/jhapp",
@@ -208,6 +233,10 @@ def _profile_spec(profile: str, repos: List[Dict[str, Any]]) -> Tuple[str, List[
                 "Makefile",
                 "pyproject.toml",
                 "README.md",
+                "lean_read.py",
+                "BitNet-Intel/WorkflowEngine.py",
+                "app",
+                "blender_ext",
                 "config",
                 "catalog",
                 ".trit",
@@ -215,17 +244,20 @@ def _profile_spec(profile: str, repos: List[Dict[str, Any]]) -> Tuple[str, List[
                 "brain",
                 "junioros",
                 "cad",
+                "packs",
+                "surfaces",
+                "trit_mcp",
                 "web3node/inference_viewports.py",
                 "web3node/mce_node.py",
+                *WEB3NODE_GATE_FILES,
                 "kernel",
-                "native/jhcore",
-                "native/jhapp",
-                "native/packaging",
+                "native",
                 "ui",
                 "vaults",
                 "docs/arch_state.toml",
                 "docs/DECK_BOM.md",
                 "docs/JUNIORHOME_COMPLETE_SUITE.md",
+                "src/junioragi",
                 "src/physiomanifold",
                 "src/bitnet",
                 "src/manifolds",
@@ -241,6 +273,8 @@ def _profile_spec(profile: str, repos: List[Dict[str, Any]]) -> Tuple[str, List[
                 "scripts/osai_suite_prod.py",
                 "scripts/pin_registry_inject.py",
                 "scripts/build_linux_packages.py",
+                "scripts/test_build_linux_packages.py",
+                "scripts/juniorhome_doctor.py",
                 "scripts/automate_4b_campaign.py",
                 "scripts/agy_local.py",
                 "scripts/ollama_loopback_env.sh",
@@ -286,6 +320,13 @@ def build_profile_manifest(
         for fp in REPO_ROOT.iterdir()
         if fp.is_file() and _is_excluded_rel(fp.name)
     )
+    if sprawl_excluded == 0 and (REPO_ROOT / "SUITE_MANIFEST.json").is_file():
+        try:
+            sprawl_excluded = int(
+                json.loads((REPO_ROOT / "SUITE_MANIFEST.json").read_text(encoding="utf-8")).get("root_sprawl_excluded", 0)
+            )
+        except Exception:
+            sprawl_excluded = 0
 
     body: Dict[str, Any] = {
         "protocol": PROTOCOL,

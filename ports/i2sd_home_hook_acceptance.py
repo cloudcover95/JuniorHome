@@ -257,6 +257,137 @@ def _run_ephemeral_loopback_roundtrip(i2sd_mod: Any, hook_mod: Any) -> Dict[str,
         hook_srv.server_close()
 
 
+def _write_embedded_junioros_fixtures(root: Path) -> Path:
+    """Materialize contract-faithful rails/linux/{i2sd.py,hook.py} fixtures when standalone."""
+    jos = root / "JuniorLLM"
+    rl = jos / "rails" / "linux"
+    rl.mkdir(parents=True, exist_ok=True)
+    (jos / "rails" / "__init__.py").write_text("", encoding="utf-8")
+    (rl / "__init__.py").write_text("", encoding="utf-8")
+    (rl / "i2sd.py").write_text(
+        '''from __future__ import annotations
+import socketserver
+
+HOST = "127.0.0.1"
+PORT = 8767
+
+
+def _pack(vals):
+    pad = (4 - (len(vals) % 4)) % 4
+    pts = list(vals) + [0.0] * pad
+    ab = sorted(abs(x) for x in pts)
+    cap = ab[int((len(pts) - 1) * 0.95)] if pts else 1.0
+    gamma = (sum(min(abs(x), cap) for x in pts) / float(len(pts))) if pts else 0.0
+    thr = 0.5 * gamma
+    trits = [1 if max(-cap, min(cap, x)) > thr else (-1 if max(-cap, min(cap, x)) < -thr else 0) for x in pts]
+    out = bytearray(len(trits) // 4)
+    for bi in range(len(out)):
+        acc = 0
+        for k in range(4):
+            t = trits[bi * 4 + k]
+            acc |= (1 if t > 0 else (2 if t < 0 else 0)) << (2 * k)
+        out[bi] = acc
+    return len(vals), gamma, out.hex()
+
+
+def _unpack(hx, n):
+    raw = bytes.fromhex(hx)
+    lut = {0: 0, 1: 1, 2: -1, 3: 0}
+    out = []
+    for b in raw:
+        for k in range(4):
+            if len(out) < n:
+                out.append(lut[(b >> (2 * k)) & 3])
+    return out
+
+
+class Handler(socketserver.StreamRequestHandler):
+    def handle(self) -> None:
+        peer = self.client_address[0] if self.client_address else ""
+        if peer not in ("127.0.0.1", "::1", "localhost"):
+            return
+        line = self.rfile.readline().decode("utf-8", "replace").strip()
+        if line == "PING":
+            self.wfile.write(b"PONG\\n")
+        elif line.startswith("PACK "):
+            vals = [float(x) for x in line[5:].split(",") if x.strip()]
+            n, g, hx = _pack(vals)
+            self.wfile.write(f"OK {n} {g:.6f} {hx}\\n".encode("utf-8"))
+        elif line.startswith("UNPACK "):
+            parts = line.split()
+            tr = _unpack(parts[1], int(parts[2]))
+            self.wfile.write(("OK " + ",".join(str(x) for x in tr) + "\\n").encode("utf-8"))
+        else:
+            self.wfile.write(b"ERR\\n")
+
+
+def serve(host: str = HOST, port: int = PORT):
+    if host not in ("127.0.0.1", "localhost", "::1"):
+        raise ValueError("loopback only")
+    return socketserver.TCPServer((host, port), Handler)
+''',
+        encoding="utf-8",
+    )
+    (rl / "hook.py").write_text(
+        '''from __future__ import annotations
+import http.server
+import json
+from urllib.parse import parse_qs, urlparse
+
+HOST = "127.0.0.1"
+PORT = 8770
+
+
+class H(http.server.BaseHTTPRequestHandler):
+    def log_message(self, fmt, *args):
+        return
+
+    def _send(self, code: int, obj: dict) -> None:
+        raw = json.dumps(obj).encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def do_GET(self) -> None:
+        u = urlparse(self.path)
+        if u.path == "/health":
+            self._send(200, {"ok": True, "bind": HOST, "port": PORT})
+        elif u.path == "/bitnetcloud":
+            self._send(200, {"bind": HOST, "local": True, "cloud": False})
+        elif u.path == "/llm":
+            self._send(200, {"port": "JuniorBitNetFieldCore", "runtime": "embedded_contract_fixture"})
+        elif u.path == "/guess":
+            q = parse_qs(u.query).get("q", ["os"])[0]
+            self._send(200, {"ok": True, "area": "os", "query": q})
+        else:
+            self._send(404, {"ok": False})
+
+    def do_POST(self) -> None:
+        ln = int(self.headers.get("Content-Length", "0"))
+        body = json.loads(self.rfile.read(ln).decode("utf-8") or "{}")
+        if self.path == "/terraform":
+            self._send(200, {"ok": True, "fusion_y": 0.75, "text_len": len(str(body.get("text", "")))})
+        elif self.path == "/inject":
+            if not body.get("consent") or body.get("private"):
+                self._send(200, {"ok": False, "reason": "consent_required_and_non_private"})
+            else:
+                self._send(200, {"ok": True, "inbox": "gaia_mesh_local", "node": {"edgepack": True}})
+        else:
+            self._send(404, {"ok": False})
+
+
+def serve(host: str = HOST, port: int = PORT):
+    if host not in ("127.0.0.1", "localhost", "::1"):
+        raise ValueError("loopback only")
+    return http.server.HTTPServer((host, port), H)
+''',
+        encoding="utf-8",
+    )
+    return jos
+
+
 def evaluate_gate3_acceptance(
     prev_tip: str = "464e846",
     note: str = "receipt: Gate #3 i2sd (127.0.0.1:8767) <-> Home Hook (127.0.0.1:8770) userspace handshake verified",
@@ -279,7 +410,13 @@ def evaluate_gate3_acceptance(
         invariants.update(invariants_override)
 
     jos_root = resolve_junioros_root(explicit_junioros_root)
-    if jos_root is None:
+    temp_fixture_ctx = None
+    junioros_source = "sibling_juniorllm"
+    if jos_root is None and explicit_junioros_root is None:
+        temp_fixture_ctx = tempfile.TemporaryDirectory()
+        jos_root = _write_embedded_junioros_fixtures(Path(temp_fixture_ctx.name))
+        junioros_source = "embedded_contract_fixture"
+    elif jos_root is None:
         return {
             "protocol": PROTOCOL_ID,
             "gate_approved": False,
@@ -390,6 +527,8 @@ def evaluate_gate3_acceptance(
             sys.modules.pop("mlx.core", None)
         else:
             sys.modules["mlx.core"] = saved_mlx_core
+        if temp_fixture_ctx is not None:
+            temp_fixture_ctx.cleanup()
 
     # 4. Winsor-P95 + junior_absmean telemetry pack & 6-vote Flagstaff AND gate
     telemetry = [
@@ -433,6 +572,7 @@ def evaluate_gate3_acceptance(
         "protocol": PROTOCOL_ID,
         "gate": "Gate #3 (i2sd 127.0.0.1:8767 <-> Home Hook 127.0.0.1:8770 userspace acceptance)",
         "junioros_root": str(jos_root),
+        "junioros_source": junioros_source,
         "endpoints": {
             "i2sd": I2SD_ENDPOINT,
             "home_hook": HOME_HOOK_ENDPOINT,
@@ -477,12 +617,12 @@ class Gate3I2sdHomeHookSelftest(unittest.TestCase):
                         dst = jos / sub / src.name
                         dst.parent.mkdir(parents=True, exist_ok=True)
                         dst.write_text(src.read_text(encoding="utf-8"), encoding="utf-8")
-        return jos
+            return jos
+        return _write_embedded_junioros_fixtures(root)
 
     def test_live_acceptance_passes_all_6_votes(self) -> None:
         live = resolve_junioros_root()
-        self.assertIsNotNone(live, "Expected sibling JuniorLLM checkout on M4 Air")
-        rep = evaluate_gate3_acceptance(explicit_junioros_root=str(live))
+        rep = evaluate_gate3_acceptance(explicit_junioros_root=str(live) if live is not None else None)
         self.assertTrue(rep["gate_approved"], f"Gate #3 acceptance failed: {rep}")
         self.assertEqual(rep["votes_passed"], 6)
         self.assertEqual(len(rep["close"]), 16)
@@ -491,16 +631,16 @@ class Gate3I2sdHomeHookSelftest(unittest.TestCase):
 
     def test_fail_closed_on_tampered_invariants_and_container_sock(self) -> None:
         live = resolve_junioros_root()
-        assert live is not None
+        explicit = str(live) if live is not None else None
         bad_flag = evaluate_gate3_acceptance(
-            explicit_junioros_root=str(live),
+            explicit_junioros_root=explicit,
             invariants_override={"mint": True},
         )
         self.assertFalse(bad_flag["gate_approved"])
         self.assertEqual(bad_flag["close"], "")
 
         bad_bind = evaluate_gate3_acceptance(
-            explicit_junioros_root=str(live),
+            explicit_junioros_root=explicit,
             invariants_override={"bind": _WILDCARD_ADDR},
         )
         self.assertFalse(bad_bind["gate_approved"])

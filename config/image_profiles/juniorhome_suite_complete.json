@@ -91,14 +91,20 @@
     "JuniorCloud",
     "JuniorSolana"
   ],
-  "file_count": 401,
-  "total_bytes": 2477998,
-  "root_sprawl_excluded": 291,
+  "file_count": 575,
+  "total_bytes": 2892088,
+  "root_sprawl_excluded": 324,
   "sample_files": [
     ".trit/mcp.toml",
     ".trit/pin_core.toml",
+    "BitNet-Intel/WorkflowEngine.py",
     "Makefile",
     "README.md",
+    "app/index.html",
+    "app/serve.py",
+    "blender_ext/README.md",
+    "blender_ext/juniorcloud_omega/__init__.py",
+    "blender_ext/juniorcloud_omega/blender_manifest.toml",
     "brain/__init__.py",
     "brain/architecture_graph.py",
     "brain/compute_head_registry.py",
@@ -108,20 +114,14 @@
     "brain/replay_verifier.py",
     "brain/stellation_gravity.py",
     "brain/subagent_4b_swarm.py",
-    "cad/deck_dfm_gate.py",
-    "cad/deck_keys.scad",
-    "cad/deck_shell.scad",
-    "cad/deck_shell_dfm.scad",
-    "cad/deck_shell_field.scad",
-    "cad/deck_trit_band.scad",
-    "cad/deck_well.scad"
+    "cad/deck_dfm_gate.py"
   ],
   "seal": {
     "ml_kem": false,
-    "sha256": "4d096b899e1098cdd9e800895798544f7d49aa34a5cfd343b0437ca83c2f8f9a",
-    "sha3_256": "bf78a6d4f6b6369dd579ad67e5e31621cfd0d19501002b372196a38fd30a319a",
-    "blake2b": "cc487ebec115099f49a91d8dfe3ea5c0fd97e6bd217be419f1a263c9efb455a5"
+    "sha256": "89c02184256414f1d6c0c6e97d0fd0758da10d963334fca82e66a3802d100faa",
+    "sha3_256": "233277465586ad83722142f1df6f38701f29ba4baff2687ed188b63a46fda133",
+    "blake2b": "5b9447a595cbf844df293cc6481c5c0038b36250b0e410b1a52b61c42eb32706"
   },
-  "note": "receipt: build_linux_packages | profile=juniorhome-suite-complete | modules=23 | files=401 | bytes=2477998 | excluded_sprawl=291 | vmlinuz=false iso=false ml_kem=false",
-  "close": "28644485c2f93a02"
+  "note": "receipt: build_linux_packages | profile=juniorhome-suite-complete | modules=23 | files=575 | bytes=2892088 | excluded_sprawl=324 | vmlinuz=false iso=false ml_kem=false",
+  "close": "3c7f12ff26f3359a"
 }

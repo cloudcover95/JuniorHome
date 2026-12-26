@@ -1,10 +1,55 @@
 <!doctype html>
-<meta charset="utf-8">
+<!-- Modules UI — open-source adroit equal for end users. MIT (JuniorCloud LLC). Single file, zero CDN, loopback-only, works offline standalone. No account, no cloud, no telemetry. -->
+<html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="home.css">
-<title>Modules</title>
-<header>JuniorHome</header>
-<main>
-<nav><a href="desktop.html">Desktop OS</a><a href="gaia.html">Gaia</a><a href="deck.html">Deck</a><a href="field.html">StoneField</a><a href="koirig.html">Koirig</a><a href="frames.html">Frames</a><a href="home.html">Home</a><a href="dash.html">Dash</a></nav>
-<p>admit false · launch false · bind 127.0.0.1 · goldend-osai-omega/1</p>
-</main>
+<title>Modules — JuniorCloud</title><style>
+:root{--bg:#09090b;--panel:#121214;--line:#2a2a2e;--ink:#ecece8;--mut:#9a9a94;--neg:#e07a4a;--pos:#7ab8e0;--accent:#2a3358;--ok:#7fc97f;--gold:#e6c35c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 ui-sans-serif,system-ui,sans-serif}
+header{display:flex;gap:6px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+a.tab{color:var(--ink);text-decoration:none;padding:6px 10px;border-radius:10px;font-size:13px}a.tab.on{background:var(--accent)}
+header .proto{margin-left:auto;color:var(--mut);font-size:12px}
+main{display:grid;grid-template-columns:minmax(300px,520px) 1fr;gap:12px;padding:12px;max-width:1280px;margin:0 auto}
+@media(max-width:860px){main{grid-template-columns:1fr}}
+.panel{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--panel);margin-bottom:12px}
+.panel h2{margin:0 0 8px;font-size:15px}.panel h3{margin:12px 0 6px;font-size:13px;color:var(--mut)}
+.chip{display:inline-block;border:1px solid var(--mut);border-radius:14px;padding:4px 10px;margin:4px 6px 0 0;font-size:12px}
+.chip.ember{border-color:var(--neg)}.chip.gold{border-color:var(--gold)}
+table{border-collapse:collapse;width:100%}td,th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--mut);font-size:12px}.num{font-variant-numeric:tabular-nums;text-align:right}
+button{background:var(--accent);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:7px 12px;cursor:pointer;margin:4px 6px 0 0}
+button.ghost{background:transparent}button.on{outline:2px solid var(--gold)}
+pre{margin:0;white-space:pre-wrap;word-break:break-word;font-size:12px;max-height:240px;overflow:auto}
+.mut{color:var(--mut)}.src{font-size:11px;color:var(--mut)}.src.live{color:var(--ok)}.src.off{color:var(--neg)}
+footer{padding:12px;color:var(--mut);font-size:12px;border-top:1px solid var(--line)}
+code{font-family:ui-monospace,monospace;font-size:12px}canvas{width:100%;height:auto;display:block;background:#0d0d10;border:1px solid var(--line);border-radius:10px}
+label.sl{display:grid;grid-template-columns:110px 1fr 64px;gap:8px;align-items:center;margin:8px 0}input[type=range]{width:100%}
+input[type=text],textarea,select{background:#0d0d10;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px;width:100%}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.tile{border:1px solid var(--line);border-radius:10px;padding:10px;background:#0d0d10}
+.tile a{color:var(--gold);text-decoration:none;font-weight:600}.big{font-size:26px;font-variant-numeric:tabular-nums}
+</style></head><body>
+<header><a class="tab on" href="index.html">Modules</a><a class="tab" href="desktop.html">Desktop</a><a class="tab" href="deck.html">Deck</a><a class="tab" href="dash.html">Dash</a><a class="tab" href="gaia.html">Gaia</a><a class="tab" href="field.html">StoneField</a><a class="tab" href="koirig.html">Koirig</a><a class="tab" href="agent.html">Agent</a><a class="tab" href="markets.html">Markets</a><a class="tab" href="portal.html">Discovery</a><a class="tab" href="home.html">Home</a><a class="tab" href="frames.html">Frames</a><a class="tab" href="tuner.html">Tuner</a><a class="tab" href="osai_label.html">OSAI Label</a><span class="proto">goldend-osai-omega/1 · rate 0.05 · loopback 127.0.0.1 · zero CDN</span></header>
+<main><section>
+<div class="panel"><h2>Modules <span class="mut">plane: all 6 planes</span></h2><p>Every module UI at JuniorDeck standard. Registry: 25 public pins, 19 live, 2 cooling, 1 probe-only, 1 gated, 2 do-not-build. Companion overlay JuniorLLM private, not required for UI.</p><span class="chip">os 8</span><span class="chip">vault 4</span><span class="chip">notes 4</span><span class="chip">media 3</span><span class="chip">cad 3</span><span class="chip">stock 3</span><span class="chip">25 pins</span><span class="chip">19 pin:live</span>
+<p class="mut">Adroit equal: open standalone offline, or via desktop_server for live loopback panels. Fork it, read it, run it local.</p></div>
+<div class="panel"><h2>Module surfaces</h2><div class="grid"><div class="tile"><a href="index.html">Modules</a><div class="mut">index.html</div></div><div class="tile"><a href="desktop.html">Desktop</a><div class="mut">desktop.html</div></div><div class="tile"><a href="deck.html">Deck</a><div class="mut">deck.html</div></div><div class="tile"><a href="dash.html">Dash</a><div class="mut">dash.html</div></div><div class="tile"><a href="gaia.html">Gaia</a><div class="mut">gaia.html</div></div><div class="tile"><a href="field.html">StoneField</a><div class="mut">field.html</div></div><div class="tile"><a href="koirig.html">Koirig</a><div class="mut">koirig.html</div></div><div class="tile"><a href="agent.html">Agent</a><div class="mut">agent.html</div></div><div class="tile"><a href="markets.html">Markets</a><div class="mut">markets.html</div></div><div class="tile"><a href="portal.html">Discovery</a><div class="mut">portal.html</div></div><div class="tile"><a href="home.html">Home</a><div class="mut">home.html</div></div><div class="tile"><a href="frames.html">Frames</a><div class="mut">frames.html</div></div><div class="tile"><a href="tuner.html">Tuner</a><div class="mut">tuner.html</div></div><div class="tile"><a href="osai_label.html">OSAI Label</a><div class="mut">osai_label.html</div></div></div></div>
+</section><section><div class="panel"><h2>Registry pins <span class="src" data-src="/api/registry/pins">…</span></h2><pre data-api="/api/registry/pins">loading…</pre></div><div class="panel"><h2>Audit status <span class="src" data-src="/api/audit/status">…</span></h2><pre data-api="/api/audit/status">loading…</pre></div><div class="panel"><h2>Calendar <span class="src" data-src="/api/calendar">…</span></h2><pre data-api="/api/calendar">loading…</pre></div>
+<button type="button" onclick="loadPanels()">Refresh API panels</button></section></main>
+<footer>goldend-osai-omega/1 · rate 0.05 · flags mint/socket/fetch/model_pull/ue5_launch/ml_kem = false · bind 127.0.0.1 · MIT · no account · no cloud · no telemetry</footer>
+<script>
+const FALLBACK={"/api/registry/pins": {"offline": true, "public_repo_count": 25, "pin_live": 19, "planes": {"os": 8, "vault": 4, "notes": 4, "media": 3, "cad": 3, "stock": 3}, "protocol": "goldend-osai-omega/1"}, "/api/mce/status": {"offline": true, "protocol": "goldend-osai-omega/1", "rate": 0.05, "bind": "127.0.0.1", "flags": {"mint": false, "socket": false, "fetch": false, "model_pull": false, "ue5_launch": false}}, "/api/security/posture": {"offline": true, "votes": "6/6", "clean": true, "secret_hits": 0, "read_only": true}, "/api/agent/status": {"offline": true, "envelope_w": 45, "range_w": [10, 20], "model_pull": false}, "/api/brain/status": {"offline": true, "ledgers": 22, "close": "b885d76d30a15e27", "betti": {"b0": 1, "b1": 67}, "nodes": 48, "edges": 114}, "/api/audit/status": {"offline": true, "flagstaff": "6/6", "compile": "3741/3741", "tests": "70 pass / 5 skip-env / 0 fail"}, "/api/calendar": {"offline": true, "slots": [["07:05", "QuantLock"], ["08:00", "FSD"], ["12:00", "PinSync"], ["13:00", "T67"], ["16:45", "Audit"]]}, "/api/mesh/svd": {"offline": true, "svd_removed": true, "JUNIOR_SVD": 0, "fieldcore_n": 32, "cap": 64}};
+async function loadPanels(){
+ for(const pre of document.querySelectorAll('pre[data-api]')){
+  const url=pre.dataset.api, src=document.querySelector('[data-src="'+url+'"]');
+  try{const r=await fetch(url); if(!r.ok) throw new Error(r.status);
+   const d=await r.json(); pre.textContent=JSON.stringify(d,null,1).slice(0,4000);
+   if(src){src.textContent='live · loopback';src.className='src live';}}
+  catch(e){pre.textContent=JSON.stringify(FALLBACK[url]||{offline:true},null,1);
+   if(src){src.textContent='offline fallback — open via desktop_server for live';src.className='src off';}}
+ }
+}
+function tritPack(vals){let hex='';for(let i=0;i<vals.length;i+=4){let b=0;
+ for(let j=0;j<4;j++){const v=vals[i+j]||0;const c=v>0?1:(v<0?2:0);b|=c<<(2*j);}
+ hex+=b.toString(16).padStart(2,'0');}return hex;}
+function noteTrits(text){return [...text].map(ch=>{const c=ch.charCodeAt(0)%3;return c===0?0:(c===1?1:-1);});}
+document.addEventListener('DOMContentLoaded',loadPanels);
+</script></body></html>

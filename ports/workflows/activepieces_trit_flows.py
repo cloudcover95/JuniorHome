@@ -140,10 +140,9 @@ class ActivepiecesTritHub:
             return {"ok": True, "i2s_hex": pk["i2s_hex"], "energy": pk["energy"], "n": pk["n"]}
 
         def _pack_4b(p: Dict[str, Any]) -> Dict[str, Any]:
-            from bitnet_mlx.core.trit_pack_4b import pack_4b_manifest  # type: ignore[import-not-found]
+            from ports.workflows.temporal_trit_durable import pack_4b_slices
 
-            m = pack_4b_manifest(tier="T0", seed=int(p.get("seed", 4)))
-            return {"ok": True, "total_trits": m["total_trits"], "sha256_16": m["sha256"][:16], "close": m["close"]}
+            return pack_4b_slices(seed=int(p.get("seed", 4)))
 
         def _ham_drift(p: Dict[str, Any]) -> Dict[str, Any]:
             a = junior_absmean(text_to_fieldcore_vec(str(p.get("a", "alpha"))))

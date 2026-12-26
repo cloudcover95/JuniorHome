@@ -446,6 +446,38 @@ class TemporalTritEngine:
         }
 
 
+def pack_4b_slices(
+    seed: int = 4,
+    manifest_fn: Optional[Callable[..., Dict[str, Any]]] = None,
+) -> Dict[str, Any]:
+    """Pack 4B slices via sibling bitnet_mlx when present, else labelled in-repo fallback."""
+    try:
+        if manifest_fn is None:
+            from bitnet_mlx.core.trit_pack_4b import pack_4b_manifest  # type: ignore[import-not-found]
+
+            manifest_fn = pack_4b_manifest
+        m = manifest_fn(tier="T0", seed=seed)
+        return {
+            "ok": True,
+            "total_trits": int(m["total_trits"]),
+            "sha256_16": str(m["sha256"])[:16],
+            "close": str(m["close"]),
+            "source": "bitnet_mlx.core.trit_pack_4b",
+            "fallback": None,
+        }
+    except Exception as exc:
+        pk = junior_absmean(text_to_fieldcore_vec(f"4b-slice-{seed}", N_DIM))
+        sha = hashlib.sha256(pk["i2s_hex"].encode("utf-8")).hexdigest()
+        return {
+            "ok": True,
+            "total_trits": pk["n"],
+            "sha256_16": sha[:16],
+            "close": canonical_close("temporal-pack-4b", pk["i2s_hex"], "fallback junior_absmean pack"),
+            "source": "gaia_junior_absmean_local_fallback",
+            "fallback": f"bitnet_mlx.core.trit_pack_4b unavailable: {type(exc).__name__}",
+        }
+
+
 def build_4b_campaign_steps(mesh_dir: Path, vault_dir: Path) -> List[ActivitySpec]:
     """Built-in workflow: durable_4b_trit_campaign (6 trit-packed durable activities)."""
     def _mce_preflight(_ctx: Dict[str, Any]) -> Dict[str, Any]:
@@ -463,10 +495,7 @@ def build_4b_campaign_steps(mesh_dir: Path, vault_dir: Path) -> List[ActivitySpe
         return {"ok": True, "fetch_close": f["close"], "memsys_close": m["close"], "msis_tamper_detected": m["msis_tamper_detected"]}
 
     def _pack_4b(_ctx: Dict[str, Any]) -> Dict[str, Any]:
-        from bitnet_mlx.core.trit_pack_4b import pack_4b_manifest  # type: ignore[import-not-found]
-
-        m = pack_4b_manifest(tier="T0", seed=4)
-        return {"ok": True, "total_trits": m["total_trits"], "sha256_16": m["sha256"][:16], "close": m["close"]}
+        return pack_4b_slices(seed=4)
 
     def _subagent_swarm(_ctx: Dict[str, Any]) -> Dict[str, Any]:
         from brain.subagent_4b_swarm import run_4b_swarm
@@ -685,10 +714,12 @@ def selftest() -> Dict[str, Any]:
             if has_swarm:
                 rc = eng.execute_workflow("wf-4b-1", "durable_4b_trit_campaign", {"target": "4b"}, build_4b_campaign_steps(md, vd))
                 assert rc["ok"] is True and len(rc["executed_steps"]) == 6
+                pack_4b_source = rc["results"]["pack_4b_slices"]["source"]
                 campaign_ok = True
             else:
                 ro = eng.execute_workflow("wf-oly-1", "durable_olympus_land_sea", {"target": "oly"}, build_olympus_steps(md))
                 assert ro["ok"] is True and len(ro["executed_steps"]) == 5
+                pack_4b_source = pack_4b_slices(seed=4)["source"]
                 campaign_ok = True
 
             # 3b. Durable MCE Land vs Sea Goldend workflow + zero-drift replay
@@ -733,6 +764,7 @@ def selftest() -> Dict[str, Any]:
         "saga_lifo_order": comp_order,
         "tamper_caught": tamper_caught,
         "campaign_ok": campaign_ok,
+        "pack_4b_source": pack_4b_source,
         "tip_close": r1["tip_close"],
         "note": note,
         "close": cl,
