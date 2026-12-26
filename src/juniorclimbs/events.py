@@ -7,13 +7,14 @@ Lightweight event, booth, partnership, and incentive tracking.
 Aligned with efficient core architecture.
 """
 
+from dataclasses import dataclass, field  # local fix: dataclass used but not imported
 from typing import Dict, List, Optional
 from datetime import datetime
 
 import uuid
 
 
-@dataclass
+@dataclass(kw_only=True)  # local fix: allows required fields after defaulted ones
 class Event:
     id: str = field(default_factory=lambda: str(uuid.uuid4()))
     title: str

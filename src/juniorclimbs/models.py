@@ -37,7 +37,7 @@ class PaymentMethod(str, Enum):
     OTHER = "other"
 
 
-@dataclass
+@dataclass(kw_only=True)  # local fix: allows required fields after defaulted ones
 class Member:
     id: str = field(default_factory=lambda: str(uuid.uuid4()))
     full_name: str
@@ -67,7 +67,7 @@ class Member:
         }
 
 
-@dataclass
+@dataclass(kw_only=True)  # local fix: allows required fields after defaulted ones
 class MembershipTier:
     name: str
     price_monthly: float
@@ -76,7 +76,7 @@ class MembershipTier:
     auto_renew: bool = True
 
 
-@dataclass
+@dataclass(kw_only=True)  # local fix: allows required fields after defaulted ones
 class Transaction:
     id: str = field(default_factory=lambda: str(uuid.uuid4()))
     member_id: str
@@ -103,7 +103,7 @@ class Transaction:
         }
 
 
-@dataclass
+@dataclass(kw_only=True)  # local fix: allows required fields after defaulted ones
 class Waiver:
     id: str = field(default_factory=lambda: str(uuid.uuid4()))
     member_id: str
@@ -123,7 +123,7 @@ class Waiver:
         }
 
 
-@dataclass
+@dataclass(kw_only=True)  # local fix: allows required fields after defaulted ones
 class CheckIn:
     id: str = field(default_factory=lambda: str(uuid.uuid4()))
     member_id: str
@@ -133,7 +133,7 @@ class CheckIn:
     provenance: Dict[str, Any] = field(default_factory=dict)
 
 
-@dataclass
+@dataclass(kw_only=True)  # local fix: allows required fields after defaulted ones
 class WallArea:
     id: str = field(default_factory=lambda: str(uuid.uuid4()))
     name: str
@@ -144,7 +144,7 @@ class WallArea:
     updated_by: Optional[str] = None
 
 
-@dataclass
+@dataclass(kw_only=True)  # local fix: allows required fields after defaulted ones
 class MaintenanceLog:
     id: str = field(default_factory=lambda: str(uuid.uuid4()))
     area_id: str

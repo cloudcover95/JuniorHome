@@ -1,0 +1,11 @@
+juniorhome (0.3.0) unstable; urgency=low
+
+  * First native Linux desktop build: GTK4 window (PyGObject + cairo), no browser runtime.
+  * Local core: single-instance lock, on-demand supervised services with health checks,
+    bounded crash restarts, busy-port handling, clean stop on quit, rotating logs.
+  * Scene: native 2D 1v1 vs CPU from the FrameForge / FrameForge2D sources.
+  * Build a module: local-model or manual drafts, validation, preview, install on approval.
+  * JuniorClimbs records in SQLite with native Members, Waiver, Check-in and Sales screens.
+  * Settings and data in the standard XDG folders.
+
+ -- JuniorCloud LLC <juniorcloud@localhost>  Wed, 23 Dec 2026 03:15:00 -0500

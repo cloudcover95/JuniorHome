@@ -42,6 +42,9 @@ def cmd_profiles(_):
 
 
 def cmd_serve(ns):
+    if ns.bind not in ("127.0.0.1", "localhost", "::1"):
+        raise ValueError("loopback only: 127.0.0.1 / localhost / ::1")
+    allowed_origin = "http://127.0.0.1:%d" % ns.port
     m = _machine(ns)
     m.run(ns.steps)
 
@@ -52,14 +55,14 @@ def cmd_serve(ns):
         def _send(self, code, body, ctype):
             self.send_response(code)
             self.send_header("Content-Type", ctype)
-            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Access-Control-Allow-Origin", allowed_origin)
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
 
         def do_OPTIONS(self):
             self.send_response(204)
-            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Access-Control-Allow-Origin", allowed_origin)
             self.send_header("Access-Control-Allow-Methods", "GET,POST,OPTIONS")
             self.end_headers()
 

@@ -8,6 +8,7 @@ Lightning-fast, lean employee management aligned with BitNet-native efficiency.
 Auto notifications (email/slack/telegram configurable).
 """
 
+from dataclasses import dataclass, field  # local fix: dataclass used but not imported
 from typing import Dict, List, Optional
 from datetime import datetime, timedelta
 from enum import Enum
@@ -21,7 +22,7 @@ class ShiftType(str, Enum):
     OTHER = "other"
 
 
-@dataclass
+@dataclass(kw_only=True)  # local fix: allows required fields after defaulted ones
 class Employee:
     id: str = field(default_factory=lambda: str(uuid.uuid4()))
     full_name: str
@@ -33,7 +34,7 @@ class Employee:
     notification_preference: str = "email"  # email, slack, telegram
 
 
-@dataclass
+@dataclass(kw_only=True)  # local fix: allows required fields after defaulted ones
 class Shift:
     id: str = field(default_factory=lambda: str(uuid.uuid4()))
     employee_id: str

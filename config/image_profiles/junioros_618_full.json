@@ -1,0 +1,99 @@
+{
+  "protocol": "goldend-osai-omega/1",
+  "profile_id": "junioros-6.18-full",
+  "target_contract": {
+    "base": "JuniorOS Linux 6.18 userspace overlay (cloudcover95/JuniorLLM rails/linux)",
+    "packaging_spec": "native/packaging/build-deb.sh",
+    "vmlinuz": false,
+    "iso": false,
+    "docker_default": false,
+    "actions_required": false
+  },
+  "bind_host": "127.0.0.1",
+  "rate": 0.05,
+  "flags": {
+    "mint": false,
+    "socket": false,
+    "layer_one": false,
+    "model_pull": false,
+    "ue5_launch": false,
+    "ml_kem": false,
+    "junior_svd_env": 1
+  },
+  "runtimes": [
+    "vault",
+    "media",
+    "notes",
+    "stock",
+    "cad",
+    "os"
+  ],
+  "math_tiers": [
+    "T0",
+    "T1",
+    "T2"
+  ],
+  "included_module_count": 23,
+  "included_modules": [
+    "JuniorHome",
+    "BitNet-mlx",
+    "FrameForge2D",
+    "JuniorCoach",
+    "JuniorMemSys-Suite",
+    "JuniorFetch",
+    "JuniorOmega",
+    "JuniorEngrTools",
+    "JuniorClimbs",
+    "JuniorStock",
+    "JuniorQuant",
+    "stocksnode",
+    "web3node",
+    "JuniorSOL",
+    "AGI_SDK",
+    "JuniorAGI_SDK",
+    "JuniorDrive",
+    "crispy-mouse",
+    "JuniorPoker",
+    "JuniorPython-Suite",
+    "JuniorPiPython",
+    "JuniorPiThon",
+    "FrameForge"
+  ],
+  "excluded_repos": [
+    "JuniorCloud",
+    "JuniorSolana"
+  ],
+  "file_count": 361,
+  "total_bytes": 2215382,
+  "root_sprawl_excluded": 291,
+  "sample_files": [
+    ".trit/mcp.toml",
+    ".trit/pin_core.toml",
+    "brain/__init__.py",
+    "brain/architecture_graph.py",
+    "brain/compute_head_registry.py",
+    "brain/gaia_bus.py",
+    "brain/mce_contract.py",
+    "brain/olympus_swarm_runner.py",
+    "brain/replay_verifier.py",
+    "brain/stellation_gravity.py",
+    "brain/subagent_4b_swarm.py",
+    "catalog/repos.json",
+    "catalog/test_catalog.py",
+    "catalog/workspace.py",
+    "config/compute_heads.toml",
+    "config/deck_audio.toml",
+    "config/deck_board.toml",
+    "config/deck_port.toml",
+    "config/dependabot.template.yml",
+    "config/pin_registry.toml"
+  ],
+  "seal": {
+    "ml_kem": false,
+    "sha256": "eb3f1b9a128f3faf632e69799999b5c4a27e24428f3442fbb693eb976f29c213",
+    "sha3_256": "a8e89470966ca37843bfbb59bb5a3455a10d2ee47228214a07e80e655874f0d3",
+    "blake2b": "aff956830882f8872c2bc599bdf5a0f1e9c031b10b821e74fe055d721dceeeb3"
+  },
+  "note": "receipt: build_linux_packages | profile=junioros-6.18-full | modules=23 | files=361 | bytes=2215382 | excluded_sprawl=291 | vmlinuz=false iso=false ml_kem=false",
+  "close": "bd122832fdafc0e6"
+}

@@ -1,0 +1,78 @@
+{
+  "protocol": "goldend-osai-omega/1",
+  "rate": 0.05,
+  "flagstaff": {
+    "rate": 0.05,
+    "mint": false,
+    "socket": false,
+    "layer_one": false,
+    "model_pull": false,
+    "ue5_launch": false,
+    "bind": "127.0.0.1"
+  },
+  "corpus_size": 12,
+  "n_queries": 8,
+  "trit": {
+    "name": "trit_I2_S",
+    "mean_P@5": 0.3,
+    "mean_P@10": 0.1875,
+    "mean_latency_ms": 0.4687,
+    "index_ms": 2.85,
+    "delta_rss_mb": 0.0,
+    "per_query_P@5": [
+      0.4,
+      0.4,
+      0.4,
+      0.2,
+      0.2,
+      0.4,
+      0.2,
+      0.2
+    ],
+    "per_query_latency_ms": [
+      0.47,
+      0.477,
+      0.448,
+      0.476,
+      0.449,
+      0.465,
+      0.501,
+      0.465
+    ]
+  },
+  "minilm": {
+    "name": "MiniLM+FAISS",
+    "mean_P@5": 0.4,
+    "mean_P@10": 0.2,
+    "mean_latency_ms": 13.7232,
+    "index_ms": 2159.31,
+    "delta_rss_mb": 47.47,
+    "per_query_P@5": [
+      0.4,
+      0.4,
+      0.4,
+      0.6,
+      0.4,
+      0.4,
+      0.4,
+      0.2
+    ],
+    "per_query_latency_ms": [
+      13.597,
+      15.787,
+      15.131,
+      15.46,
+      14.673,
+      11.617,
+      11.94,
+      11.58
+    ]
+  },
+  "notes": [
+    "Ground-truth relevance is human-curated for this fixed JuniorCloud-style corpus.",
+    "Trit path uses the T0 pure-Python Winsor-P95 + junior_absmean + SWAR (T1 NEON used if lib present).",
+    "MiniLM uses all-MiniLM-L6-v2 + FAISS IndexFlatIP (cosine via L2-normalized IP).",
+    "Delta RSS is approximate (process peak after each system).",
+    "This is a micro-benchmark; expand corpus + queries for production claims."
+  ]
+}

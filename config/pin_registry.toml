@@ -1,0 +1,284 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 JuniorCloud LLC (cloudcover95).
+# Protocol: goldend-osai-omega/1
+# Authoritative 25-public-repo pin-driven module registry & core-value taxonomy.
+
+[protocol]
+id = "goldend-osai-omega/1"
+rate = 0.05
+bind_host = "127.0.0.1"
+mesh_dir = "~/.juniorhome/gaia_mesh"
+vmlinuz = false
+iso = false
+ml_kem = false
+ue5_launch = false
+model_pull = false
+docker_default = false
+actions_required = false
+companion_overlay = "JuniorLLM"
+
+[descriptions]
+juniorhome_about = "Local-first JuniorCloud OS hub: JuniorOS Linux 6.18 overlay & GTK4 .deb, POSIX/Apple Silicon runtimes (vault,media,notes,stock,cad,os), juniorctl CLI, 127.0.0.1 MCP (.trit/mcp.toml), goldend-osai-omega/1 6-vote gates, Winsor-P95->trit->I2_S math, restored Desktop Audit UI, and pin-driven 25-repo registry."
+bitnet_mlx_about = "Core 1.58-bit ternary math engine for JuniorCloud LLC. Runs Winsor-P95->trit {-1,0,1}->I2_S hex via trit_pack_front (T0 Python / T1 NumPy bit-plane / T2 C), MLX DynamicBitLinear, local GGUF v3 header probe (no pull), CLI (bitnet-mlx), and 127.0.0.1 MCP across JuniorOS Linux 6.18 and Apple Silicon (M1-M4)."
+
+[core_tags]
+required = [
+  "proto:goldend-osai-omega-1",
+  "math:winsor-p95-trit-i2s",
+  "tier:t0-t1-t2",
+  "net:loopback-127-0-0-1",
+  "mesh:gaia-jsonl",
+  "pq:hashlib-now-mlkem-false",
+  "iface:linux618-cli-mcp",
+  "git:additive-no-actions",
+]
+
+[[modules]]
+slot = 1
+slug = "JuniorHome"
+runtime = "os"
+image = "lean"
+pin_status = "pin:live"
+visibility = "public"
+interfaces = ["linux618-overlay", "deb-gtk4", "juniorctl", "mcp", "desktop-ui"]
+in_tree_binding = "kernel/runtimes/orchestrator.py"
+
+[[modules]]
+slot = 2
+slug = "BitNet-mlx"
+runtime = "os"
+image = "lean"
+pin_status = "pin:live"
+visibility = "public"
+interfaces = ["cli", "mcp", "trit_pack_front", "t5f-gate"]
+in_tree_binding = "kernel/engines/omni_svd_tda.py"
+
+[[modules]]
+slot = 3
+slug = "FrameForge2D"
+runtime = "media"
+image = "lean"
+pin_status = "pin:live"
+visibility = "public"
+interfaces = ["html5-60hz", "ports.scene", "trit-tick"]
+in_tree_binding = "ports/scene/fight.py"
+
+[[modules]]
+slot = 4
+slug = "JuniorCoach"
+runtime = "vault"
+image = "lean"
+pin_status = "pin:live"
+visibility = "public"
+interfaces = ["cli", "mcp", "vault-templates"]
+in_tree_binding = "kernel/engines/coach_swarm_rail.py"
+
+[[modules]]
+slot = 5
+slug = "JuniorMemSys-Suite"
+runtime = "notes"
+image = "lean"
+pin_status = "pin:live"
+visibility = "public"
+interfaces = ["cli", "tda-mesh", "jsonl"]
+in_tree_binding = "kernel/engines/omni_svd_tda.py"
+
+[[modules]]
+slot = 6
+slug = "JuniorFetch"
+runtime = "notes"
+image = "lean"
+pin_status = "pin:live"
+visibility = "public"
+interfaces = ["cli", "offline-rag"]
+in_tree_binding = "kernel/engines/fetch_adapter.py"
+
+[[modules]]
+slot = 7
+slug = "JuniorOmega"
+runtime = "cad"
+image = "full"
+pin_status = "pin:live"
+visibility = "public"
+interfaces = ["cli", "omega-job", "gcode-dryrun"]
+in_tree_binding = "kernel/engines/omega_spatial_rail.py"
+
+[[modules]]
+slot = 8
+slug = "JuniorEngrTools"
+runtime = "cad"
+image = "full"
+pin_status = "pin:live"
+visibility = "public"
+interfaces = ["cli", "fea-calc", "bom"]
+in_tree_binding = "ports/osai/catalogue.py"
+
+[[modules]]
+slot = 9
+slug = "JuniorClimbs"
+runtime = "notes"
+image = "full"
+pin_status = "pin:live"
+visibility = "public"
+interfaces = ["cli", "sqlite-offline", "stonefield"]
+in_tree_binding = "native/jhcore/climbs.py"
+
+[[modules]]
+slot = 10
+slug = "JuniorStock"
+runtime = "stock"
+image = "full"
+pin_status = "pin:live"
+visibility = "public"
+interfaces = ["cli", "paper-gate", "jsonl"]
+in_tree_binding = "kernel/stock/privilege_split.py"
+
+[[modules]]
+slot = 11
+slug = "JuniorQuant"
+runtime = "stock"
+image = "full"
+pin_status = "pin:live"
+visibility = "public"
+interfaces = ["cli", "atml-45w", "trit-calib"]
+in_tree_binding = "kernel/stock/ingest_trit.py"
+
+[[modules]]
+slot = 12
+slug = "stocksnode"
+runtime = "stock"
+image = "full"
+pin_status = "pin:live"
+visibility = "public"
+interfaces = ["cli", "telemetry-jsonl"]
+in_tree_binding = "kernel/stock/consume_research.py"
+
+[[modules]]
+slot = 13
+slug = "web3node"
+runtime = "vault"
+image = "full"
+pin_status = "pin:live"
+visibility = "public"
+interfaces = ["cli", "127.0.0.1", "receipt-chain"]
+in_tree_binding = "web3node/deck_port.py"
+
+[[modules]]
+slot = 14
+slug = "JuniorSOL"
+runtime = "vault"
+image = "full"
+pin_status = "pin:live"
+visibility = "public"
+interfaces = ["cli", "jsonl", "consensus-vault"]
+in_tree_binding = "kernel/sol/consensus_vault.py"
+
+[[modules]]
+slot = 15
+slug = "AGI_SDK"
+runtime = "os"
+image = "full"
+pin_status = "pin:live"
+visibility = "public"
+interfaces = ["cli", "model-router", "workflow"]
+in_tree_binding = "BitNet-Intel/WorkflowEngine.py"
+
+[[modules]]
+slot = 16
+slug = "JuniorAGI_SDK"
+runtime = "os"
+image = "full"
+pin_status = "pin:live"
+visibility = "public"
+interfaces = ["cli", "spectral-tda", "mlx"]
+in_tree_binding = "src/junioragi/container_agent_manager.py"
+
+[[modules]]
+slot = 17
+slug = "JuniorDrive"
+runtime = "cad"
+image = "full"
+pin_status = "pin:live"
+visibility = "public"
+interfaces = ["cli", "fsd-trit-telemetry", "sim-to-real"]
+in_tree_binding = "kernel/engines/fsd_drive_rail.py"
+
+[[modules]]
+slot = 18
+slug = "crispy-mouse"
+runtime = "media"
+image = "full"
+pin_status = "pin:probe-only"
+visibility = "public"
+interfaces = ["atmega32u4-readonly", "hid-off"]
+in_tree_binding = "ports/osai/catalogue.py"
+
+[[modules]]
+slot = 19
+slug = "JuniorPoker"
+runtime = "notes"
+image = "full"
+pin_status = "pin:live"
+visibility = "public"
+interfaces = ["cli", "127.0.0.1", "sha3-256"]
+in_tree_binding = "ports/osai/catalogue.py"
+
+[[modules]]
+slot = 20
+slug = "JuniorPython-Suite"
+runtime = "os"
+image = "full"
+pin_status = "pin:live"
+visibility = "public"
+interfaces = ["cli", "importlib-registry"]
+in_tree_binding = "kernel/engines/python_adapter.py"
+
+[[modules]]
+slot = 21
+slug = "JuniorPiPython"
+runtime = "os"
+image = "full"
+pin_status = "pin:cooling"
+visibility = "public"
+interfaces = ["cli", "arm-pi-posix"]
+in_tree_binding = "ports/osai/catalogue.py"
+
+[[modules]]
+slot = 22
+slug = "JuniorPiThon"
+runtime = "os"
+image = "full"
+pin_status = "pin:cooling"
+visibility = "public"
+interfaces = ["cli", "arm-pi-ide"]
+in_tree_binding = "ports/osai/catalogue.py"
+
+[[modules]]
+slot = 23
+slug = "FrameForge"
+runtime = "media"
+image = "full"
+pin_status = "pin:gated"
+visibility = "public"
+interfaces = ["ue5-gated-80w", "studio-only"]
+in_tree_binding = "ports/ue5_launch_gate.py"
+
+[[modules]]
+slot = 24
+slug = "JuniorCloud"
+runtime = "os"
+image = "meta"
+pin_status = "pin:profile-do-not-build"
+visibility = "public"
+interfaces = ["profile-readme"]
+in_tree_binding = ""
+
+[[modules]]
+slot = 25
+slug = "JuniorSolana"
+runtime = "vault"
+image = "archive"
+pin_status = "pin:archived-do-not-build"
+visibility = "public"
+interfaces = ["archive-only"]
+in_tree_binding = ""

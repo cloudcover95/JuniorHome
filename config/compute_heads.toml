@@ -1,0 +1,71 @@
+protocol = "goldend-osai-omega/1"
+bind_host = "127.0.0.1"
+svd_policy = "removed"
+float_exception_scope = "web3node_stellations_only"
+ml_kem_goldens = false
+vmlinuz = false
+iso = false
+
+[heads.bitnet_mlx_t2]
+runtime = "notes"
+engine = "BitNet-mlx C11/NEON trit_batch_score + trit_pack_front"
+transport = "inproc_ctypes"
+min_governor = "LOW_POWER_SURVIVAL"
+max_timeout_s = 5.0
+tasks = ["trit_pack", "trit_rank", "semantic_search", "fallback_infer"]
+
+[heads.i2sd_packer]
+runtime = "os"
+engine = "BitNet-mlx i2sd_loopback (JTR1 / I2_S / ham_pq)"
+endpoint = "http://127.0.0.1:8767"
+min_governor = "LOW_POWER_SURVIVAL"
+max_timeout_s = 5.0
+tasks = ["jtr1_pack", "ham_pq_service"]
+
+[heads.bitnetd_4b]
+runtime = "notes"
+engine = "BitNet-mlx bitnetd_loopback / local TQ2_0 4B"
+endpoint = "http://127.0.0.1:8765"
+min_governor = "THERMAL_GUARD"
+max_timeout_s = 15.0
+tasks = ["local_4b_infer", "trit_embeddings"]
+
+[heads.ollama_loopback]
+runtime = "notes"
+engine = "Ollama local runtime (zero pull, q8_0 KV cache)"
+endpoint = "http://127.0.0.1:11434"
+min_governor = "NOMINAL"
+max_timeout_s = 30.0
+tasks = ["structured_plan", "ab_parity_track_b"]
+
+[heads.web3node_viewports]
+runtime = "vault"
+engine = "Web3Node 5-Viewport (FP32 stellation exception only)"
+transport = "inproc"
+min_governor = "THERMAL_GUARD"
+max_timeout_s = 5.0
+tasks = ["quant_viewports", "stellation_gravity"]
+
+[heads.cad_headless]
+runtime = "cad"
+engine = "FrameForge logic head + omega_spatial_rail dry-run"
+transport = "local_subprocess_headless"
+min_governor = "NOMINAL"
+max_timeout_s = 45.0
+tasks = ["cad_refine", "cad_to_print"]
+
+[heads.temporal_durable]
+runtime = "os"
+engine = "Temporal MIT durable workflow microservice (SQLite WAL replay + :7233 probe)"
+endpoint = "http://127.0.0.1:7233"
+min_governor = "LOW_POWER_SURVIVAL"
+max_timeout_s = 30.0
+tasks = ["durable_workflow", "saga_compensation", "replay_4b_campaign"]
+
+[heads.activepieces_flows]
+runtime = "os"
+engine = "Activepieces MIT trigger-action flows + MCP toolkit (:8080 probe)"
+endpoint = "http://127.0.0.1:8080"
+min_governor = "LOW_POWER_SURVIVAL"
+max_timeout_s = 15.0
+tasks = ["trigger_action_flow", "mcp_toolkit_export"]

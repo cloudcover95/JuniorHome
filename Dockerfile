@@ -13,4 +13,4 @@ COPY src/juniorclimbs ./src/juniorclimbs
 
 EXPOSE 8000
 
-CMD ["uvicorn", "src.juniorclimbs.web:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "src.juniorclimbs.web:app", "--host", "127.0.0.1", "--port", "8000"]

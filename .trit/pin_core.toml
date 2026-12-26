@@ -1,0 +1,15 @@
+protocol = "goldend-osai-omega/1"
+module = "JuniorHome"
+runtime = "os"
+image_profile = "lean"
+pin_status = "pin:live"
+bind_host = "127.0.0.1"
+rate = 0.05
+gate = "python3 scripts/osai_gate_prod.py"
+metric = "bench_pipe_ms_per_note"
+ml_kem = false
+ue5_launch = false
+model_pull = false
+docker_default = false
+actions_required = false
+tags = ["proto:goldend-osai-omega-1", "math:winsor-p95-trit-i2s", "tier:t0-t1-t2", "net:loopback-127-0-0-1", "mesh:gaia-jsonl", "pq:hashlib-now-mlkem-false", "iface:linux618-cli-mcp", "git:additive-no-actions"]

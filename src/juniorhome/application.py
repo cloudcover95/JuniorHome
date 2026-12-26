@@ -33,7 +33,7 @@ from .quantized_model_manager import QuantizedModelManager
 from .knowledge_service import KnowledgeService
 from .second_brain import SecondBrain
 from .agent_orchestrator import AgentOrchestrator
-from .junioragi.container_agent_manager import ContainerAgentManager
+from ..junioragi.container_agent_manager import ContainerAgentManager  # local Linux fix: junioragi lives in src/, not src/juniorhome/
 
 logging.basicConfig(level=logging.INFO, format="[*] %(asctime)s - %(message)s")
 

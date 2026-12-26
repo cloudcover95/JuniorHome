@@ -22,3 +22,15 @@ goldend = true
 junioromega = true
 frameforge = true
 terraforms = true
+
+[servers.juniormce_tripack]
+protocol = "goldend-osai-omega/1"
+transport = "streamable-http"
+url = "http://127.0.0.1:8765/api/mcp"
+bind_host = "127.0.0.1"
+allow_network = false
+temporal_grpc = "127.0.0.1:7233"
+activepieces_url = "http://127.0.0.1:8080"
+ml_kem = false
+ue5_launch = false
+svd_removed = true

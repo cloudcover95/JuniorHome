@@ -1,6 +1,7 @@
 # path: Makefile
+# JuniorHome Control Plane & Full-Stack Local-First Gate (127.0.0.1 only, zero Docker).
 
-.PHONY: install test lint format clean build check-platform cross-test platform-info phase-check runtime-check session-check train-check
+.PHONY: install test lint format clean build check-platform cross-test platform-info phase-check runtime-check session-check train-check gate desktop suite-package
 
 install:
 	python -m pip install --upgrade pip
@@ -20,6 +21,54 @@ session-check:
 
 train-check:
 	python -m kernel.checks.train_phase_check
+
+desktop:
+	python3 kernel/ui/desktop_server.py --port 8765
+
+suite-package:
+	python3 scripts/build_linux_packages.py --profile all --write-manifests --bundle-tar dist/juniorhome-suite-complete.tar.gz
+
+gate:
+	python3 ports/junioros_control_gate.py --selftest
+	python3 ports/i2sd_home_hook_acceptance.py --selftest
+	python3 cad/deck_dfm_gate.py --selftest
+	python3 src/juniorctl_recursive_pin.py --selftest
+	python3 kernel/trit_mcp/gaia_receipt_emitter.py --selftest
+	$(MAKE) -C kernel/trit_mcp selftest
+	python3 scripts/pin_registry_inject.py --selftest
+	python3 kernel/engines/omni_svd_tda.py --selftest
+	python3 kernel/engines/omega_spatial_rail.py --selftest
+	python3 kernel/engines/fsd_drive_rail.py --selftest
+	python3 kernel/engines/coach_swarm_rail.py --selftest
+	python3 kernel/ui/loopback_guard.py --selftest
+	python3 kernel/ui/desktop_server.py --selftest
+	python3 junioros/security_posture.py --selftest
+	python3 scripts/build_linux_packages.py --selftest
+	python3 ports/agent/envelope.py --selftest
+	python3 ports/agent/calc.py --selftest
+	python3 ports/agent/observe_act.py --selftest
+	python3 scripts/agy_local.py --selftest
+	python3 kernel/engines/fetch_adapter.py --selftest
+	python3 ports/brain/memsys_palace.py --selftest
+	python3 ports/brain/obsidian_ledger.py --selftest
+	python3 ports/brain/brain_4b.py --selftest
+	python3 brain/gaia_bus.py --selftest
+	python3 brain/stellation_gravity.py --selftest
+	python3 web3node/inference_viewports.py --selftest
+	python3 web3node/mce_node.py --selftest
+	python3 junioros/thermal_power_governor.py --selftest
+	python3 junioros/compute_envelope.py --selftest
+	python3 brain/compute_head_registry.py --selftest
+	python3 brain/architecture_graph.py --selftest
+	python3 brain/replay_verifier.py --selftest
+	python3 brain/mce_contract.py --selftest
+	python3 ports/workflows/temporal_trit_durable.py --selftest
+	python3 ports/workflows/activepieces_trit_flows.py --selftest
+	python3 ports/workflows/tri_pack_orchestrator.py --selftest
+	python3 brain/subagent_4b_swarm.py --selftest
+	python3 brain/olympus_swarm_runner.py --selftest
+	python3 scripts/automate_4b_campaign.py --selftest
+	python3 scripts/bench_juniorhome_architecture.py --selftest
 
 lint:
 	ruff check src/

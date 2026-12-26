@@ -1,42 +1,21 @@
-# src/physiomanifold/ui_terraforming/server.py
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 JuniorCloud LLC (cloudcover95).
+# Protocol: goldend-osai-omega/1
+"""JuniorHome OS Desktop / UI Terraforming Server entrypoint (127.0.0.1 only).
 
-import json
-import logging
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
-from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
-from src.physiomanifold.ui_terraforming.agent import TerraformingAgent
+Delegates cleanly to the stdlib loopback server in kernel.ui.desktop_server so the
+restored April 18 UI runs with zero FastAPI/CDN requirements on Linux 6.18 and M4 Air.
+"""
+from __future__ import annotations
 
-app = FastAPI()
-app.mount("/public", StaticFiles(directory="src/physiomanifold/ui_terraforming/public"), name="public")
-terraformer = TerraformingAgent()
+import sys
+from pathlib import Path
 
-@app.get("/")
-async def serve_canvas():
-    return FileResponse("src/physiomanifold/ui_terraforming/public/index.html")
+REPO_ROOT = Path(__file__).resolve().parents[3]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 
-@app.websocket("/ws/audit")
-async def websocket_endpoint(websocket: WebSocket):
-    await websocket.accept()
-    logging.info("JuniorHome Audit API Socket Connected.")
-    try:
-        while True:
-            data = await websocket.receive_text()
-            payload = json.loads(data)
-            
-            if payload.get("action") == "terraform":
-                await websocket.send_json({"type": "status", "message": "NODE: Compiling component..."})
-                
-                # Generate new UI board via MLX-LM
-                html_component = terraformer.generate_board(
-                    system_context="JuniorHome OS. M4 Node, 45W envelope. TDA Mesh active.",
-                    component_request=payload["request"]
-                )
-                
-                await websocket.send_json({
-                    "type": "board_injection",
-                    "html": html_component
-                })
-                
-    except WebSocketDisconnect:
-        logging.info("Audit API Socket Disconnected.")
+from kernel.ui.desktop_server import HOST, DEFAULT_PORT, main  # noqa: E402,F401
+
+if __name__ == "__main__":
+    raise SystemExit(main())

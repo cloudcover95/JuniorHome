@@ -1,0 +1,28 @@
+{
+  "protocol": "goldend-osai-omega/1",
+  "server": "juniorhome-trit-mcp",
+  "version": "0.1.0",
+  "transport": "stdio",
+  "workspace_root": "/Users/nico/Documents/JuniorCloud",
+  "index_db": "/Users/nico/Documents/JuniorCloud/.agents/receipts/trit_mcp_index.sqlite3",
+  "quantization": {
+    "wire_math": "winsor_p95_junior_absmean_i2s",
+    "bits_per_weight": 1.58,
+    "packed_bits": 2,
+    "embed_dim": 256,
+    "signature_bytes": 64,
+    "rate": 0.05,
+    "model_pull": false
+  },
+  "airgap_excluded": [
+    "01_Legal",
+    "02_Assets",
+    "Financial",
+    "juniorcloud-ops",
+    "juniorcloud-legal",
+    "JuniorSolana",
+    "JuniorCloud_LLC_Mgmt_Snapshot*",
+    "JuniorCloud Identity & Philosophy.rtf",
+    ".env*"
+  ]
+}
