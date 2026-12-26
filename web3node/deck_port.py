@@ -22,29 +22,44 @@ def log_note(note: str, cv: float = 0.0, z_ohm: float = 10_000.0) -> dict:
     t0 = time.perf_counter()
     wave = pack_wave()
     ok = analog_ok(cv, z_ohm)
-    votes = [ok] * 6
-    staff = gate(votes)
     usb = probe()
-    digi = digitizer_ok(ok, staff, usb)
     row = {
         "protocol": "goldend-osai-omega/1",
+        "rate": 0.05,
         "module": "cad",
         "note": note[:80],
         "analog_ok": ok,
-        "flagstaff": staff,
         "usb": usb,
-        "digitizer": digi,
         "wave_sha3": wave["sha3"],
         "ms": round((time.perf_counter() - t0) * 1000.0, 4),
         "bind": "127.0.0.1",
         "trit_mcu": False,
         "ml_kem": False,
         "ue5_launch": False,
+        "model_pull": False,
         "live": False,
     }
-    MESH.parent.mkdir(parents=True, exist_ok=True)
-    with MESH.open("a", encoding="utf-8") as fh:
-        fh.write(json.dumps(row) + "\n")
+    votes = [
+        row["protocol"] == "goldend-osai-omega/1",
+        row["rate"] == 0.05 and ok,
+        all(row[k] is False for k in ("trit_mcu", "ml_kem", "ue5_launch", "model_pull", "live")),
+        row["bind"] == "127.0.0.1",
+        isinstance(row["wave_sha3"], str) and len(row["wave_sha3"]) >= 16,
+        bool(note and note.strip()),
+    ]
+    staff = gate(votes)
+    row["flagstaff"] = staff
+    row["digitizer"] = digitizer_ok(ok, staff, usb)
+    target = MESH
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with target.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(row) + "\n")
+    except OSError:
+        fb = Path(__file__).resolve().parents[1] / "archive" / "gaia_mesh_local" / "deck.jsonl"
+        fb.parent.mkdir(parents=True, exist_ok=True)
+        with fb.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(row) + "\n")
     return row
 
 

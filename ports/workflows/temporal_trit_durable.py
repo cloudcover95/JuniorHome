@@ -446,6 +446,38 @@ class TemporalTritEngine:
         }
 
 
+def pack_4b_slices(
+    seed: int = 4,
+    manifest_fn: Optional[Callable[..., Dict[str, Any]]] = None,
+) -> Dict[str, Any]:
+    """Pack 4B slices via sibling bitnet_mlx when present, else labelled in-repo fallback."""
+    try:
+        if manifest_fn is None:
+            from bitnet_mlx.core.trit_pack_4b import pack_4b_manifest  # type: ignore[import-not-found]
+
+            manifest_fn = pack_4b_manifest
+        m = manifest_fn(tier="T0", seed=seed)
+        return {
+            "ok": True,
+            "total_trits": int(m["total_trits"]),
+            "sha256_16": str(m["sha256"])[:16],
+            "close": str(m["close"]),
+            "source": "bitnet_mlx.core.trit_pack_4b",
+            "fallback": None,
+        }
+    except Exception as exc:
+        pk = junior_absmean(text_to_fieldcore_vec(f"4b-slice-{seed}", N_DIM))
+        sha = hashlib.sha256(pk["i2s_hex"].encode("utf-8")).hexdigest()
+        return {
+            "ok": True,
+            "total_trits": pk["n"],
+            "sha256_16": sha[:16],
+            "close": canonical_close("temporal-pack-4b", pk["i2s_hex"], "fallback junior_absmean pack"),
+            "source": "gaia_junior_absmean_local_fallback",
+            "fallback": f"bitnet_mlx.core.trit_pack_4b unavailable: {type(exc).__name__}",
+        }
+
+
 def build_4b_campaign_steps(mesh_dir: Path, vault_dir: Path) -> List[ActivitySpec]:
     """Built-in workflow: durable_4b_trit_campaign (6 trit-packed durable activities)."""
     def _mce_preflight(_ctx: Dict[str, Any]) -> Dict[str, Any]:
@@ -463,10 +495,7 @@ def build_4b_campaign_steps(mesh_dir: Path, vault_dir: Path) -> List[ActivitySpe
         return {"ok": True, "fetch_close": f["close"], "memsys_close": m["close"], "msis_tamper_detected": m["msis_tamper_detected"]}
 
     def _pack_4b(_ctx: Dict[str, Any]) -> Dict[str, Any]:
-        from bitnet_mlx.core.trit_pack_4b import pack_4b_manifest  # type: ignore[import-not-found]
-
-        m = pack_4b_manifest(tier="T0", seed=4)
-        return {"ok": True, "total_trits": m["total_trits"], "sha256_16": m["sha256"][:16], "close": m["close"]}
+        return pack_4b_slices(seed=4)
 
     def _subagent_swarm(_ctx: Dict[str, Any]) -> Dict[str, Any]:
         from brain.subagent_4b_swarm import run_4b_swarm
@@ -635,6 +664,81 @@ def build_mce_land_vs_sea_goldend_steps(
     ]
 
 
+def build_durable_autonomy_maintenance_steps(mesh_dir: Path, vault_dir: Path) -> List[ActivitySpec]:
+    """Built-in workflow: durable_autonomy_maintenance (6 durable suite maintenance activities)."""
+    def _doctor_act(_ctx: Dict[str, Any]) -> Dict[str, Any]:
+        from scripts.juniorhome_doctor import run_doctor
+
+        r = run_doctor()
+        return {"ok": bool(r["ok"]), "ui_html_count": r["ui_html_count"], "close": r["close"]}
+
+    def _bridge_act(_ctx: Dict[str, Any]) -> Dict[str, Any]:
+        from ports.workflows.tri_pack_bridge import bridge_non_registry_trees, bridge_remainder
+
+        rem = bridge_remainder()
+        trees = bridge_non_registry_trees()
+        return {
+            "ok": bool(rem["chain_verified"] and trees["chain_verified"]),
+            "remainder_tip": rem["chain_tip"],
+            "trees_tip": trees["chain_tip"],
+        }
+
+    def _touring_sea_act(_ctx: Dict[str, Any]) -> Dict[str, Any]:
+        from kernel.engines.federation_touring_sea_rail import run_touring_sea_federation_cycle
+
+        r = run_touring_sea_federation_cycle()
+        return {
+            "ok": bool(r["ok"]),
+            "land_vehicle": r["land_vehicle"],
+            "sea_vehicle": r["sea_vehicle"],
+            "winner": r["winner"],
+            "close": r["close"],
+        }
+
+    def _calendar_act(_ctx: Dict[str, Any]) -> Dict[str, Any]:
+        from kernel.engines.calendar_automation_rail import run_calendar_automation_slot
+
+        r = run_calendar_automation_slot(slot_name="Audit", et_hhmm="16:45", governor_state_override="NOMINAL")
+        return {"ok": bool(r["ok"]), "slot": r["slot"]["slot"], "bf": r["build_forward_status"], "close": r["close"]}
+
+    def _goldend_fwd_act(_ctx: Dict[str, Any]) -> Dict[str, Any]:
+        from ports.goldend_local_infer import run_capable_goldend_inference
+
+        r = run_capable_goldend_inference(max_new_tokens=8, ste_steps=2, dim=32, n_layers=1)
+        return {"ok": bool(r["ok"]), "ste_improved": r["ste_improved"], "backend": r["backend"], "close": r["close"]}
+
+    def _ledger_rot_act(_ctx: Dict[str, Any]) -> Dict[str, Any]:
+        from junioros.envelope_worker import (
+            append_chained_ledger_row,
+            rotate_gaia_ledger_if_needed,
+            verify_rotated_ledger_chain,
+        )
+
+        rot_dir = vault_dir / "autonomy_rot"
+        lp = rot_dir / "autonomy_envelope.jsonl"
+        if lp.exists():
+            lp.unlink()
+        for idx in range(8):
+            append_chained_ledger_row(lp, f"receipt: durable_autonomy_tick seq={idx:03d} rate=0.05")
+        rot = rotate_gaia_ledger_if_needed(lp, max_bytes=280, segment_index=1)
+        append_chained_ledger_row(lp, "receipt: durable_autonomy_post_rot seq=008 rate=0.05")
+        ver = verify_rotated_ledger_chain(Path(rot["archive_path"]), lp) if rot["rotated"] else {"ok": True, "tip_close": ""}
+        return {"ok": bool(rot["rotated"] and ver["ok"]), "rotated": rot["rotated"], "tip_close": ver["tip_close"]}
+
+    return [
+        ActivitySpec("doctor_readiness", _doctor_act),
+        ActivitySpec("tri_pack_bridge_seal", _bridge_act),
+        ActivitySpec(
+            "touring_sea_federation",
+            _touring_sea_act,
+            compensate_fn=lambda _c: {"rolled_back": "touring_sea_federation"},
+        ),
+        ActivitySpec("calendar_et_slot_dag", _calendar_act),
+        ActivitySpec("goldend_forward_smoke", _goldend_fwd_act),
+        ActivitySpec("envelope_ledger_rotation", _ledger_rot_act),
+    ]
+
+
 def selftest() -> Dict[str, Any]:
     probe = probe_temporal_loopback()
     with tempfile.TemporaryDirectory() as td:
@@ -685,10 +789,12 @@ def selftest() -> Dict[str, Any]:
             if has_swarm:
                 rc = eng.execute_workflow("wf-4b-1", "durable_4b_trit_campaign", {"target": "4b"}, build_4b_campaign_steps(md, vd))
                 assert rc["ok"] is True and len(rc["executed_steps"]) == 6
+                pack_4b_source = rc["results"]["pack_4b_slices"]["source"]
                 campaign_ok = True
             else:
                 ro = eng.execute_workflow("wf-oly-1", "durable_olympus_land_sea", {"target": "oly"}, build_olympus_steps(md))
                 assert ro["ok"] is True and len(ro["executed_steps"]) == 5
+                pack_4b_source = pack_4b_slices(seed=4)["source"]
                 campaign_ok = True
 
             # 3b. Durable MCE Land vs Sea Goldend workflow + zero-drift replay
@@ -706,6 +812,23 @@ def selftest() -> Dict[str, Any]:
                 build_mce_land_vs_sea_goldend_steps(md, vd, temp_c_override=50.0),
             )
             assert rlvs_rep["ok"] is True and rlvs_rep["replay_ham_pq_drift"] == 0 and len(rlvs_rep["executed_steps"]) == 0
+
+            # 3c. Durable Autonomy Maintenance workflow (Doctor + Tri-Pack Bridge + Touring x SeaCraft + Calendar + Goldend + Rotation)
+            raut = eng.execute_workflow(
+                "wf-autonomy-maint-1",
+                "durable_autonomy_maintenance",
+                {"mode": "autonomy"},
+                build_durable_autonomy_maintenance_steps(md, vd),
+            )
+            assert raut["ok"] is True and len(raut["executed_steps"]) == 6
+            assert raut["results"]["touring_sea_federation"]["land_vehicle"] == "Touring"
+            raut_rep = eng.execute_workflow(
+                "wf-autonomy-maint-1",
+                "durable_autonomy_maintenance",
+                {"mode": "autonomy"},
+                build_durable_autonomy_maintenance_steps(md, vd),
+            )
+            assert raut_rep["ok"] is True and raut_rep["replay_ham_pq_drift"] == 0 and len(raut_rep["executed_steps"]) == 0
 
             # 4. Tamper detection raises NonDeterministicWorkflowError
             eng.conn.execute("UPDATE workflow_events SET payload_json='{\"tampered\":true}' WHERE workflow_id='wf-replay-1' AND event_index=1")
@@ -733,6 +856,7 @@ def selftest() -> Dict[str, Any]:
         "saga_lifo_order": comp_order,
         "tamper_caught": tamper_caught,
         "campaign_ok": campaign_ok,
+        "pack_4b_source": pack_4b_source,
         "tip_close": r1["tip_close"],
         "note": note,
         "close": cl,

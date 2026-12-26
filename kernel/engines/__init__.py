@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 JuniorCloud LLC (cloudcover95).
 # Protocol: goldend-osai-omega/1
-"""Unified 12-engine rails registry for JuniorHome sovereign <45 W edge stack."""
+"""Unified 14-engine rails registry for JuniorHome sovereign <45 W edge stack."""
 from __future__ import annotations
 
 import importlib
@@ -22,6 +22,8 @@ ENGINE_RAILS: Dict[str, str] = {
     "sovereign_execution_bus": "kernel.engines.sovereign_execution_bus",
     "universal_asset_atml_rail": "kernel.engines.universal_asset_atml_rail",
     "sov_pio_rail": "kernel.engines.sov_pio_rail",
+    "federation_touring_sea_rail": "kernel.engines.federation_touring_sea_rail",
+    "calendar_automation_rail": "kernel.engines.calendar_automation_rail",
 }
 
 

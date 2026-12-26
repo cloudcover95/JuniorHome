@@ -38,6 +38,7 @@ from ports.workflows.activepieces_trit_flows import ActivepiecesTritHub, probe_a
 from ports.workflows.temporal_trit_durable import (  # noqa: E402
     TemporalTritEngine,
     build_4b_campaign_steps,
+    build_durable_autonomy_maintenance_steps,
     build_mce_land_vs_sea_goldend_steps,
     build_olympus_steps,
     probe_temporal_loopback,
@@ -191,18 +192,90 @@ def run_tri_pack_land_vs_sea_goldend(
         }
 
 
+def run_tri_pack_autonomy_maintenance(
+    workflow_id: str = "tripack-autonomy-maint",
+    mesh_dir: Optional[Path] = None,
+    vault_dir: Optional[Path] = None,
+    db_path: Optional[Path] = None,
+    write_ledger: bool = False,
+) -> Dict[str, Any]:
+    """Execute unified Tri-Pack autonomy maintenance (Touring x SeaCraft + ET Calendar + Goldend + Rotation)."""
+    t0 = time.perf_counter()
+    with tempfile.TemporaryDirectory() as td:
+        tmp = Path(td)
+        md = Path(mesh_dir) if mesh_dir is not None else (tmp / "gaia_mesh")
+        vd = Path(vault_dir) if vault_dir is not None else (tmp / "vault")
+        db = Path(db_path) if db_path is not None else (tmp / "temporal_autonomy.sqlite3")
+        md.mkdir(parents=True, exist_ok=True)
+        vd.mkdir(parents=True, exist_ok=True)
+
+        mce = evaluate_mce_contract(md, vd, write_ledger=write_ledger)
+        hub = ActivepiecesTritHub(mesh_dir=md, vault_dir=vd, write_ledger=write_ledger)
+        ap_ts = hub.run_flow("touring_sea_shoreline_handoff", trigger_type="mcp_tool_call")
+        ap_cal = hub.run_flow("calendar_et_autonomy_cycle", trigger_type="schedule_et", et_hhmm="16:45")
+
+        eng = TemporalTritEngine(db, mesh_dir=md, write_ledger=write_ledger)
+        try:
+            steps = build_durable_autonomy_maintenance_steps(md, vd)
+            tr1 = eng.execute_workflow(workflow_id, "durable_autonomy_maintenance", {"autonomy": True}, steps)
+            tr2 = eng.execute_workflow(workflow_id, "durable_autonomy_maintenance", {"autonomy": True}, steps)
+        finally:
+            eng.close_db()
+
+        ok = bool(
+            mce["flagstaff_and_pass"]
+            and ap_ts["ok"]
+            and ap_cal["ok"]
+            and tr1["ok"]
+            and tr2["replay_ham_pq_drift"] == 0
+            and len(tr2["executed_steps"]) == 0
+        )
+        elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 3)
+        note = (
+            f"receipt: tri_pack_autonomy_maintenance | mce={mce['flagstaff_and_pass']} "
+            f"| touring_sea={ap_ts['ok']} | calendar={ap_cal['ok']} "
+            f"| replay_drift={tr2['replay_ham_pq_drift']} | rate={RATE}"
+        )
+        return {
+            "protocol": PROTOCOL,
+            "ok": ok,
+            "workflow_type": "durable_autonomy_maintenance",
+            "workflow_id": workflow_id,
+            "juniormce": {"ok": mce["flagstaff_and_pass"], "close": mce["close"]},
+            "activepieces": {
+                "ok": bool(ap_ts["ok"] and ap_cal["ok"]),
+                "touring_sea_close": ap_ts["close"],
+                "calendar_close": ap_cal["close"],
+                "mcp_tools": len(hub.as_mcp_tools()),
+            },
+            "temporal": {
+                "ok": tr1["ok"],
+                "executed_steps": len(tr1["executed_steps"]),
+                "replayed_steps": len(tr2["replayed_steps"]),
+                "replay_ham_pq_drift": tr2["replay_ham_pq_drift"],
+                "tip_close": tr1["tip_close"],
+            },
+            "elapsed_ms": elapsed_ms,
+            "note": note,
+            "close": canonical_close(mce["close"], tr1["tip_close"], note),
+        }
+
+
 def selftest() -> Dict[str, Any]:
     res = run_tri_pack_4b_pipeline(workflow_id="tripack-selftest", write_ledger=False)
     assert res["ok"] is True and res["flagstaff_and_pass"] is True
     assert res["temporal"]["replay_ham_pq_drift"] == 0
     lvs = run_tri_pack_land_vs_sea_goldend(workflow_id="tripack-lvs-selftest", write_ledger=False)
     assert lvs["ok"] is True and lvs["replay_ham_pq_drift"] == 0
+    aut = run_tri_pack_autonomy_maintenance(workflow_id="tripack-autonomy-selftest", write_ledger=False)
+    assert aut["ok"] is True and aut["temporal"]["replay_ham_pq_drift"] == 0
     return {
         "protocol": PROTOCOL,
         "selftest": "PASS",
         "workflow_type": res["workflow_type"],
         "juniormce_ok": res["juniormce"]["ok"],
         "activepieces_ok": res["activepieces"]["ok"],
+        "autonomy_maintenance_ok": aut["ok"],
         "mcp_tools": res["activepieces"]["mcp_tools"],
         "temporal_ok": res["temporal"]["ok"],
         "temporal_replay_drift": res["temporal"]["replay_ham_pq_drift"],

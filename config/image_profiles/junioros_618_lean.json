@@ -42,17 +42,22 @@
     "JuniorCloud",
     "JuniorSolana"
   ],
-  "file_count": 48,
-  "total_bytes": 339917,
-  "root_sprawl_excluded": 291,
+  "file_count": 96,
+  "total_bytes": 721685,
+  "root_sprawl_excluded": 324,
   "sample_files": [
     ".trit/mcp.toml",
     ".trit/pin_core.toml",
+    "app/serve.py",
     "brain/gaia_bus.py",
     "brain/mce_contract.py",
     "catalog/repos.json",
     "config/pin_registry.toml",
+    "kernel/engines/calendar_automation_rail.py",
     "kernel/engines/coach_swarm_rail.py",
+    "kernel/engines/federation_touring_sea_rail.py",
+    "kernel/engines/fsd_drive_rail.py",
+    "kernel/engines/omega_spatial_rail.py",
     "kernel/engines/omni_svd_tda.py",
     "kernel/runtimes/__init__.py",
     "kernel/runtimes/cad.py",
@@ -60,19 +65,14 @@
     "kernel/runtimes/linux_probe.py",
     "kernel/runtimes/media.py",
     "kernel/runtimes/notes.py",
-    "kernel/runtimes/orchestrator.py",
-    "kernel/runtimes/os.py",
-    "kernel/runtimes/stock.py",
-    "kernel/runtimes/vault.py",
-    "ports/junioros_control_gate.py",
-    "ports/osai/INTERFACE.md"
+    "kernel/runtimes/orchestrator.py"
   ],
   "seal": {
     "ml_kem": false,
-    "sha256": "9732f4c5ef5b3115832b3b10c49aecd5ea605a89e22c0d916e036b257bf6eb1f",
-    "sha3_256": "6260a540a085766f059c9da7122e6587abfb7accdd00943adddb7ab9ec5db786",
-    "blake2b": "2a96f287b4d9f18f2005e4ba5228ec2bf3e4916ab6b3620274cbe4126b635b9a"
+    "sha256": "dc5fd771036592da24caf92d50013b6e6d4b6f328c8415e7a5cd50ab9cb2bc86",
+    "sha3_256": "d768991df37d433f74baaf66ece1a6cf45d8ccdac51df0ab913ae26c1fda88e5",
+    "blake2b": "52aa79041e7645b7d50996b05ec32d1d1d5ca911c3f322216f1f84ab8a4a6ca5"
   },
-  "note": "receipt: build_linux_packages | profile=junioros-6.18-lean | modules=6 | files=48 | bytes=339917 | excluded_sprawl=291 | vmlinuz=false iso=false ml_kem=false",
-  "close": "d7b1d6494796012b"
+  "note": "receipt: build_linux_packages | profile=junioros-6.18-lean | modules=6 | files=96 | bytes=721685 | excluded_sprawl=324 | vmlinuz=false iso=false ml_kem=false",
+  "close": "2d161a0b3ceeb14a"
 }

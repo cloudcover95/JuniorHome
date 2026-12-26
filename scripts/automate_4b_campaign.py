@@ -23,7 +23,10 @@ if str(REPO_ROOT) not in sys.path:
 from brain.gaia_bus import DEFAULT_MESH, DEFAULT_VAULT, PROTOCOL, RATE, append_jsonl, canonical_close, seal_hashlib  # noqa: E402
 from brain.mce_contract import evaluate_mce_contract  # noqa: E402
 from brain.subagent_4b_swarm import run_4b_swarm  # noqa: E402
-from ports.workflows.tri_pack_orchestrator import run_tri_pack_4b_pipeline  # noqa: E402
+from ports.workflows.tri_pack_orchestrator import (  # noqa: E402
+    run_tri_pack_4b_pipeline,
+    run_tri_pack_autonomy_maintenance,
+)
 
 
 def run_campaign(
@@ -41,13 +44,22 @@ def run_campaign(
         md.mkdir(parents=True, exist_ok=True)
         vd.mkdir(parents=True, exist_ok=True)
 
-        tri = run_tri_pack_4b_pipeline(
-            workflow_id=f"campaign-{mode}",
-            mesh_dir=md,
-            vault_dir=vd,
-            db_path=tmp / "campaign_temporal.sqlite3",
-            write_ledger=write_ledger,
-        )
+        if mode == "autonomy":
+            tri = run_tri_pack_autonomy_maintenance(
+                workflow_id=f"campaign-{mode}",
+                mesh_dir=md,
+                vault_dir=vd,
+                db_path=tmp / "campaign_temporal.sqlite3",
+                write_ledger=write_ledger,
+            )
+        else:
+            tri = run_tri_pack_4b_pipeline(
+                workflow_id=f"campaign-{mode}",
+                mesh_dir=md,
+                vault_dir=vd,
+                db_path=tmp / "campaign_temporal.sqlite3",
+                write_ledger=write_ledger,
+            )
         swarm = run_4b_swarm(
             prompt=f"4B local campaign tick mode={mode}",
             prefer=prefer,
@@ -86,6 +98,9 @@ def run_campaign(
 def selftest() -> Dict[str, Any]:
     res = run_campaign(mode="selftest", prefer="fallback", write_ledger=False)
     assert res["ok"] is True and res["temporal_replay_drift"] == 0 and res["model_pull"] is False
+    aut = run_campaign(mode="autonomy", prefer="fallback", write_ledger=False)
+    assert aut["ok"] is True and aut["temporal_replay_drift"] == 0 and aut["model_pull"] is False
+    res["autonomy_mode_close"] = aut["close"]
     res["selftest"] = "PASS"
     return res
 

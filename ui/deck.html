@@ -1,12 +1,282 @@
 <!doctype html>
+<!-- JuniorDeck UI — open-source adroit equal for end users. MIT (JuniorCloud LLC). Single file, zero CDN, loopback-only, works offline standalone: open deck.html, trit-pack pads/keys, gamma, calendar, M4 panels. No account, no cloud, no telemetry. -->
+<html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>JuniorDeck</title>
-<link rel="stylesheet" href="home.css">
-<header><a class="tab" href="gaia.html">Gaia</a><a class="tab on" href="deck.html">Deck</a><a class="tab" href="field.html">StoneField</a><a class="tab" href="koirig.html">Koirig</a></header>
+<title>JuniorDeck — Goldend Control</title>
+<style>
+  :root{--bg:#09090b;--panel:#121214;--line:#2a2a2e;--ink:#ecece8;--mut:#9a9a94;
+        --neg:#e07a4a;--pos:#7ab8e0;--accent:#2a3358;--ok:#7fc97f}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 ui-sans-serif,system-ui,sans-serif}
+  header{display:flex;gap:8px;align-items:center;padding:12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  a.tab{color:var(--ink);text-decoration:none;padding:8px 12px;border-radius:10px}
+  a.tab.on{background:var(--accent)}
+  header .proto{margin-left:auto;color:var(--mut);font-size:12px}
+  main{display:grid;grid-template-columns:minmax(300px,460px) 1fr;gap:12px;padding:12px;max-width:1280px;margin:0 auto}
+  @media(max-width:820px){main{grid-template-columns:1fr}}
+  .panel{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--panel);margin-bottom:12px}
+  .panel h2{margin:0 0 8px;font-size:15px}
+  .panel h3{margin:12px 0 6px;font-size:13px;color:var(--mut)}
+  canvas{width:100%;height:auto;display:block;background:#0d0d10;border:1px solid var(--line);border-radius:10px;cursor:pointer;touch-action:manipulation}
+  .chip{display:inline-block;border:1px solid var(--mut);border-radius:14px;padding:4px 10px;margin:4px 6px 0 0;font-size:12px}
+  .chip.ember{border-color:var(--neg)}
+  table{border-collapse:collapse;width:100%}
+  td,th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  th{color:var(--mut);font-weight:600;font-size:12px}
+  .num{font-variant-numeric:tabular-nums;text-align:right}
+  label.sl{display:grid;grid-template-columns:92px 1fr 56px;gap:8px;align-items:center;margin:8px 0}
+  input[type=range]{width:100%}
+  button{background:var(--accent);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:7px 12px;cursor:pointer;margin:4px 6px 0 0}
+  button.ghost{background:transparent}
+  pre{margin:0;white-space:pre-wrap;word-break:break-word;font-size:12px;max-height:260px;overflow:auto}
+  .mut{color:var(--mut)} .src{font-size:11px;color:var(--mut)}
+  .src.live{color:var(--ok)} .src.off{color:var(--neg)}
+  .cal td:first-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+  .cal tr.now td{background:var(--accent)}
+  footer{padding:12px;color:var(--mut);font-size:12px;border-top:1px solid var(--line)}
+  code{font-family:ui-monospace,monospace;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <a class="tab" href="gaia.html">Gaia</a><a class="tab on" href="deck.html">Deck</a>
+  <a class="tab" href="field.html">StoneField</a><a class="tab" href="koirig.html">Koirig</a>
+  <span class="proto">goldend-osai-omega/1 · rate 0.05 · loopback 127.0.0.1 · zero CDN</span>
+</header>
 <main>
-<div class="panel"><p>Own identity. Geode cluster. Not Gaia. cad/deck_shell_field.scad is not rendered.</p>
-<table><tr><td>MX 0-15</td><td>note</td></tr><tr><td>pads 16-23</td><td>step</td></tr><tr><td>ADC 26-29</td><td>gamma filter clock mix</td></tr><tr><td>10.1 in DSI</td><td>surface</td></tr></table>
-<span class="chip">rings</span><span class="chip">geode</span><span class="chip ember">grooves</span></div>
-<div class="panel"><p>status: flashed false. live false. dma_present false. admit false.</p></div>
+  <section>
+    <div class="panel">
+      <h2>Deck shell — top view <span class="mut">(cad/deck_shell_field.scad, mm)</span></h2>
+      <canvas id="deck" width="504" height="823" aria-label="JuniorDeck top view, clickable trit pads and keys"></canvas>
+      <p class="mut">Click a pad/key to cycle trit state <b style="color:var(--neg)">−1</b> →
+        <b>0</b> → <b style="color:var(--pos)">+1</b>.
+        Shell 252×411.4 · pad well 104 · keys 158.4 · display 218×137 · wall 3 · h 16.</p>
+      <div>
+        <span class="chip">4×4 pads · pitch 24 · d18 · rings d24/d28</span>
+        <span class="chip">8×8 keys · pitch 19.05 · cut 14</span>
+        <span class="chip ember">trit-flow grooves</span>
+        <span class="chip">ADC 26–29 · d8</span>
+      </div>
+      <h3>Trit field (80 cells)</h3>
+      <table>
+        <tr><th>pos</th><th>neg</th><th>zero</th><th>energy</th><th>mean</th></tr>
+        <tr><td class="num" id="tPos">0</td><td class="num" id="tNeg">0</td>
+            <td class="num" id="tZero">80</td><td class="num" id="tEnergy">0.000</td>
+            <td class="num" id="tMean">0.000</td></tr>
+      </table>
+      <p>I2_S pack (LSB-first, 0→00 +1→01 −1→10):<br><code id="tPack">—</code></p>
+      <button id="btnClear" class="ghost" type="button">Clear field</button>
+      <button id="btnWave" type="button">Golden wave seed</button>
+    </div>
+    <div class="panel">
+      <h2>Gamma <span class="mut">(ADC 26–29: filter · clock · mix · threshold)</span></h2>
+      <label class="sl">γ threshold <input id="gThr" type="range" min="0" max="100" value="50"><span class="num" id="gThrV">0.50</span></label>
+      <label class="sl">filter <input id="gFlt" type="range" min="0" max="100" value="50"><span class="num" id="gFltV">0.50</span></label>
+      <label class="sl">clock <input id="gClk" type="range" min="0" max="100" value="50"><span class="num" id="gClkV">0.50</span></label>
+      <label class="sl">mix <input id="gMix" type="range" min="0" max="100" value="50"><span class="num" id="gMixV">0.50</span></label>
+      <p class="mut">Winsor-P95 → junior_absmean: trit = sign(x) when |x| &gt; 0.5·γ.
+        Effective threshold <b id="gEff">0.250</b>. Local control state only — no socket, no mint, no fetch.</p>
+      <table>
+        <tr><td>MX 0–15</td><td>note (4×4 pads)</td></tr>
+        <tr><td>pads 16–23</td><td>step</td></tr>
+        <tr><td>ADC 26–29</td><td>gamma · filter · clock · mix</td></tr>
+        <tr><td>10.1 in DSI</td><td>surface 218×137</td></tr>
+        <tr><td>status</td><td>flashed false · live false · dma_present false · admit false</td></tr>
+      </table>
+    </div>
+  </section>
+  <section>
+    <div class="panel">
+      <h2>CalendarOrchestrator <span class="mut">ET grid</span></h2>
+      <table class="cal" id="cal">
+        <tr><th>ET</th><th>slot</th><th>role</th></tr>
+        <tr data-et="07:05"><td>07:05</td><td>QuantLock</td><td>quant lock window 07:05–09:05 Indianapolis</td></tr>
+        <tr data-et="08:00"><td>08:00</td><td>FSD</td><td>drive / field systems</td></tr>
+        <tr data-et="12:00"><td>12:00</td><td>PinSync</td><td>registry pin sync, 25 pins</td></tr>
+        <tr data-et="13:00"><td>13:00</td><td>T67</td><td>juniorctl T67+ slice</td></tr>
+        <tr data-et="16:45"><td>16:45</td><td>Audit</td><td>daily audit; Flagstaff 6-vote</td></tr>
+      </table>
+      <p class="mut">Now ET: <b id="etNow">—</b> · next slot: <b id="etNext">—</b></p>
+    </div>
+    <div class="panel">
+      <h2>M4 local model <span class="src off">offline fallback — measured on M4, not this host</span></h2>
+      <table>
+        <tr><td>model</td><td>4B class · 3.322B params · TQ2_0</td><td class="num">1.032 GB</td></tr>
+        <tr><td>resident @32k ctx</td><td>weights + KV + runtime</td><td class="num">3.657 GB</td></tr>
+        <tr><td>fits 16 GB</td><td>headroom</td><td class="num">12.343 GB</td></tr>
+        <tr><td>tripack close</td><td><code>c869849457b76fd5</code> · drift</td><td class="num">0</td></tr>
+        <tr><td>Betti</td><td>b0 / b1</td><td class="num">1 / 67</td></tr>
+        <tr><td>FEP</td><td>free-energy proxy</td><td class="num">0.186 → 0.004</td></tr>
+        <tr><td>agy</td><td>local agent model</td><td class="num">qwen3.5:9b</td></tr>
+      </table>
+    </div>
+    <div class="panel"><h2>MCE status <span class="src" data-src="/api/mce/status">…</span></h2><pre data-api="/api/mce/status">loading…</pre></div>
+    <div class="panel"><h2>Registry pins <span class="src" data-src="/api/registry/pins">…</span></h2><pre data-api="/api/registry/pins">loading…</pre></div>
+    <div class="panel"><h2>Security posture <span class="src" data-src="/api/security/posture">…</span></h2><pre data-api="/api/security/posture">loading…</pre></div>
+    <div class="panel"><h2>Agent status <span class="src" data-src="/api/agent/status">…</span></h2><pre data-api="/api/agent/status">loading…</pre></div>
+    <div class="panel"><h2>Brain status <span class="src" data-src="/api/brain/status">…</span></h2><pre data-api="/api/brain/status">loading…</pre></div>
+    <button id="btnRefresh" type="button">Refresh API panels</button>
+  </section>
 </main>
+<footer>
+  Goldend goldend-osai-omega/1 · rate 0.05 · flags mint/socket/fetch/model_pull/ue5_launch/ml_kem = false ·
+  bind 127.0.0.1 only · zero CDN, no external requests · watts measured=false unless labelled M4.
+</footer>
+<script>
+"use strict";
+/* Geometry cad/deck_shell_field.scad (mm): pad_p=24 pad_d=18 n=4 wall=3 h=16 well=104;
+   key_p=19.05 kn=8 kcut=14 keys=158.4; W=252 H=411.4; display 218x137 */
+var WALL=3,PAD_P=24,PAD_D=18,N=4,WELL=104,KEY_P=19.05,KN=8,KCUT=14,KEYS=158.4;
+var W=252,H=411.4,DISP_W=218,DISP_H=137;
+var cv=document.getElementById("deck"),ctx=cv.getContext("2d");
+var SCALE=cv.width/W;
+function X(mm){return mm*SCALE;} function Y(mm){return mm*SCALE;}
+var pads=[],keys=[],i,j;
+for(j=0;j<N;j++)for(i=0;i<N;i++)
+  pads.push({cx:WALL+8+i*PAD_P,cy:WALL+8+j*PAD_P,r:PAD_D/2,trit:0,kind:"pad",idx:j*N+i});
+for(j=0;j<KN;j++)for(i=0;i<KN;i++)
+  keys.push({x:WALL+3+i*KEY_P+(KEY_P-KCUT)/2,y:WALL+WELL+WALL+3+j*KEY_P+(KEY_P-KCUT)/2,
+             s:KCUT,trit:0,kind:"key",idx:j*KN+i});
+var cells=pads.concat(keys);
+var COL={"-1":"#e07a4a","0":"#3a3a36","1":"#7ab8e0"};
+function draw(){
+  ctx.clearRect(0,0,cv.width,cv.height);
+  ctx.fillStyle="#16161a";ctx.strokeStyle="#45454c";ctx.lineWidth=2;
+  ctx.beginPath();ctx.rect(X(0.5),Y(0.5),X(W-1),Y(H-1));ctx.fill();ctx.stroke();
+  ctx.fillStyle="#101014";ctx.strokeStyle="#2a2a2e";ctx.lineWidth=1;
+  ctx.beginPath();ctx.rect(X(WALL),Y(WALL),X(WELL+0.4),X(WELL+0.4));ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.rect(X(WALL),Y(WALL+WELL+WALL),X(KEYS+0.4),X(KEYS+0.4));ctx.fill();ctx.stroke();
+  ctx.strokeStyle="#8a5a3a";ctx.lineWidth=Math.max(1,X(1.6));
+  pads.forEach(function(p){
+    var right=pads[p.idx+1],down=pads[p.idx+N];
+    if(p.idx%N<N-1&&right){ctx.beginPath();ctx.moveTo(X(p.cx),Y(p.cy));ctx.lineTo(X(right.cx),Y(right.cy));ctx.stroke();}
+    if(down){ctx.beginPath();ctx.moveTo(X(p.cx),Y(p.cy));ctx.lineTo(X(down.cx),Y(down.cy));ctx.stroke();}
+  });
+  pads.forEach(function(p){
+    [[PAD_D+10,"#3d3d44"],[PAD_D+6,"#55555e"]].forEach(function(r){
+      ctx.strokeStyle=r[1];ctx.lineWidth=X(1.6);
+      ctx.beginPath();ctx.arc(X(p.cx),Y(p.cy),X(r[0]/2-0.8),0,Math.PI*2);ctx.stroke();
+    });
+    ctx.fillStyle=COL[String(p.trit)];ctx.strokeStyle="#0a0a0c";ctx.lineWidth=1;
+    ctx.beginPath();ctx.arc(X(p.cx),Y(p.cy),X(p.r),0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.fillStyle="#ecece8";ctx.font="bold "+X(5)+"px ui-monospace,monospace";
+    ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText(p.trit>0?"+1":String(p.trit),X(p.cx),Y(p.cy));
+  });
+  keys.forEach(function(k){
+    ctx.fillStyle=COL[String(k.trit)];ctx.strokeStyle="#0a0a0c";ctx.lineWidth=1;
+    ctx.beginPath();ctx.rect(X(k.x),Y(k.y),X(k.s),X(k.s));ctx.fill();ctx.stroke();
+    if(k.trit!==0){ctx.fillStyle="#ecece8";ctx.font="bold "+X(4.4)+"px ui-monospace,monospace";
+      ctx.textAlign="center";ctx.textBaseline="middle";
+      ctx.fillText(k.trit>0?"+":"−",X(k.x+k.s/2),Y(k.y+k.s/2));}
+  });
+  var dy=WALL+WELL+WALL+KEYS+WALL;
+  ctx.fillStyle="#0b1220";ctx.strokeStyle="#2a3358";ctx.lineWidth=2;
+  ctx.beginPath();ctx.rect(X(WALL),Y(dy),X(DISP_W),Y(DISP_H));ctx.fill();ctx.stroke();
+  ctx.fillStyle="#7ab8e0";ctx.font=X(6)+"px ui-monospace,monospace";ctx.textAlign="left";ctx.textBaseline="alphabetic";
+  ctx.fillText("10.1in DSI 218x137",X(WALL+6),Y(dy+12));
+  ctx.fillStyle="#9a9a94";ctx.font=X(5)+"px ui-monospace,monospace";
+  ctx.fillText("goldend-osai-omega/1 rate 0.05",X(WALL+6),Y(dy+24));
+  ctx.fillText("tripack c869849457b76fd5 drift 0",X(WALL+6),Y(dy+36));
+  for(var k=0;k<4;k++){
+    ctx.fillStyle="#0a0a0c";ctx.strokeStyle="#8a8a86";ctx.lineWidth=1;
+    ctx.beginPath();ctx.arc(X(W-14),Y(WALL+20+k*30),X(4),0,Math.PI*2);ctx.fill();ctx.stroke();
+  }
+  ctx.fillStyle="#9a9a94";ctx.font=X(4.4)+"px ui-monospace,monospace";ctx.textAlign="center";
+  ctx.fillText("ADC",X(W-14),Y(WALL+12));
+  ctx.fillStyle="#0a0a0c";
+  ctx.beginPath();ctx.rect(X(0),Y(WALL),X(2.2),Y(H-WALL*2));ctx.fill();
+  updateStats();
+}
+function packI2S(){
+  var out=[];
+  for(var b=0;b<cells.length;b+=4){
+    var byte=0;
+    for(var t=0;t<4;t++){
+      var v=cells[b+t]?cells[b+t].trit:0;
+      byte|=(v>0?1:(v<0?2:0))<<(2*t);
+    }
+    out.push(("0"+byte.toString(16)).slice(-2));
+  }
+  return out.join("");
+}
+function updateStats(){
+  var pos=0,neg=0,sum=0;
+  cells.forEach(function(c){if(c.trit>0)pos++;else if(c.trit<0)neg++;sum+=c.trit;});
+  document.getElementById("tPos").textContent=pos;
+  document.getElementById("tNeg").textContent=neg;
+  document.getElementById("tZero").textContent=cells.length-pos-neg;
+  document.getElementById("tEnergy").textContent=((pos+neg)/cells.length).toFixed(3);
+  document.getElementById("tMean").textContent=(sum/cells.length).toFixed(3);
+  document.getElementById("tPack").textContent=packI2S();
+}
+cv.addEventListener("click",function(ev){
+  var r=cv.getBoundingClientRect();
+  var mx=(ev.clientX-r.left)/r.width*W,my=(ev.clientY-r.top)/r.height*H;
+  for(var n=0;n<cells.length;n++){
+    var c=cells[n],hit=false;
+    if(c.kind==="pad"){var dx=mx-c.cx,dy=my-c.cy;hit=dx*dx+dy*dy<=c.r*c.r;}
+    else hit=mx>=c.x&&mx<=c.x+c.s&&my>=c.y&&my<=c.y+c.s;
+    if(hit){c.trit=c.trit>=1?-1:c.trit+1;draw();return;}
+  }
+});
+document.getElementById("btnClear").addEventListener("click",function(){
+  cells.forEach(function(c){c.trit=0;});draw();
+});
+document.getElementById("btnWave").addEventListener("click",function(){
+  cells.forEach(function(c,n){var s=Math.sin(n*2.399963);c.trit=s>0.5?1:(s<-0.5?-1:0);});draw();
+});
+[["gThr","gThrV"],["gFlt","gFltV"],["gClk","gClkV"],["gMix","gMixV"]].forEach(function(p){
+  var el=document.getElementById(p[0]);
+  el.addEventListener("input",function(){
+    var v=el.value/100;
+    document.getElementById(p[1]).textContent=v.toFixed(2);
+    if(p[0]==="gThr")document.getElementById("gEff").textContent=(0.5*v).toFixed(3);
+  });
+});
+function tickCalendar(){
+  var et=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",hour12:false,
+    hour:"2-digit",minute:"2-digit",second:"2-digit"}).format(new Date());
+  document.getElementById("etNow").textContent=et;
+  var hm=et.slice(0,5),next=null;
+  var rows=document.querySelectorAll("#cal tr[data-et]");
+  rows.forEach(function(tr){tr.classList.remove("now");if(!next&&tr.dataset.et>hm)next=tr;});
+  if(!next)next=rows[0];
+  next.classList.add("now");
+  document.getElementById("etNext").textContent=next.dataset.et+" "+next.cells[1].textContent;
+}
+tickCalendar();setInterval(tickCalendar,30000);
+var FALLBACK={
+  "/api/mce/status":{offline:true,protocol:"goldend-osai-omega/1",rate:0.05,
+    tripack_close:"c869849457b76fd5",drift:0,betti:{b0:1,b1:67},fep:"0.186 -> 0.004",
+    flags:{mint:false,socket:false,fetch:false,model_pull:false,ue5_launch:false,ml_kem:false}},
+  "/api/registry/pins":{offline:true,public_repo_count:25,pin_live:19,
+    note:"M4 fallback; live panel needs desktop_server on 127.0.0.1"},
+  "/api/security/posture":{offline:true,bind:"127.0.0.1",votes:"6/6",secret_hits:0,
+    flags:{mint:false,socket:false,fetch:false,model_pull:false,ue5_launch:false,ml_kem:false}},
+  "/api/agent/status":{offline:true,agy:"qwen3.5:9b",model:"4B 3.322B TQ2_0 1.032GB",
+    resident_32k_gb:3.657,fits_16gb:true},
+  "/api/brain/status":{offline:true,betti:{b0:1,b1:67},fep:"0.186 -> 0.004",svd_removed:true}
+};
+function loadPanel(path){
+  var pre=document.querySelector('pre[data-api="'+path+'"]');
+  var src=document.querySelector('[data-src="'+path+'"]');
+  fetch(path,{headers:{"Accept":"application/json"}}).then(function(r){
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    return r.json();
+  }).then(function(d){
+    src.textContent="live · "+path;src.className="src live";
+    pre.textContent=JSON.stringify(d,null,2).slice(0,4000);
+  }).catch(function(e){
+    src.textContent="offline fallback (M4) · "+path+" · "+e.message;src.className="src off";
+    pre.textContent=JSON.stringify(FALLBACK[path]||{offline:true},null,2);
+  });
+}
+function loadAll(){Object.keys(FALLBACK).forEach(loadPanel);}
+document.getElementById("btnRefresh").addEventListener("click",loadAll);
+draw();loadAll();
+</script>
+</body>
+</html>

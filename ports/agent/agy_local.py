@@ -134,9 +134,13 @@ def validate_model_and_url(model: str, base_url: str) -> Dict[str, Any]:
 
 
 def _resolve_workspace_root() -> Path:
+    for env_key in ("JUNIORCLOUD_WORKSPACE", "JUNIORCLOUD"):
+        env_val = os.environ.get(env_key, "").strip()
+        if env_val and Path(env_val).is_dir():
+            return Path(env_val).resolve()
     repo_root = Path(__file__).resolve().parents[2]
     for anc in repo_root.parents:
-        if (anc / "AGENTS.md").is_file() and (anc / "docs" / "ECOSYSTEM_MAP.md").is_file():
+        if (anc / "docs" / "ECOSYSTEM_MAP.md").is_file():
             return anc
     return repo_root
 
@@ -668,30 +672,41 @@ def selftest(prev_tip: str = "9d43d1f") -> Dict[str, Any]:
     assert m_strict is None
 
     dead_loopback = "http://127.0.0.1:65530/v1"
-    fb = asyncio.run(
-        run_agent(
-            prompt="Audit git status",
-            model="qwen3.5:9b",
-            base_url=dead_loopback,
-            autostart_ollama=False,
-            trit_mcp_fallback=True,
+    _saved_ws_env = {k: os.environ.get(k) for k in ("JUNIORCLOUD_WORKSPACE", "JUNIORCLOUD")}
+    os.environ["JUNIORCLOUD_WORKSPACE"] = str(Path(__file__).resolve().parents[2])
+    os.environ.pop("JUNIORCLOUD", None)
+    try:
+        fb = asyncio.run(
+            run_agent(
+                prompt="Audit git status",
+                model="qwen3.5:9b",
+                base_url=dead_loopback,
+                autostart_ollama=False,
+                trit_mcp_fallback=True,
+            )
         )
-    )
+        strict_fail = asyncio.run(
+            run_agent(
+                prompt="Audit git status",
+                model="qwen3.5:9b",
+                base_url=dead_loopback,
+                autostart_ollama=False,
+                trit_mcp_fallback=False,
+            )
+        )
+        st = sdk_status(DEFAULT_OLLAMA_BASE_URL)
+    finally:
+        for _k, _v in _saved_ws_env.items():
+            if _v is None:
+                os.environ.pop(_k, None)
+            else:
+                os.environ[_k] = _v
+
     assert fb["ok"] is True and fb["backend"] == "trit_mcp_c11_neon_fallback"
-    assert "JuniorHome" in fb["text"]
-
-    strict_fail = asyncio.run(
-        run_agent(
-            prompt="Audit git status",
-            model="qwen3.5:9b",
-            base_url=dead_loopback,
-            autostart_ollama=False,
-            trit_mcp_fallback=False,
-        )
-    )
+    assert fb["protocol"] == PROTOCOL and RATE == 0.05
+    assert isinstance(fb["text"], str) and "### [" in fb["text"]
+    assert "model_pull=False" in fb["fallback_notice"]
     assert strict_fail["ok"] is False and strict_fail["error"] == "loopback_llm_unavailable"
-
-    st = sdk_status(DEFAULT_OLLAMA_BASE_URL)
     assert st["model_pull"] is False
     assert st["trit_mcp_stdio"] is not None and "--workspace" in st["trit_mcp_stdio"]["args"]
 

@@ -3,13 +3,15 @@
 # Protocol: goldend-osai-omega/1
 """Activepieces (MIT) Zapier-Style Trigger-Action Automation & MCP Toolkit Hub.
 
-6 Local Pieces (zero cloud SaaS keys, 127.0.0.1 only):
-  piece:junior-mce       (evaluate_mce, governor_check, web3node_mce_step)
-  piece:trit-pack        (winsor_pack, pack_4b_manifest, ham_pq_drift)
-  piece:temporal-durable (start_workflow, signal_workflow, query_workflow)
-  piece:subagent-swarm   (run_4b_swarm, run_olympus_swarm)
-  piece:calc-fastpath    (calc_chore)
-  piece:obsidian-vault   (write_close_note, fetch_search, memsys_store)
+8 Local Pieces (zero cloud SaaS keys, 127.0.0.1 only):
+  piece:junior-mce             (evaluate_mce, governor_check, web3node_mce_step)
+  piece:trit-pack              (winsor_pack, pack_4b_manifest, ham_pq_drift)
+  piece:temporal-durable       (start_workflow, signal_workflow, query_workflow)
+  piece:subagent-swarm         (run_4b_swarm, run_olympus_swarm)
+  piece:calc-fastpath          (calc_chore)
+  piece:obsidian-vault         (write_close_note, fetch_search, memsys_store)
+  piece:goldend-bus            (filter_land_sea_frame, goldend_sim_step, t67_kinship_hdr, evaluate_land_vs_sea_mce)
+  piece:touring-sea-federation (touring_sea_cycle, calendar_et_slot, envelope_worker_check, doctor_readiness)
 
 4 Trigger Types: webhook_loopback | schedule_et | ledger_event | mcp_tool_call
 Enforces America/Indiana/Indianapolis 07:05-09:05 ET quant-window non-interference lock.
@@ -140,10 +142,9 @@ class ActivepiecesTritHub:
             return {"ok": True, "i2s_hex": pk["i2s_hex"], "energy": pk["energy"], "n": pk["n"]}
 
         def _pack_4b(p: Dict[str, Any]) -> Dict[str, Any]:
-            from bitnet_mlx.core.trit_pack_4b import pack_4b_manifest  # type: ignore[import-not-found]
+            from ports.workflows.temporal_trit_durable import pack_4b_slices
 
-            m = pack_4b_manifest(tier="T0", seed=int(p.get("seed", 4)))
-            return {"ok": True, "total_trits": m["total_trits"], "sha256_16": m["sha256"][:16], "close": m["close"]}
+            return pack_4b_slices(seed=int(p.get("seed", 4)))
 
         def _ham_drift(p: Dict[str, Any]) -> Dict[str, Any]:
             a = junior_absmean(text_to_fieldcore_vec(str(p.get("a", "alpha"))))
@@ -161,6 +162,7 @@ class ActivepiecesTritHub:
             from ports.workflows.temporal_trit_durable import (
                 ActivitySpec,
                 TemporalTritEngine,
+                build_durable_autonomy_maintenance_steps,
                 build_mce_land_vs_sea_goldend_steps,
                 build_olympus_steps,
             )
@@ -175,6 +177,8 @@ class ActivepiecesTritHub:
                         steps = build_olympus_steps(self.mesh_dir)
                     elif wf_type == "durable_mce_land_vs_sea_goldend":
                         steps = build_mce_land_vs_sea_goldend_steps(self.mesh_dir, self.vault_dir, temp_c_override=50.0)
+                    elif wf_type == "durable_autonomy_maintenance":
+                        steps = build_durable_autonomy_maintenance_steps(self.mesh_dir, self.vault_dir)
                     else:
                         steps = [ActivitySpec("ap_step_pack", lambda _c: {"ok": True, "stage": "pack"})]
                     r = eng.execute_workflow(wf_id, wf_type, {"source": "activepieces"}, steps)
@@ -306,6 +310,70 @@ class ActivepiecesTritHub:
             "evaluate_land_vs_sea_mce": _lvs_mce_act,
         }
 
+        # 8. piece:touring-sea-federation (Touring x SeaCraft shoreline handoff + ET CalendarOrchestrator + Doctor)
+        def _touring_sea_act(p: Dict[str, Any]) -> Dict[str, Any]:
+            from kernel.engines.federation_touring_sea_rail import run_touring_sea_federation_cycle
+
+            r = run_touring_sea_federation_cycle(max_ticks=int(p.get("ticks", 1200)))
+            return {
+                "ok": bool(r["ok"]),
+                "land_vehicle": r["land_vehicle"],
+                "sea_vehicle": r["sea_vehicle"],
+                "winner": r["winner"],
+                "coop_complete": r["coop_complete"],
+                "close": r["close"],
+            }
+
+        def _calendar_slot_act(p: Dict[str, Any]) -> Dict[str, Any]:
+            from kernel.engines.calendar_automation_rail import run_calendar_automation_slot
+
+            r = run_calendar_automation_slot(
+                slot_name=str(p.get("slot", "Audit")),
+                et_hhmm=str(p["et_hhmm"]) if p.get("et_hhmm") else None,
+                governor_state_override=str(p["governor_state"]) if p.get("governor_state") else "NOMINAL",
+                recent_commit_hours=float(p.get("recent_commit_hours", 24.0)),
+            )
+            return {
+                "ok": bool(r["ok"]),
+                "slot": r["slot"]["slot"],
+                "build_forward_status": r["build_forward_status"],
+                "close": r["close"],
+            }
+
+        def _env_worker_act(p: Dict[str, Any]) -> Dict[str, Any]:
+            from junioros.envelope_worker import run_isolated_compute_head
+
+            r = run_isolated_compute_head(
+                head_id=str(p.get("head_id", "i2sd_packer")),
+                module_name="ports.trit_gates",
+                callable_name="gaia_receipt",
+                governor_state=str(p.get("governor_state", "NOMINAL")),
+            )
+            return {
+                "ok": bool(r["ok"]),
+                "admitted": bool(r.get("admitted")),
+                "governor_state": r["governor_state"],
+                "close": str((r.get("result") or {}).get("close", "")),
+            }
+
+        def _doctor_act(_p: Dict[str, Any]) -> Dict[str, Any]:
+            from scripts.juniorhome_doctor import run_doctor
+
+            r = run_doctor()
+            return {
+                "ok": bool(r["ok"]),
+                "ui_html_count": r["ui_html_count"],
+                "bundled_goldens": r["bundled_goldens"],
+                "close": r["close"],
+            }
+
+        self.pieces["piece:touring-sea-federation"] = {
+            "touring_sea_cycle": _touring_sea_act,
+            "calendar_et_slot": _calendar_slot_act,
+            "envelope_worker_check": _env_worker_act,
+            "doctor_readiness": _doctor_act,
+        }
+
     def _register_builtin_flows(self) -> None:
         self.flows = {
             "4b_trit_automation": {
@@ -358,6 +426,30 @@ class ActivepiecesTritHub:
                         "start_workflow",
                         {"workflow_id": "ap-lvs-goldend", "workflow_type": "durable_mce_land_vs_sea_goldend"},
                     ),
+                ],
+            },
+            "touring_sea_shoreline_handoff": {
+                "description": "Execute Touring x SeaCraft 1/60 shoreline handoff, Winsor-P95 pack, and Obsidian close note.",
+                "trigger_type": "mcp_tool_call",
+                "touches_quant": False,
+                "steps": [
+                    ("piece:touring-sea-federation", "touring_sea_cycle", {"ticks": 1200}),
+                    ("piece:trit-pack", "winsor_pack", {"text": "touring_sea_shoreline_handoff"}),
+                    (
+                        "piece:obsidian-vault",
+                        "write_close_note",
+                        {"slug": "ap_touring_sea", "title": "Touring x SeaCraft Shoreline Handoff"},
+                    ),
+                ],
+            },
+            "calendar_et_autonomy_cycle": {
+                "description": "Execute CalendarOrchestrator ET DAG slot, isolated envelope worker check, and offline Doctor readiness.",
+                "trigger_type": "schedule_et",
+                "touches_quant": False,
+                "steps": [
+                    ("piece:touring-sea-federation", "calendar_et_slot", {"slot": "Audit", "et_hhmm": "16:45"}),
+                    ("piece:touring-sea-federation", "envelope_worker_check", {"head_id": "i2sd_packer", "governor_state": "NOMINAL"}),
+                    ("piece:touring-sea-federation", "doctor_readiness", {}),
                 ],
             },
         }
@@ -472,6 +564,23 @@ class ActivepiecesTritHub:
                 },
             }
         )
+        tools.append(
+            {
+                "name": "ap_piece_touring_sea_cycle",
+                "description": "Activepieces piece:touring-sea-federation deterministic Touring x SeaCraft shoreline handoff.",
+                "inputSchema": {"type": "object", "properties": {"ticks": {"type": "integer"}}},
+            }
+        )
+        tools.append(
+            {
+                "name": "ap_piece_calendar_et_slot",
+                "description": "Activepieces piece:touring-sea-federation CalendarOrchestrator ET DAG slot runner.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {"slot": {"type": "string"}, "et_hhmm": {"type": "string"}},
+                },
+            }
+        )
         return tools
 
     def call_mcp_tool(self, tool_name: str, arguments: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
@@ -488,6 +597,10 @@ class ActivepiecesTritHub:
             return self.pieces["piece:trit-pack"]["winsor_pack"](args)
         if tool_name == "ap_piece_goldend_sim_step":
             return self.pieces["piece:goldend-bus"]["goldend_sim_step"](args)
+        if tool_name == "ap_piece_touring_sea_cycle":
+            return self.pieces["piece:touring-sea-federation"]["touring_sea_cycle"](args)
+        if tool_name == "ap_piece_calendar_et_slot":
+            return self.pieces["piece:touring-sea-federation"]["calendar_et_slot"](args)
         raise ValueError(f"Unknown Activepieces MCP tool: {tool_name}")
 
 
@@ -500,7 +613,7 @@ def selftest() -> Dict[str, Any]:
         md.mkdir(parents=True)
         vd.mkdir(parents=True)
         hub = ActivepiecesTritHub(mesh_dir=md, vault_dir=vd, write_ledger=True)
-        assert len(hub.pieces) == 7
+        assert len(hub.pieces) == 8
 
         # 1. Non-quant flow runs even inside 07:30 ET window
         r_calc = hub.run_flow("calc_vault_sync", trigger_type="schedule_et", et_hhmm="07:30")
@@ -524,13 +637,21 @@ def selftest() -> Dict[str, Any]:
         r_lvs = hub.run_flow("land_vs_sea_mce_goldend", trigger_type="ledger_event")
         assert r_lvs["ok"] is True and len(r_lvs["steps"]) == 4
 
+        # 3c. Touring x SeaCraft shoreline handoff + ET CalendarOrchestrator autonomy cycle
+        r_ts = hub.run_flow("touring_sea_shoreline_handoff", trigger_type="mcp_tool_call")
+        assert r_ts["ok"] is True and r_ts["steps"][0]["output"]["land_vehicle"] == "Touring"
+        r_cal = hub.run_flow("calendar_et_autonomy_cycle", trigger_type="schedule_et", et_hhmm="16:45")
+        assert r_cal["ok"] is True and len(r_cal["steps"]) == 3
+
         # 4. MCP Toolkit export & round-trip call
         tools = hub.as_mcp_tools()
-        assert len(tools) >= 6
+        assert len(tools) >= 10
         mcp_out = hub.call_mcp_tool("ap_flow_calc_vault_sync", {})
         assert mcp_out["ok"] is True
         mcp_sim = hub.call_mcp_tool("ap_piece_goldend_sim_step", {"ticks": 4, "elev": True})
         assert mcp_sim["ok"] is True and mcp_sim["scale_knockback"] is False
+        mcp_ts = hub.call_mcp_tool("ap_piece_touring_sea_cycle", {"ticks": 1200})
+        assert mcp_ts["ok"] is True and mcp_ts["land_vehicle"] == "Touring" and mcp_ts["sea_vehicle"] == "SeaCraft"
 
     note = (
         f"receipt: activepieces_trit_flows selftest | pieces={len(hub.pieces)} | tools={len(tools)} "

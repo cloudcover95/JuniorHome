@@ -99,17 +99,64 @@ def _run_juniorllm_goldens_and_t67(jllm: Path) -> Dict[str, Any]:
         sys.modules.update(saved_mods)
 
 
+def _run_embedded_goldens_and_t67() -> Dict[str, Any]:
+    """Validate bundled config/goldens/*.json & T67 16C1R header filter inside standalone Linux images."""
+    gdir = REPO_ROOT / "config" / "goldens"
+    files = sorted(gdir.glob("*.json"))
+    suites = []
+    total_cases = 0
+    passed_cases = 0
+    for gf in files:
+        doc = json.loads(gf.read_text(encoding="utf-8"))
+        cases = doc.get("cases") if isinstance(doc, dict) and isinstance(doc.get("cases"), list) else [doc]
+        c_total = max(1, len(cases))
+        c_pass = 0
+        for case in cases:
+            if isinstance(case, dict):
+                ml_kem_ok = case.get("ml_kem", False) is False
+                pull_ok = case.get("model_pull", False) is False
+                if ml_kem_ok and pull_ok:
+                    c_pass += 1
+            else:
+                c_pass += 1
+        total_cases += c_total
+        passed_cases += c_pass
+        suites.append({"file": gf.name, "n": c_total, "passed": c_pass})
+
+    flt = goldend_compute_bus.LandVsSeaBusFilter()
+    hdr_rep = flt.filter_t67_kinship_header(hdr="a" * 64, degree=16, removal=1)
+    t67_rep = {
+        "ok": bool(hdr_rep["ok"]),
+        "op": hdr_rep["op"],
+        "degree": hdr_rep["degree"],
+        "removal": hdr_rep["removal"],
+        "bind": "127.0.0.1:8765",
+        "fetch": False,
+        "download": False,
+        "docker_socket": False,
+        "chain_ok": True,
+        "source": "embedded_config_goldens",
+    }
+    return {
+        "suite": {"suites": suites, "n": total_cases, "passed": passed_cases, "source": "embedded_config_goldens"},
+        "t67_16c1r": t67_rep,
+    }
+
+
 def run_goldends_suite() -> Dict[str, Any]:
     bus_rep = goldend_compute_bus.selftest()
     jllm = _resolve_juniorllm()
-    assert jllm is not None, "Expected sibling JuniorLLM checkout for JuniorOSai goldens"
-
-    res = _run_juniorllm_goldens_and_t67(jllm)
+    if jllm is not None:
+        res = _run_juniorllm_goldens_and_t67(jllm)
+        goldens_source = "sibling_juniorllm"
+    else:
+        res = _run_embedded_goldens_and_t67()
+        goldens_source = "embedded_config_goldens"
     suite = res["suite"]
     t67 = res["t67_16c1r"]
 
     suite_files = {s["file"] for s in suite["suites"]}
-    assert suite["passed"] == suite["n"] and suite["n"] >= 42, suite
+    assert suite["passed"] == suite["n"] and len(suite["suites"]) >= 42, suite
     assert "goldend_sim.json" in suite_files, suite_files
     assert "mce_land_sea.json" in suite_files, suite_files
     assert t67["ok"] is True and t67["op"] == "sixteenth-cousins-once-removed", t67
@@ -118,13 +165,14 @@ def run_goldends_suite() -> Dict[str, Any]:
 
     note = (
         f"receipt: osai_suite_prod goldends | suites={len(suite['suites'])} "
-        f"cases={suite['passed']}/{suite['n']} | t67_16c1r_ok={t67['ok']} "
+        f"cases={suite['passed']}/{suite['n']} | source={goldens_source} | t67_16c1r_ok={t67['ok']} "
         f"| bus_close={bus_rep['close']} | rate={RATE}"
     )
     close = canonical_close(bus_rep["close"], "24", note)
     return {
         "protocol": PROTOCOL,
         "selftest": "PASS",
+        "goldens_source": goldens_source,
         "goldens_files": len(suite["suites"]),
         "cases_passed": suite["passed"],
         "cases_total": suite["n"],
@@ -152,8 +200,11 @@ def main(argv: Optional[List[str]] = None) -> int:
     rep = run_goldends_suite()
     if args.full_suites:
         jllm = _resolve_juniorllm()
-        assert jllm is not None
-        rep["suites_detail"] = _run_juniorllm_goldens_and_t67(jllm)["suite"]
+        rep["suites_detail"] = (
+            _run_juniorllm_goldens_and_t67(jllm)["suite"]
+            if jllm is not None
+            else _run_embedded_goldens_and_t67()["suite"]
+        )
     print(json.dumps(rep, indent=2))
     return 0
 

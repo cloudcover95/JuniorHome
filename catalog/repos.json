@@ -45,5 +45,10 @@
   ],
   "companion_overlays": [
     {"name": "JuniorLLM", "role": "engine-overlay", "visibility": "private", "dir": "rails/linux os-release.junior juniorctl"}
+  ],
+  "federation_triad": [
+    {"name": "goldend", "role": "protocol-forward-trit-sdk", "runtime": "os", "visibility": "public", "dir": "ports/goldend_local_infer.py ports/goldend_compute_bus.py"},
+    {"name": "JuniorLand", "role": "terrestrial-kinematics-cad-envelope", "runtime": "cad", "visibility": "public", "dir": "cad/deck_dfm_gate.py kernel/engines/omega_spatial_rail.py junioros/thermal_power_governor.py"},
+    {"name": "JuniorSea", "role": "hydrodynamics-stellations-paper-liquidity", "runtime": "media", "visibility": "public", "dir": "web3node/inference_viewports.py web3node/mce_node.py kernel/engines/universal_asset_atml_rail.py"}
   ]
 }

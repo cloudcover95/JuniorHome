@@ -147,11 +147,15 @@ def evaluate_thermal_power_envelope(
     load_watts: float = 25.0,
     mesh_dir: Optional[Path] = None,
     write_ledger: bool = False,
+    load_ratio_override: Optional[float] = None,
 ) -> Dict[str, Any]:
     t0 = time.perf_counter()
     temp_c = temp_c_override if temp_c_override is not None else read_host_thermal_c()
     eff_temp = float(temp_c) if temp_c is not None else 45.0
-    load_ratio = read_host_load_ratio()
+    if load_ratio_override is None:
+        load_ratio = read_host_load_ratio()
+    else:
+        load_ratio = round(max(0.0, float(load_ratio_override)), 4)
 
     if eff_temp >= 84.0 or soc_pct < 20.0 or bus_voltage_v < 46.0:
         state = "LOW_POWER_SURVIVAL"
@@ -202,6 +206,7 @@ def ingest_bms_to_governor(
     device_ref: str = "/dev/ttyACM0",
     mesh_dir: Optional[Path] = None,
     write_ledger: bool = False,
+    load_ratio_override: Optional[float] = None,
 ) -> Dict[str, Any]:
     safe_dev = assert_safe_wired_device(device_ref)
     bms = parse_vedirect_text_frame(raw_vedirect)
@@ -212,6 +217,7 @@ def ingest_bms_to_governor(
         load_watts=bms["load_watts"],
         mesh_dir=mesh_dir,
         write_ledger=write_ledger,
+        load_ratio_override=load_ratio_override,
     )
     return {
         "ok": True,
@@ -274,10 +280,21 @@ def ingest_hid_peripheral(
 def selftest() -> Dict[str, Any]:
     with tempfile.TemporaryDirectory() as td:
         md = Path(td)
-        nom = ingest_bms_to_governor("V\t51400\nI\t-1250\nSOC\t840\nP\t64\nT\t29\n", mesh_dir=md, write_ledger=True)
-        low = ingest_bms_to_governor("V\t45200\nI\t-4500\nSOC\t150\nP\t203\nT\t34\n", mesh_dir=md, write_ledger=True)
+        nom = ingest_bms_to_governor(
+            "V\t51400\nI\t-1250\nSOC\t840\nP\t64\nT\t29\n",
+            mesh_dir=md,
+            write_ledger=True,
+            load_ratio_override=0.10,
+        )
+        low = ingest_bms_to_governor(
+            "V\t45200\nI\t-4500\nSOC\t150\nP\t203\nT\t34\n",
+            mesh_dir=md,
+            write_ledger=True,
+            load_ratio_override=0.10,
+        )
         hid = ingest_hid_peripheral("juniordeck_hid", (0.12, -0.05, 0.99), 101.2, mesh_dir=md, write_ledger=True)
         assert nom["governor"]["governor_state"] == "NOMINAL"
+        assert nom["governor"]["telemetry"]["load_ratio"] == 0.10
         assert low["governor"]["governor_state"] == "LOW_POWER_SURVIVAL"
         assert len(hid["i2s_hex"]) == 16
         rejected = False
