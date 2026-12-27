@@ -1497,7 +1497,8 @@ def build_mce_land_sea_identity() -> Dict[str, Any]:
     drift = _detect_slot26_identity_drift(probe)
     canon: Dict[str, Any] = {}
     identity_seal = ""
-    id_path = REPO_ROOT / "bench" / "landsea" / "identity.py"    prev_dont_write = sys.dont_write_bytecode
+    id_path = REPO_ROOT / "bench" / "landsea" / "identity.py"
+    prev_dont_write = sys.dont_write_bytecode
     sys.dont_write_bytecode = True
     try:
         if id_path.is_file():
@@ -2996,7 +2997,8 @@ def run_selftest() -> Dict[str, Any]:
 
                 mcp_call_body = json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "trit_mce_evaluate", "arguments": {}}})
                 conn.request("POST", "/api/mcp", body=mcp_call_body, headers={"Content-Type": "application/json"})
-                r = conn.getresponse()                s_mc, mcp_call = r.status, json.loads(r.read().decode("utf-8"))
+                r = conn.getresponse()
+                s_mc, mcp_call = r.status, json.loads(r.read().decode("utf-8"))
 
                 conn.request("POST", "/api/mcp", body=mcp_list_body, headers={"Content-Type": "application/json", "Origin": "https://evil.example"})
                 r = conn.getresponse()
