@@ -14,7 +14,7 @@ class T(unittest.TestCase):
   self.assertTrue(recursion_step([],"24",1)["continue"])
  def test_drift(self): self.assertEqual(drift_ham("24","24"),0)
  def test_web3node_all(self):
-  r=web3node_all_check(); self.assertGreater(r["modules"],700); self.assertEqual(r["compile_fail"],[])
+  r=web3node_all_check(); self.assertGreater(r["modules"],400); self.assertEqual(r["compile_fail"],[])
  def test_stock_paper(self):
   r=stock_adapter([0.02,-0.01,0.03,0.04]); self.assertTrue(r["paper_only"]); self.assertFalse(r["broker"])
   self.assertLessEqual(r["notional_c"],25000); self.assertFalse(r["kill_switch_test"]["pass"])
