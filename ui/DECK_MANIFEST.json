@@ -8,8 +8,8 @@
  "files": [
   {
    "path": "ui/deck.html",
-   "bytes": 16490,
-   "sha256": "a5821dd1773a023512ea6791c7f7d213c79d8d78966992a4c0aa9434799e6b71"
+   "bytes": 20954,
+   "sha256": "5bcd692a84397a47c7e5c8a1e3a42145d69d55350f6da46b09a0500ce3ba2d4f"
   },
   {
    "path": "ui/DECK_README.md",
@@ -52,5 +52,38 @@
    "sha256": "be3d4288334014b122b4817286ad5baff6fda772dd42c6c8b512bee6cbe66741"
   }
  ],
- "total_bytes": 24915
+ "total_bytes": 29379,
+ "userspace_only": true,
+ "paper_only": true,
+ "bind": "127.0.0.1",
+ "desktop_alignment": {
+  "engine_rails": 14,
+  "landsea_contract": "Touring x SeaCraft x goldend (shoreline coord_handoff)",
+  "telemetry_planes": [
+   "mcp",
+   "image_kernel",
+   "goldend_mce",
+   "agi"
+  ],
+  "seal_registry_count": 1342,
+  "palette": {
+   "base": "greyscale",
+   "land_accent": "maroon+gold (goldend)",
+   "sea_accent": "purple+violet+cyan"
+  },
+  "endpoints": [
+   "GET /api/engines/status",
+   "POST /api/engines/run",
+   "GET /api/landsea/status",
+   "POST /api/landsea/run",
+   "GET /api/telemetry/status",
+   "POST /api/telemetry/recover",
+   "GET /api/brain/budget",
+   "GET /api/ecosystem/status",
+   "POST /api/workflows/tripack",
+   "GET /api/calendar/status",
+   "POST /api/calendar/run",
+   "GET /api/federation/touring-sea"
+  ]
+ }
 }

@@ -7,7 +7,13 @@
 <title>JuniorDeck — Goldend Control</title>
 <style>
   :root{--bg:#09090b;--panel:#121214;--line:#2a2a2e;--ink:#ecece8;--mut:#9a9a94;
-        --neg:#e07a4a;--pos:#7ab8e0;--accent:#2a3358;--ok:#7fc97f}
+        --neg:#e07a4a;--pos:#7ab8e0;--accent:#2a3358;--ok:#7fc97f;--maroon:#7a1f3d;--maroon-deep:#3d0f26;--gold:#d4af37;--gold-hi:#f0c35c;--sea-plum:#241038;--sea-purple:#7c4dff;--sea-violet:#b78cff;--sea-cyan:#4fe3d0}
+  .lvs-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+  .lvs-land{background:linear-gradient(135deg,var(--maroon-deep),#161216);border:1px solid rgba(212,175,55,.45);border-radius:10px;padding:8px}
+  .lvs-sea{background:linear-gradient(135deg,var(--sea-plum),#13111c);border:1px solid rgba(183,140,255,.45);border-radius:10px;padding:8px}
+  .lvs-land b{color:var(--gold-hi)} .lvs-sea b{color:var(--sea-violet)}
+  button.land{background:var(--maroon);border-color:rgba(212,175,55,.55);color:var(--gold-hi)}
+  button.sea{background:var(--sea-plum);border-color:rgba(183,140,255,.55);color:var(--sea-violet)}
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 ui-sans-serif,system-ui,sans-serif}
   header{display:flex;gap:8px;align-items:center;padding:12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
@@ -41,7 +47,7 @@
 </head>
 <body>
 <header>
-  <a class="tab" href="gaia.html">Gaia</a><a class="tab on" href="deck.html">Deck</a>
+  <a class="tab" href="desktop.html">Desktop</a><a class="tab" href="gaia.html">Gaia</a><a class="tab on" href="deck.html">Deck</a>
   <a class="tab" href="field.html">StoneField</a><a class="tab" href="koirig.html">Koirig</a>
   <span class="proto">goldend-osai-omega/1 · rate 0.05 · loopback 127.0.0.1 · zero CDN</span>
 </header>
@@ -112,6 +118,25 @@
         <tr><td>agy</td><td>local agent model</td><td class="num">qwen3.5:9b</td></tr>
       </table>
     </div>
+    <div class="panel" id="panel-landsea">
+      <h2><span style="color:var(--gold-hi)">Land</span>vs<span style="color:var(--sea-violet)">Sea</span> Interfacing <span class="src" data-src="/api/landsea/status">…</span></h2>
+      <div class="lvs-grid">
+        <div class="lvs-land"><b>LAND · Touring</b><div id="dkLandMeta" class="mut">484 ticks · KeyA=+1 · LiDAR TTC</div></div>
+        <div class="lvs-sea"><b>SEA · SeaCraft</b><div id="dkSeaMeta" class="mut">561 ticks · 7.8802 m/s · drag/current</div></div>
+      </div>
+      <div>
+        <button id="btnRunLandSea" class="land" type="button">Run Shoreline Handoff</button>
+        <button id="btnRunEngines" class="land" type="button">Verify 14 Engines</button>
+        <button id="btnRunRecover" class="sea" type="button">Telemetry Recover</button>
+        <button id="btnRunTriPack" class="land" type="button">Run Tri-Pack</button>
+        <button id="btnRunCalSlot" class="sea" type="button">Run ET Slot</button>
+      </div>
+      <div id="dkActionOut" class="mut" style="margin-top:6px;font-size:12px;">userspace_only: true · paper_only: true · model_pull: false · 127.0.0.1</div>
+      <pre data-api="/api/landsea/status">loading…</pre>
+    </div>
+    <div class="panel"><h2>14-Rail Engines <span class="src" data-src="/api/engines/status">…</span></h2><pre data-api="/api/engines/status">loading…</pre></div>
+    <div class="panel"><h2>4-Plane Telemetry <span class="src" data-src="/api/telemetry/status">…</span></h2><pre data-api="/api/telemetry/status">loading…</pre></div>
+    <div class="panel"><h2>Ecosystem &amp; Seal Registry (1,342) <span class="src" data-src="/api/ecosystem/status">…</span></h2><pre data-api="/api/ecosystem/status">loading…</pre></div>
     <div class="panel"><h2>MCE status <span class="src" data-src="/api/mce/status">…</span></h2><pre data-api="/api/mce/status">loading…</pre></div>
     <div class="panel"><h2>Registry pins <span class="src" data-src="/api/registry/pins">…</span></h2><pre data-api="/api/registry/pins">loading…</pre></div>
     <div class="panel"><h2>Security posture <span class="src" data-src="/api/security/posture">…</span></h2><pre data-api="/api/security/posture">loading…</pre></div>
@@ -258,7 +283,14 @@ var FALLBACK={
     flags:{mint:false,socket:false,fetch:false,model_pull:false,ue5_launch:false,ml_kem:false}},
   "/api/agent/status":{offline:true,agy:"qwen3.5:9b",model:"4B 3.322B TQ2_0 1.032GB",
     resident_32k_gb:3.657,fits_16gb:true},
-  "/api/brain/status":{offline:true,betti:{b0:1,b1:67},fep:"0.186 -> 0.004",svd_removed:true}
+  "/api/brain/status":{offline:true,betti:{b0:1,b1:67},fep:"0.186 -> 0.004",svd_removed:true},
+  "/api/landsea/status":{offline:true,protocol:"goldend-osai-omega/1",mode:"standalone",userspace_only:true,
+    shoreline_handoff:{winner:"Touring",land:{ticks:484,key_a:1},sea:{ticks:561,terminal_speed_ms:7.8802}}},
+  "/api/engines/status":{offline:true,protocol:"goldend-osai-omega/1",engine_count:14,userspace_only:true},
+  "/api/telemetry/status":{offline:true,protocol:"goldend-osai-omega/1",userspace_only:true,
+    quant:{regime:"paper",allow_live_execution:false}},
+  "/api/ecosystem/status":{offline:true,protocol:"goldend-osai-omega/1",userspace_only:true,
+    engines:{count:14},seals:{count:1342}}
 };
 function loadPanel(path){
   var pre=document.querySelector('pre[data-api="'+path+'"]');
@@ -276,6 +308,21 @@ function loadPanel(path){
 }
 function loadAll(){Object.keys(FALLBACK).forEach(loadPanel);}
 document.getElementById("btnRefresh").addEventListener("click",loadAll);
+function postAction(path,body,label){
+  var out=document.getElementById("dkActionOut");
+  if(out)out.textContent=label+": running...";
+  fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body||{})})
+    .then(function(r){return r.json();})
+    .then(function(d){
+      if(out)out.textContent=label+": "+(d.ok===false?"CHECK":"PASS")+" · close="+(d.close||d.mode||"ok")+" · "+(d.elapsed_ms||"0")+"ms";
+      loadAll();
+    }).catch(function(e){if(out)out.textContent=label+" offline: "+e.message;});
+}
+document.getElementById("btnRunLandSea").addEventListener("click",function(){postAction("/api/landsea/run",{mode:"all",prefer_federated:true},"LandvsSea");});
+document.getElementById("btnRunEngines").addEventListener("click",function(){postAction("/api/engines/run",{rail:"all"},"14 Engines");});
+document.getElementById("btnRunRecover").addEventListener("click",function(){postAction("/api/telemetry/recover",{},"Telemetry Recover");});
+document.getElementById("btnRunTriPack").addEventListener("click",function(){postAction("/api/workflows/tripack",{mode:"tripack"},"Tri-Pack");});
+document.getElementById("btnRunCalSlot").addEventListener("click",function(){postAction("/api/calendar/run",{slot:"Audit"},"Calendar ET");});
 draw();loadAll();
 </script>
 </body>

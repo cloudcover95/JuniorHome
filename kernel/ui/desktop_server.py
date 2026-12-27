@@ -548,6 +548,290 @@ def build_security_posture(force: bool = False) -> Dict[str, Any]:
     }
 
 
+
+_TELEMETRY_ENGINE_LOCK = threading.Lock()
+_TELEMETRY_ENGINE: Any = None
+_ENGINE_RAIL_CACHE: Dict[str, Dict[str, Any]] = {}
+
+
+def _get_telemetry_engine() -> Any:
+    global _TELEMETRY_ENGINE
+    with _TELEMETRY_ENGINE_LOCK:
+        if _TELEMETRY_ENGINE is None:
+            from ports.telemetry_rail import TelemetryEngine
+
+            _TELEMETRY_ENGINE = TelemetryEngine(root=REPO_ROOT, interval=5.0, ring_size=128)
+        return _TELEMETRY_ENGINE
+
+
+def _ecosystem_envelope() -> Dict[str, Any]:
+    return {
+        "protocol": PROTOCOL,
+        "rate": RATE,
+        "bind": HOST,
+        "userspace_only": True,
+        "paper_only": True,
+        "model_pull": False,
+        "ue5_launch": False,
+        "ml_kem": False,
+    }
+
+
+def build_engines_status() -> Dict[str, Any]:
+    from kernel.engines import ENGINE_RAILS
+    from kernel.runtimes import orchestrator as rt_orch
+    from src.sovereign_edge_orchestrator import SovereignEdgeOrchestrator
+
+    rails_summary: Dict[str, Dict[str, Any]] = {}
+    for name, mod_path in sorted(ENGINE_RAILS.items()):
+        cached = _ENGINE_RAIL_CACHE.get(name)
+        rails_summary[name] = {
+            "module": mod_path,
+            "status": cached["selftest"] if cached else "ready",
+            "close": cached.get("close", "") if cached else "",
+        }
+    return {
+        **_ecosystem_envelope(),
+        "engine_count": len(ENGINE_RAILS),
+        "engine_rails": rails_summary,
+        "runtimes_orchestrator": rt_orch.selftest(),
+        "sovereign_edge": SovereignEdgeOrchestrator().get_status(),
+    }
+
+
+def run_engine_rail(rail: str = "all") -> Dict[str, Any]:
+    import importlib
+    from kernel.engines import ENGINE_RAILS, run_all_engine_selftests
+
+    t0 = time.perf_counter()
+    if rail in ("all", "*", ""):
+        res = run_all_engine_selftests()
+        for name, info in res.get("engines", {}).items():
+            _ENGINE_RAIL_CACHE[name] = dict(info)
+        return {
+            **_ecosystem_envelope(),
+            "ok": bool(res.get("all_pass", False)),
+            "rail": "all",
+            "engine_count": res.get("engine_count", len(ENGINE_RAILS)),
+            "all_pass": bool(res.get("all_pass", False)),
+            "engines": res.get("engines", {}),
+            "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 3),
+        }
+    if rail not in ENGINE_RAILS:
+        raise ValueError(f"unknown_engine_rail:{rail}")
+    mod = importlib.import_module(ENGINE_RAILS[rail])
+    rep = mod.selftest()
+    status = rep.get("selftest", "PASS" if rep.get("ok", True) else "FAIL")
+    entry = {"selftest": status, "close": rep.get("close", "")}
+    _ENGINE_RAIL_CACHE[rail] = entry
+    return {
+        **_ecosystem_envelope(),
+        "ok": status == "PASS",
+        "rail": rail,
+        "module": ENGINE_RAILS[rail],
+        "selftest": status,
+        "close": entry["close"],
+        "result": rep,
+        "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 3),
+    }
+
+
+def build_landsea_status() -> Dict[str, Any]:
+    from ports import landsea_bridge
+
+    fed = landsea_bridge.detect_federation()
+    handoff = landsea_bridge.shoreline_handoff(prefer_federated=True)
+    span = landsea_bridge.span_check()
+    return {
+        **_ecosystem_envelope(),
+        "ok": bool(handoff.get("ok", False)) and bool(span.get("ok", False)),
+        "federation": fed,
+        "mode": handoff.get("mode", "standalone"),
+        "shoreline_handoff": handoff,
+        "span": span,
+    }
+
+
+def run_landsea_workflow(mode: str = "all", prefer_federated: bool = True) -> Dict[str, Any]:
+    from ports import landsea_bridge
+
+    t0 = time.perf_counter()
+    if mode == "span":
+        span = landsea_bridge.span_check()
+        return {
+            **_ecosystem_envelope(),
+            "ok": bool(span.get("ok", False)),
+            "mode": "span",
+            "span": span,
+            "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 3),
+        }
+    if mode == "handoff":
+        handoff = landsea_bridge.shoreline_handoff(prefer_federated=prefer_federated)
+        return {
+            **_ecosystem_envelope(),
+            "ok": bool(handoff.get("ok", False)),
+            "mode": handoff.get("mode", "standalone"),
+            "shoreline_handoff": handoff,
+            "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 3),
+        }
+    fed_chk = landsea_bridge.federation_check()
+    span = landsea_bridge.span_check()
+    return {
+        **_ecosystem_envelope(),
+        "ok": bool(fed_chk.get("ok", False)) and bool(span.get("ok", False)),
+        "mode": fed_chk.get("mode", "standalone"),
+        "federation_available": bool(fed_chk.get("federation_available", False)),
+        "federation_check": fed_chk,
+        "span": span,
+        "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 3),
+    }
+
+
+def build_telemetry_status(fresh: bool = True) -> Dict[str, Any]:
+    eng = _get_telemetry_engine()
+    snap = eng.sample_once() if fresh else eng.latest()
+    return {
+        **_ecosystem_envelope(),
+        "ok": snap.get("overall") != "critical",
+        "snapshot": snap,
+        "alerts": eng.alerts.snapshot(limit=50),
+        "ledger": {
+            "count": eng.ledger.count,
+            "head": eng.ledger.head,
+            "chain_valid": bool(eng.ledger.verify()),
+        },
+        "quant": snap.get("quant", {}),
+        "recovery": snap.get("recovery", []),
+        "land_sea": snap.get("land_sea", {}),
+    }
+
+
+def run_telemetry_recovery(plane: Optional[str] = None) -> Dict[str, Any]:
+    t0 = time.perf_counter()
+    eng = _get_telemetry_engine()
+    before = eng.latest()
+    actions = list(before.get("recovery", []))
+    if plane:
+        actions = [a for a in actions if a.get("plane") == plane]
+    after = eng.sample_once()
+    return {
+        **_ecosystem_envelope(),
+        "ok": after.get("overall") != "critical",
+        "plane": plane or "all",
+        "before_overall": before.get("overall"),
+        "after_overall": after.get("overall"),
+        "actions_evaluated": actions,
+        "snapshot": after,
+        "alerts": eng.alerts.snapshot(limit=50),
+        "quant": after.get("quant", {}),
+        "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 3),
+    }
+
+
+def build_brain_budget() -> Dict[str, Any]:
+    from ports.brain import brain_4b
+
+    ov = brain_4b.overview()
+    return {
+        **_ecosystem_envelope(),
+        **ov,
+    }
+
+
+def build_ecosystem_status(port: int) -> Dict[str, Any]:
+    from kernel.engines import ENGINE_RAILS, calendar_automation_rail
+    from ports import landsea_bridge, seal_registry
+    from ports.brain import brain_4b
+    from ports.osai import mce as osai_mce
+
+    fed = landsea_bridge.detect_federation()
+    handoff = landsea_bridge.shoreline_handoff(prefer_federated=True)
+    telem = build_telemetry_status(fresh=False)
+    cal = calendar_automation_rail.resolve_next_et_slot()
+    b_ov = brain_4b.overview()
+    b4 = (b_ov.get("budgets") or {}).get("junior_bitnet_4b", {})
+    seal_st = seal_registry.stats()
+    mce_ov = osai_mce.overview()
+
+    return {
+        **_ecosystem_envelope(),
+        "port": port,
+        "engines": {
+            "count": len(ENGINE_RAILS),
+            "rails": sorted(ENGINE_RAILS.keys()),
+        },
+        "landsea": {
+            "mode": handoff.get("mode", "standalone"),
+            "federation_available": bool(fed.get("federated", False)),
+            "packages": fed.get("packages", {}),
+            "winner": (handoff.get("coord_handoff") or {}).get("winner"),
+            "close": handoff.get("close"),
+            "composite_close": handoff.get("composite_close"),
+            "terminal_speed_ms": (handoff.get("coord_handoff") or {}).get("terminal_speed_ms"),
+            "land_ticks": (handoff.get("coord_handoff") or {}).get("touring_capture_tick"),
+            "sea_ticks": (handoff.get("coord_handoff") or {}).get("seacraft_capture_tick"),
+            "ok": bool(handoff.get("ok", False)),
+        },
+        "telemetry": {
+            "overall": (telem.get("snapshot") or {}).get("overall"),
+            "open_alerts": (telem.get("snapshot") or {}).get("open_alerts", 0),
+            "planes": {
+                k: v.get("status")
+                for k, v in ((telem.get("snapshot") or {}).get("planes") or {}).items()
+            },
+            "quant": telem.get("quant", {}),
+            "ledger_chain_valid": (telem.get("ledger") or {}).get("chain_valid", True),
+        },
+        "calendar": cal,
+        "brain_4b": {
+            "total_params_b": b4.get("total_params_b"),
+            "total_model_gb": b4.get("total_model_gb"),
+            "est_residency_32k_gb": b4.get("est_residency_32k_gb"),
+            "headroom_16gb_gb": b4.get("headroom_16gb_gb"),
+            "fits_16gb_m4": b4.get("fits_16gb_m4"),
+            "pipeline_stages": b_ov.get("pipeline_stages", []),
+        },
+        "seals": {
+            "count": seal_st.get("count", 0),
+            "close": seal_st.get("close", ""),
+            "net_bytes_saved": seal_st.get("net_bytes_saved", 0),
+            "domains": len(seal_st.get("by_domain") or {}),
+        },
+        "tripack": {
+            "flagstaff_and_pass": ((mce_ov.get("mce") or {}).get("flagstaff_and_pass")),
+            "ledgers_registered": ((mce_ov.get("mce") or {}).get("ledgers_registered")),
+            "mcp_toolkit_count": ((mce_ov.get("tripack") or {}).get("mcp_toolkit_count")),
+        },
+    }
+
+
+def run_workflows_tripack(mode: str = "tripack") -> Dict[str, Any]:
+    t0 = time.perf_counter()
+    if mode == "autonomy":
+        from ports.workflows.tri_pack_orchestrator import run_tri_pack_autonomy_maintenance
+
+        res = run_tri_pack_autonomy_maintenance(write_ledger=False)
+        return {
+            **_ecosystem_envelope(),
+            "ok": bool(res.get("ok", True)),
+            "mode": "autonomy",
+            "result": res,
+            "close": res.get("close", ""),
+            "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 3),
+        }
+    from ports.osai import mce as osai_mce
+
+    res = osai_mce.run_tripack_4b()
+    return {
+        **_ecosystem_envelope(),
+        "ok": bool(res.get("ok", True)),
+        "mode": "tripack",
+        "result": res,
+        "close": res.get("close", ""),
+        "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 3),
+    }
+
+
 def make_handler(bound_port_box: Dict[str, int]):
     class DesktopHandler(BaseHTTPRequestHandler):
         def log_message(self, fmt: str, *args: Any) -> None:
@@ -590,7 +874,7 @@ def make_handler(bound_port_box: Dict[str, int]):
             if path.startswith("/ui/") and ".." not in path:
                 ui_file = (REPO_ROOT / path.lstrip("/")).resolve()
                 if ui_file.parent == (REPO_ROOT / "ui").resolve() and ui_file.is_file():
-                    ctype = "text/css; charset=utf-8" if ui_file.suffix == ".css" else "text/html; charset=utf-8"
+                    ctype = "text/css; charset=utf-8" if ui_file.suffix == ".css" else ("application/json; charset=utf-8" if ui_file.suffix == ".json" else "text/html; charset=utf-8")
                     self._send_bytes(200, ui_file.read_bytes(), ctype)
                     return
             if path == "/api/audit/status":
@@ -623,17 +907,19 @@ def make_handler(bound_port_box: Dict[str, int]):
                 self._send_json(200, osai_mce.evaluate_land_vs_sea())
                 return
             if path == "/api/engines/status":
-                from kernel.runtimes import orchestrator as rt_orch
-                from src.sovereign_edge_orchestrator import SovereignEdgeOrchestrator
-
-                self._send_json(
-                    200,
-                    {
-                        "protocol": PROTOCOL,
-                        "runtimes_orchestrator": rt_orch.selftest(),
-                        "sovereign_edge": SovereignEdgeOrchestrator().get_status(),
-                    },
-                )
+                self._send_json(200, build_engines_status())
+                return
+            if path == "/api/landsea/status":
+                self._send_json(200, build_landsea_status())
+                return
+            if path == "/api/telemetry/status":
+                self._send_json(200, build_telemetry_status(fresh=True))
+                return
+            if path == "/api/brain/budget":
+                self._send_json(200, build_brain_budget())
+                return
+            if path == "/api/ecosystem/status":
+                self._send_json(200, build_ecosystem_status(bound_port_box["port"]))
                 return
             if path == "/api/calendar":
                 self._send_json(200, {"protocol": PROTOCOL, "slots": DEFAULT_CALENDAR_SLOTS})
@@ -770,6 +1056,54 @@ def make_handler(bound_port_box: Dict[str, int]):
                     )
                 except Exception as exc:
                     self._send_json(400, {"ok": False, "error": f"{type(exc).__name__}: {exc}"})
+                return
+            if path == "/api/landsea/run":
+                try:
+                    length = min(65536, int(self.headers.get("Content-Length", "0")))
+                    raw = self.rfile.read(length) if length > 0 else b"{}"
+                    data = json.loads(raw.decode("utf-8")) if raw.strip() else {}
+                except (ValueError, json.JSONDecodeError):
+                    self._send_json(400, {"ok": False, "error": "invalid_json"})
+                    return
+                mode = str(data.get("mode", "all")) if isinstance(data, dict) else "all"
+                prefer_fed = bool(data.get("prefer_federated", True)) if isinstance(data, dict) else True
+                self._send_json(200, run_landsea_workflow(mode=mode, prefer_federated=prefer_fed))
+                return
+            if path == "/api/telemetry/recover":
+                try:
+                    length = min(65536, int(self.headers.get("Content-Length", "0")))
+                    raw = self.rfile.read(length) if length > 0 else b"{}"
+                    data = json.loads(raw.decode("utf-8")) if raw.strip() else {}
+                except (ValueError, json.JSONDecodeError):
+                    self._send_json(400, {"ok": False, "error": "invalid_json"})
+                    return
+                plane = str(data["plane"]) if isinstance(data, dict) and data.get("plane") else None
+                self._send_json(200, run_telemetry_recovery(plane=plane))
+                return
+            if path == "/api/engines/run":
+                try:
+                    length = min(65536, int(self.headers.get("Content-Length", "0")))
+                    raw = self.rfile.read(length) if length > 0 else b"{}"
+                    data = json.loads(raw.decode("utf-8")) if raw.strip() else {}
+                except (ValueError, json.JSONDecodeError):
+                    self._send_json(400, {"ok": False, "error": "invalid_json"})
+                    return
+                rail = str(data.get("rail", "all")) if isinstance(data, dict) else "all"
+                try:
+                    self._send_json(200, run_engine_rail(rail=rail))
+                except ValueError as exc:
+                    self._send_json(400, {"ok": False, "error": str(exc)})
+                return
+            if path == "/api/workflows/tripack":
+                try:
+                    length = min(65536, int(self.headers.get("Content-Length", "0")))
+                    raw = self.rfile.read(length) if length > 0 else b"{}"
+                    data = json.loads(raw.decode("utf-8")) if raw.strip() else {}
+                except (ValueError, json.JSONDecodeError):
+                    self._send_json(400, {"ok": False, "error": "invalid_json"})
+                    return
+                mode = str(data.get("mode", "tripack")) if isinstance(data, dict) else "tripack"
+                self._send_json(200, run_workflows_tripack(mode=mode))
                 return
             if path == "/api/infer/sandbox":
                 try:

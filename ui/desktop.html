@@ -23,6 +23,17 @@
     --amber-soft: rgba(226, 164, 75, 0.16);
     --emerald: #38c982;
     --emerald-soft: rgba(56, 201, 130, 0.14);
+    --maroon: #8b2346;
+    --maroon-deep: #3d0f26;
+    --maroon-soft: rgba(139, 35, 70, 0.24);
+    --gold: #d4af37;
+    --gold-hi: #f0c35c;
+    --gold-soft: rgba(212, 175, 55, 0.16);
+    --sea-plum: #241038;
+    --sea-purple: #7c4dff;
+    --sea-violet: #b78cff;
+    --sea-soft: rgba(124, 77, 255, 0.18);
+    --sea-cyan: #4fe3d0;
     --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     --sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   }
@@ -255,6 +266,55 @@
     font: 10.5px/1 var(--mono); color: var(--muted);
   }
   .statusbar .pill { color: var(--emerald); }
+
+  /* LandvsSea (Maroon/Gold vs Purple/Violet) & Ecosystem Console Modules */
+  .lvs-box { border-bottom: 1px solid var(--border); padding: 8px 10px; background: var(--bg-panel); }
+  .lvs-split { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+  .lvs-land {
+    background: linear-gradient(135deg, var(--maroon-deep), rgba(20, 26, 34, 0.94));
+    border: 1px solid rgba(212, 175, 55, 0.42);
+    border-radius: 6px; padding: 6px 8px;
+  }
+  .lvs-sea {
+    background: linear-gradient(135deg, var(--sea-plum), rgba(20, 26, 34, 0.94));
+    border: 1px solid rgba(183, 140, 255, 0.42);
+    border-radius: 6px; padding: 6px 8px;
+  }
+  .lvs-land .lvs-lbl { color: var(--gold-hi); font: 600 10px var(--mono); letter-spacing: 0.05em; }
+  .lvs-sea .lvs-lbl { color: var(--sea-violet); font: 600 10px var(--mono); letter-spacing: 0.05em; }
+  .lvs-val { font: 11px var(--mono); color: var(--text); margin-top: 3px; }
+  .lvs-sub { font: 9.5px var(--mono); color: var(--muted); margin-top: 2px; }
+  .badge-gold { background: var(--gold-soft); color: var(--gold-hi); border: 1px solid rgba(212,175,55,0.4); border-radius: 4px; padding: 1px 5px; font: 600 9.5px var(--mono); }
+  .badge-purple { background: var(--sea-soft); color: var(--sea-violet); border: 1px solid rgba(183,140,255,0.4); border-radius: 4px; padding: 1px 5px; font: 600 9.5px var(--mono); }
+  .badge-maroon { background: var(--maroon-soft); color: var(--gold-hi); border: 1px solid rgba(139,35,70,0.65); border-radius: 4px; padding: 1px 5px; font: 600 9.5px var(--mono); }
+  .pill-btn.land { border-color: rgba(212,175,55,0.5); color: var(--gold-hi); background: var(--maroon-soft); }
+  .pill-btn.sea { border-color: rgba(183,140,255,0.5); color: var(--sea-violet); background: var(--sea-soft); }
+  .rail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; margin-top: 6px; max-height: 126px; overflow-y: auto; }
+  .rail-chip {
+    display: flex; align-items: center; justify-content: space-between; gap: 4px;
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 4px;
+    padding: 3px 6px; font: 9.5px var(--mono); color: var(--text); cursor: pointer; text-align: left;
+  }
+  .rail-chip:hover { border-color: var(--gold); }
+  .rail-chip.pass { border-color: rgba(56,201,130,0.45); }
+  .rail-chip.fail { border-color: rgba(226,164,75,0.7); }
+  .plane-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; margin-top: 6px; }
+  .plane-chip {
+    display: flex; justify-content: space-between; align-items: center;
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 4px;
+    padding: 3px 6px; font: 9.5px var(--mono);
+  }
+  .plane-chip.ok { border-color: rgba(79,227,208,0.45); color: var(--sea-cyan); }
+  .plane-chip.degraded { border-color: rgba(212,175,55,0.55); color: var(--gold-hi); }
+  .plane-chip.critical { border-color: rgba(139,35,70,0.85); color: #ff8aa8; }
+  .eco-mini { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; font: 9.5px var(--mono); }
+  .mini-btn {
+    background: var(--bg-card); color: var(--gold-hi); border: 1px solid rgba(212,175,55,0.4);
+    border-radius: 4px; padding: 2px 6px; font: 600 9.5px var(--mono); cursor: pointer;
+  }
+  .mini-btn.sea { color: var(--sea-violet); border-color: rgba(183,140,255,0.45); }
+  .mini-btn:hover { filter: brightness(1.15); }
+  .right-scroll { overflow-y: auto; display: flex; flex-direction: column; height: 100%; }
 </style>
 </head>
 <body>
@@ -352,6 +412,11 @@
           <button class="pill-btn" id="pill-temporal" type="button">Temporal 4B</button>
           <button class="pill-btn" id="pill-ap" type="button">Activepieces MCP</button>
           <button class="pill-btn" id="pill-stell" type="button">5-Viewport Stellations</button>
+          <button class="pill-btn land" id="pill-landsea" type="button">LandvsSea Handoff</button>
+          <button class="pill-btn land" id="pill-engines" type="button">14 Engines</button>
+          <button class="pill-btn sea" id="pill-telem-rec" type="button">Telemetry Recover</button>
+          <button class="pill-btn land" id="pill-tripack-run" type="button">Run Tri-Pack</button>
+          <a class="pill-btn sea" href="/ui/deck.html" style="text-decoration:none;">JuniorDeck</a>
         </div>
         <form class="prompt-bar" id="sandbox-form">
           <input id="sandbox-input" type="text" value="Inject a rigid calendar orchestrator for the suite baked into the UI." aria-label="Sandbox prompt">
@@ -360,7 +425,7 @@
       </div>
 
       <div class="cal-box">
-        <div class="pane-hdr"><span>Rigid Calendar Grid</span><span>ET</span></div>
+        <div class="pane-hdr"><span>Rigid Calendar Grid</span><span style="display:flex;align-items:center;gap:6px;"><span id="cal-next-et" class="badge-gold">ET</span><button class="mini-btn" id="btn-cal-run" type="button">Run Slot</button></span></div>
         <div class="cal-wrap">
           <table class="cal" id="calendar-table">
             <thead>
@@ -410,8 +475,67 @@
       </div>
     </section>
 
-    <!-- Right Hardware Integration + Telemetry Stream -->
-    <section class="pane">
+    <!-- Right LandvsSea + 14 Engines + Telemetry + Hardware Integration -->
+    <section class="pane right-scroll">
+      <div class="lvs-box" id="landsea-card">
+        <div class="pane-hdr" style="padding:0;border:0;height:auto;background:transparent;">
+          <span><span style="color:var(--gold-hi);">Land</span><span style="color:var(--muted);">vs</span><span style="color:var(--sea-violet);">Sea</span> Interfacing</span>
+          <span style="display:flex;align-items:center;gap:5px;">
+            <span id="lvs-mode-badge" class="badge-purple">standalone</span>
+            <button class="mini-btn" id="btn-landsea-run" type="button">Run Handoff</button>
+          </span>
+        </div>
+        <div class="lvs-split">
+          <div class="lvs-land">
+            <div class="lvs-lbl">LAND · TOURING</div>
+            <div class="lvs-val" id="lvs-land-val">484 ticks · KeyA=+1</div>
+            <div class="lvs-sub" id="lvs-land-sub">LiDAR TTC brake guard</div>
+          </div>
+          <div class="lvs-sea">
+            <div class="lvs-lbl">SEA · SEACRAFT</div>
+            <div class="lvs-val" id="lvs-sea-val">561 ticks · 7.8802 m/s</div>
+            <div class="lvs-sub" id="lvs-sea-sub">buoyancy + quadratic drag</div>
+          </div>
+        </div>
+        <div class="eco-mini" id="lvs-meta">
+          <span class="badge-maroon" id="lvs-winner">winner: Touring</span>
+          <span class="badge-gold" id="lvs-close">close: --</span>
+          <span class="badge-purple" id="lvs-span">span: --</span>
+        </div>
+      </div>
+
+      <div class="lvs-box" id="engines-card">
+        <div class="pane-hdr" style="padding:0;border:0;height:auto;background:transparent;">
+          <span>14-Rail Engine Matrix</span>
+          <span style="display:flex;align-items:center;gap:5px;">
+            <span id="engines-badge" class="badge-gold">14/14</span>
+            <button class="mini-btn" id="btn-engines-run" type="button">Verify 14</button>
+          </span>
+        </div>
+        <div class="rail-grid" id="engine-rails-grid"></div>
+      </div>
+
+      <div class="lvs-box" id="telemetry-planes-card">
+        <div class="pane-hdr" style="padding:0;border:0;height:auto;background:transparent;">
+          <span>4-Plane Telemetry</span>
+          <span style="display:flex;align-items:center;gap:5px;">
+            <span id="telem-quant-badge" class="badge-purple">quant: paper</span>
+            <button class="mini-btn sea" id="btn-telem-recover" type="button">Recover</button>
+          </span>
+        </div>
+        <div class="plane-row" id="telemetry-planes-grid">
+          <div class="plane-chip ok"><span>mcp</span><span>ok</span></div>
+          <div class="plane-chip ok"><span>image_kernel</span><span>ok</span></div>
+          <div class="plane-chip ok"><span>goldend_mce</span><span>ok</span></div>
+          <div class="plane-chip ok"><span>agi</span><span>ok</span></div>
+        </div>
+        <div class="eco-mini" id="ecosystem-seals-bar">
+          <span class="badge-gold" id="seal-count-badge">seals: 1,342</span>
+          <span class="badge-maroon" id="brain-budget-badge">4B: 3.657GB/16GB</span>
+          <button class="mini-btn" id="btn-tripack-run" type="button">Run Tri-Pack</button>
+        </div>
+      </div>
+
       <div class="hw-box">
         <div class="pane-hdr"><span>Hardware Integration</span><span style="color:var(--emerald);">LOCAL</span></div>
         <div class="hw-list" id="hw-list">
@@ -437,7 +561,7 @@
   </div>
 
   <footer class="statusbar">
-    <span>JuniorHome OS * &nbsp;|&nbsp; <span class="pill" id="sb-gate">Flagstaff 6/6</span> &nbsp;|&nbsp; rate=0.05 &nbsp;|&nbsp; ml_kem=false &nbsp;|&nbsp; ue5_launch=false</span>
+    <span>JuniorHome OS * &nbsp;|&nbsp; <span class="pill" id="sb-gate">Flagstaff 6/6</span> &nbsp;|&nbsp; rate=0.05 &nbsp;|&nbsp; userspace_only=true &nbsp;|&nbsp; paper_only=true &nbsp;|&nbsp; model_pull=false &nbsp;|&nbsp; ml_kem=false</span>
     <span id="sb-right">goldend-osai-omega/1 &nbsp;|&nbsp; 127.0.0.1:8765</span>
   </footer>
 </div>
@@ -897,10 +1021,179 @@
     if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(() => {});
   };
 
-  redrawCharts();
-  refreshAll();
-  drawMeshFrame();
-})();
-</script>
-</body>
-</html>
+
+  const FALLBACK_ENGINE_RAILS = [
+    "backend_manifold_rail","calendar_automation_rail","coach_swarm_rail","drive_adapter",
+    "federation_touring_sea_rail","fetch_adapter","fsd_drive_rail","omega_spatial_rail",
+    "omni_svd_tda","python_adapter","sov_pio_rail","sovereign_execution_bus",
+    "universal_asset_atml_rail","vision_text_engine"
+  ];
+
+  function renderEngineRails(railsObj) {
+    const grid = document.getElementById("engine-rails-grid");
+    if (!grid) return;
+    const names = railsObj ? Object.keys(railsObj).sort() : FALLBACK_ENGINE_RAILS;
+    let passCount = 0;
+    grid.innerHTML = "";
+    names.forEach(function (name) {
+      const info = railsObj && railsObj[name] ? railsObj[name] : { status: "ready", close: "" };
+      const st = info.selftest || info.status || "ready";
+      if (st === "PASS" || st === "ready") passCount++;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "rail-chip " + (st === "PASS" ? "pass" : (st === "FAIL" ? "fail" : ""));
+      btn.title = name + (info.close ? " (" + info.close + ")" : "");
+      const shortName = name.replace(/_rail$|_adapter$/, "");
+      btn.innerHTML = "<span style=\"overflow:hidden;text-overflow:ellipsis;white-space:nowrap;\">" + shortName + "</span><span>" + st + "</span>";
+      btn.onclick = function () { runEngineRailUI(name); };
+      grid.appendChild(btn);
+    });
+    const badge = document.getElementById("engines-badge");
+    if (badge) badge.textContent = passCount + "/" + names.length;
+  }
+
+  function renderLandSea(data) {
+    const modeEl = document.getElementById("lvs-mode-badge");
+    const landVal = document.getElementById("lvs-land-val");
+    const seaVal = document.getElementById("lvs-sea-val");
+    const winEl = document.getElementById("lvs-winner");
+    const closeEl = document.getElementById("lvs-close");
+    const spanEl = document.getElementById("lvs-span");
+    const handoff = (data && data.shoreline_handoff) || {};
+    const ch = handoff.coord_handoff || (data && data.federation_check && data.federation_check.coord_handoff) || {};
+    const mode = (data && data.mode) || handoff.mode || "standalone";
+    if (modeEl) {
+      modeEl.textContent = mode;
+      modeEl.className = String(mode).indexOf("federated") !== -1 ? "badge-gold" : "badge-purple";
+    }
+    if (landVal) landVal.textContent = (ch.touring_capture_tick || 484) + " ticks · KeyA=+1";
+    if (seaVal) seaVal.textContent = (ch.seacraft_capture_tick || 561) + " ticks · " + (ch.terminal_speed_ms || 7.8802) + " m/s";
+    if (winEl) winEl.textContent = "winner: " + (ch.winner || "Touring");
+    const hClose = handoff.close || (data && data.federation_check && data.federation_check.standalone_close) || "offline";
+    if (closeEl) closeEl.textContent = "close: " + String(hClose).slice(0, 12);
+    const sClose = (data && data.span && data.span.span_close) || "c11/py";
+    if (spanEl) spanEl.textContent = "span: " + String(sClose).slice(0, 10);
+  }
+
+  function renderTelemetryPlanes(data) {
+    const grid = document.getElementById("telemetry-planes-grid");
+    const qBadge = document.getElementById("telem-quant-badge");
+    const snap = (data && data.snapshot) || {};
+    const planes = snap.planes || {};
+    if (grid && Object.keys(planes).length) {
+      grid.innerHTML = Object.keys(planes).map(function (k) {
+        const st = planes[k].status || "ok";
+        return "<div class=\"plane-chip " + st + "\"><span>" + k + "</span><span>" + st + "</span></div>";
+      }).join("");
+    }
+    const quant = (data && data.quant) || snap.quant || {};
+    if (qBadge) {
+      const regime = quant.regime || "paper";
+      const rg = quant.risk_gate || {}; const liveFlag = rg.allow_live_execution === true ? "LIVE" : "paper";
+      qBadge.textContent = "quant: " + regime + " (" + liveFlag + ")";
+    }
+  }
+
+  async function refreshEcosystemPanels() {
+    try {
+      const [engRes, lvsRes, telRes, ecoRes, calRes] = await Promise.all([
+        fetch("/api/engines/status"),
+        fetch("/api/landsea/status"),
+        fetch("/api/telemetry/status"),
+        fetch("/api/ecosystem/status"),
+        fetch("/api/calendar/status")
+      ]);
+      if (engRes.ok) {
+        const eng = await engRes.json();
+        renderEngineRails(eng.engine_rails);
+      }
+      if (lvsRes.ok) renderLandSea(await lvsRes.json());
+      if (telRes.ok) renderTelemetryPlanes(await telRes.json());
+      if (ecoRes.ok) {
+        const eco = await ecoRes.json();
+        const sBadge = document.getElementById("seal-count-badge");
+        if (sBadge && eco.seals) sBadge.textContent = "seals: " + eco.seals.count.toLocaleString();
+        const bBadge = document.getElementById("brain-budget-badge");
+        if (bBadge && eco.brain_4b) bBadge.textContent = "4B: " + eco.brain_4b.est_residency_32k_gb + "GB/16GB";
+      }
+      if (calRes.ok) {
+        const cal = await calRes.json();
+        const calEl = document.getElementById("cal-next-et");
+        if (calEl) calEl.textContent = "Next: " + (cal.next_slot || cal.slot || "ET");
+      }
+    } catch (_err) {
+      renderEngineRails(null);
+      renderLandSea(null);
+    }
+  }
+
+  async function runLandSeaUI() {
+    document.getElementById("compile-status").textContent = "LANDvsSEA: Running Touring x SeaCraft shoreline coord_handoff...";
+    try {
+      const r = await fetch("/api/landsea/run", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({mode: "all", prefer_federated: true})
+      });
+      const data = await r.json();
+      renderLandSea(data);
+      document.getElementById("compiled-code").textContent = JSON.stringify(data, null, 2);
+      document.getElementById("compile-status").textContent = "LANDvsSEA: " + (data.ok ? "PASS" : "CHECK") + " (" + data.mode + ", " + (data.elapsed_ms || "?") + " ms)";
+    } catch (_err) {
+      document.getElementById("compile-status").textContent = "LANDvsSEA: Offline fallback (start desktop_server.py)";
+    }
+  }
+
+  async function runEngineRailUI(rail) {
+    document.getElementById("compile-status").textContent = "ENGINES: Verifying " + rail + "...";
+    try {
+      const r = await fetch("/api/engines/run", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({rail: rail})
+      });
+      const data = await r.json();
+      if (data.engines) renderEngineRails(data.engines);
+      else await refreshEcosystemPanels();
+      document.getElementById("compiled-code").textContent = JSON.stringify(data, null, 2);
+      document.getElementById("compile-status").textContent = "ENGINES (" + rail + "): " + (data.ok ? "PASS" : "CHECK") + " (" + (data.elapsed_ms || "?") + " ms)";
+    } catch (_err) {
+      document.getElementById("compile-status").textContent = "ENGINES: Offline (start desktop_server.py)";
+    }
+  }
+
+  async function runTelemetryRecoverUI() {
+    document.getElementById("compile-status").textContent = "TELEMETRY: Running 4-plane guided recovery...";
+    try {
+      const r = await fetch("/api/telemetry/recover", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: "{}"
+      });
+      const data = await r.json();
+      renderTelemetryPlanes(data);
+      document.getElementById("compiled-code").textContent = JSON.stringify(data, null, 2);
+      document.getElementById("compile-status").textContent = "TELEMETRY: " + (data.after_overall || "ok") + " (" + (data.elapsed_ms || "?") + " ms)";
+    } catch (_err) {
+      document.getElementById("compile-status").textContent = "TELEMETRY: Offline (start desktop_server.py)";
+    }
+  }
+
+  async function runTriPackUI() {
+    document.getElementById("compile-status").textContent = "TRIPACK: Running local 4B Tri-Pack workflow...";
+    try {
+      const r = await fetch("/api/workflows/tripack", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({mode: "tripack"})
+      });
+      const data = await r.json();
+      document.getElementById("compiled-code").textContent = JSON.stringify(data, null, 2);
+      document.getElementById("compile-status").textContent = "TRIPACK: " + (data.ok ? "PASS" : "CHECK") + " close=" + (data.close || "n/a") + " (" + (data.elapsed_ms || "?") + " ms)";
+    } catch (_err) {
+      document.getElementById("compile-status").textContent = "TRIPACK: Offline (start desktop_server.py)";
+    }
+  }
+
+  async function runCalendarSlotUI() {
+    document.getElementById("compile-status").textContent = "CALENDAR ET: Executing next slot...";
