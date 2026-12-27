@@ -40,6 +40,12 @@ Next on this track (after the order above, not instead of it):
 3. trit_infer steps to L3 only when goldend's C kernel is present.
 4. No M4 numbers on x86 without a rerun. Watts unmeasured.
 
+## Trit score / filter / compile (2026-12-27)
+
+See `docs/ROBOTICS_OPEN_SOURCE_REPORT_20261227.md` and `docs/TRIT_SCORE_ROADMAP.md`.
+Module: `kernel/bench/trit_score_filter.py`. Selftest PASS. Land close `0e01ba92eb980189`, sea close `7e8c290d8e34323d`.
+Desktop tokens from `ui/desktop.html`: land maroon/gold, sea purple/violet/cyan. No Gemini weight pull.
+
 ## Facets x Engine Architecture (2026-12-27)
 
 Protocol goldend-osai-omega/1. Rate 0.05. 127.0.0.1. userspace_only true. model_pull false.
@@ -76,3 +82,4 @@ Next:
 1. SceneForge P3: read-only `GET /api/sceneforge/scene` + console preview, keeping legacy panels.
 2. SceneForge federation parity against FrameForge / JuniorLand / JuniorSea when co-checked-out.
 3. SceneForge P4 after the JuniorGOOS package profiles settle.
+4. Trit score phase 1: read-only desktop payload from `kernel/bench/trit_score_filter.py`. No HTML rewrite.
