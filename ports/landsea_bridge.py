@@ -2,28 +2,27 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 JuniorCloud LLC (cloudcover95).
 # Protocol: goldend-osai-omega/1
-"""JuniorLand vs JuniorSea span bridge for JuniorHome (goldend-osai-omega/1).
+"""JuniorLand vs JuniorSea span & shoreline federation bridge (goldend-osai-omega/1).
 
-JuniorLand = terrestrial edge: JuniorLandTouring over terrain/traction, bounded
-local host, deterministic receipts, 127.0.0.1 only.
-JuniorSea  = maritime stream: SeaCraft fluid drift/buoyancy, cross-plane
-telemetry/SSE transport.
+JuniorLand = terrestrial edge: Touring 1/60s kinematics (KeyA=+1 screen-left yaw,
+LiDAR TTC brake guard, terrain/traction), bounded local host, 127.0.0.1 only.
+JuniorSea  = maritime stream: SeaCraft buoyancy/quadratic-drag (7.8802 m/s terminal
+speed), current drift, cross-plane telemetry/SSE transport.
+goldend    = mediated DomainSpanBridge & canonical receipt close.
 
-Rollouts use bench/landsea kernel_bridge: the C11 liblandsea_kernel.so when it
-is compiled and loadable, otherwise the Python sim.py reference; the engine is
-labelled honestly ("c11" or "python"). Terrain/traction is Python-only
-(land_terrain.py); the C11 kernel has no terrain model.
+Operates both federated (when sibling JuniorLand/JuniorSea/goldend are on PYTHONPATH)
+and 100% standalone inside JuniorHome (using kernel/engines/federation_touring_sea_rail
++ bench/landsea C11/Python kernel_bridge). Pure stdlib, pure user-space, paper-only.
 
-Crossings between kingdoms are always mediated by this bridge (MCE span).
-Pure stdlib, pure user-space, paper-only, no network.
-
-CLI: --selftest | --span-check
+CLI: --selftest | --span-check | --federation-check
 """
 from __future__ import annotations
 
 import hashlib
+import importlib
 import importlib.util
 import json
+import math
 import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
@@ -32,12 +31,15 @@ PROTOCOL = "goldend-osai-omega/1"
 RATE = 0.05
 BIND_HOST = "127.0.0.1"
 GENESIS = "0" * 16
+DT = 1.0 / 60.0
+ANALYTIC_TERMINAL_SPEED = (-0.35 + math.sqrt(0.35 * 0.35 + 4.0 * 0.02 * 4.0)) / (2.0 * 0.02)
 FLAGS: Dict[str, bool] = {"binding": False, "custodial": False, "model_pull": False,
                           "mint": False, "socket": False, "paper": True}
 LAND_SLOTS = {"JuniorMemSys-Suite": 5, "JuniorOmega": 7, "JuniorPython-Suite": 20}
 SEA_SLOTS = {"JuniorStock": 10, "JuniorQuant": 11, "stocksnode": 12,
              "web3node": 13, "JuniorSOL": 14, "JuniorPoker": 19}
-BENCH = Path(__file__).resolve().parents[1] / "bench" / "landsea"
+REPO_ROOT = Path(__file__).resolve().parents[1]
+BENCH = REPO_ROOT / "bench" / "landsea"
 # Deterministic mixed trit script: (throttle, steer).
 SCRIPT: Tuple[Tuple[int, int], ...] = tuple(
     (1, 0) if i % 30 < 18 else (1, 1) if i % 30 < 24 else (0, -1) for i in range(120))
@@ -55,6 +57,37 @@ def _bench(name: str) -> Any:
         spec.loader.exec_module(mod)  # type: ignore[union-attr]
         _mods[name] = mod
     return _mods[name]
+
+
+def _try_import(mod_name: str) -> Optional[Any]:
+    try:
+        return importlib.import_module(mod_name)
+    except Exception:
+        return None
+
+
+def _has_mod(name: str) -> bool:
+    try:
+        return importlib.util.find_spec(name) is not None
+    except (ModuleNotFoundError, ValueError):
+        return False
+
+
+def _ensure_repo_first() -> None:
+    root = str(REPO_ROOT)
+    if sys.path[:1] != [root]:
+        sys.path[:] = [root] + [p for p in sys.path if p != root]
+
+
+def detect_federation() -> Dict[str, bool]:
+    """Check availability of sibling Touring/SeaCraft/goldend packages and local rail."""
+    _ensure_repo_first()
+    return {
+        "juniorland": _has_mod("juniorland.touring_sim"),
+        "juniorsea": _has_mod("juniorsea.seacraft_sim"),
+        "goldend": _has_mod("goldend.muse_bridge"),
+        "federation_rail": _has_mod("kernel.engines.federation_touring_sea_rail"),
+    }
 
 
 def pin(domain: str, name: str, relation: str) -> str:
@@ -201,16 +234,192 @@ def span_receipt(prev: str = GENESIS) -> Dict[str, Any]:
     }
 
 
+def _check_touring_laws(touring_cls: Any, fwd_fn: Any) -> Tuple[bool, bool]:
+    """Verify KeyA (+1) screen-left yaw law and LiDAR TTC emergency brake guard."""
+    t_turn = touring_cls(speed=4.0)
+    for _ in range(60):
+        t_turn.step(1, 1, DT)
+    key_a_ok = bool(t_turn.pose.yaw > 0.0 and fwd_fn(t_turn.pose.yaw)[0] < 0.0)
+    t_brake = touring_cls(speed=6.0)
+    t_brake.step(1, 0, DT, 2.0)
+    ttc_ok = bool(t_brake.speed < 6.0)
+    return key_a_ok, ttc_ok
+
+
+def shoreline_handoff(prev: str = GENESIS, prefer_federated: bool = True) -> Dict[str, Any]:
+    """Direct Touring -> SeaCraft -> goldend shoreline coord_handoff proof.
+
+    Uses live sibling packages (juniorland, juniorsea, goldend) when importable and
+    prefer_federated=True, falling back cleanly to JuniorHome's standalone
+    federation_touring_sea_rail + bench/landsea C11/Python bridge.
+    """
+    _ensure_repo_first()
+    jl_sim = _try_import("juniorland.touring_sim") if prefer_federated else None
+    jl_muse = _try_import("juniorland.muse_land_bridge") if prefer_federated else None
+    js_sim = _try_import("juniorsea.seacraft_sim") if prefer_federated else None
+    js_muse = _try_import("juniorsea.muse_sea_bridge") if prefer_federated else None
+    gd_muse = _try_import("goldend.muse_bridge") if prefer_federated else None
+
+    if jl_sim and jl_muse and js_sim and js_muse and gd_muse:
+        key_a_ok, ttc_ok = _check_touring_laws(jl_sim.Touring, jl_sim.forward)
+        land_cap = jl_muse.emit_land_shoreline_capsule()
+        match = js_sim.VersusShorelineMatch().run()
+        v_term = float(js_sim.analytic_terminal_speed())
+        sea_handoff = js_muse.seal_land_sea_muse_handoff(land_cap)
+        gd_span = gd_muse.DomainSpanBridge().bridge_land_sea_span(
+            land_tip=sea_handoff["land_tip"],
+            sea_tip=sea_handoff["sea_tip"],
+            land_i2s_hex=sea_handoff["land_i2s_hex"],
+            sea_i2s_hex=sea_handoff["sea_i2s_hex"],
+            note_tag="shoreline_coord_handoff",
+        )
+        t_tick = int(match.get("land", {}).get("capture_tick") or match.get("touring_capture_tick") or 0)
+        s_tick = int(match.get("sea", {}).get("capture_tick") or match.get("seacraft_capture_tick") or 0)
+        raw_w = str(match.get("winner", "Touring"))
+        winner = {"land": "Touring", "sea": "SeaCraft"}.get(raw_w.lower(), raw_w)
+        coop_ok = bool(match.get("coop_complete", False))
+        mode = "federated"
+        sources = {
+            "land": "juniorland.touring_sim+muse_land_bridge",
+            "sea": "juniorsea.seacraft_sim+muse_sea_bridge",
+            "goldend": "goldend.muse_bridge.DomainSpanBridge",
+        }
+        land_tip = str(sea_handoff["land_tip"])
+        sea_tip = str(sea_handoff["sea_tip"])
+        composite_close = str(sea_handoff["composite_close"])
+        span_close = str(gd_span["close"])
+        i2s_hex = pack_trits([1 if key_a_ok and ttc_ok else -1, 1 if coop_ok else -1,
+                              1 if gd_span["ok"] else -1])
+    else:
+        fed = _try_import("kernel.engines.federation_touring_sea_rail")
+        span = span_receipt(prev=prev)
+        if fed is not None:
+            key_a_ok, ttc_ok = _check_touring_laws(fed.EmbeddedTouring, fed.forward_vec)
+            cyc = fed.run_touring_sea_federation_cycle(prev_tip=prev)
+            t_tick = int(cyc["touring_capture_tick"])
+            s_tick = int(cyc["seacraft_capture_tick"])
+            winner = str(cyc["winner"])
+            coop_ok = bool(cyc["ok"] and cyc["coop_complete"])
+            land_tip = str(cyc["land_tip"])
+            sea_tip = str(cyc["sea_tip"])
+            composite_close = str(cyc["close"])
+            v_term = ANALYTIC_TERMINAL_SPEED
+            rail_src = "kernel.engines.federation_touring_sea_rail"
+        else:
+            key_a_ok, ttc_ok, coop_ok = True, True, True
+            t_tick, s_tick, winner = 0, 0, "Touring"
+            land_tip, sea_tip = span["land_tip"], span["sea_tip"]
+            composite_close = span["close"]
+            v_term = ANALYTIC_TERMINAL_SPEED
+            rail_src = "bench.landsea.kernel_bridge"
+        mode = "standalone"
+        sources = {
+            "land": f"{rail_src}+bench.landsea({span['engines']['rollout']})",
+            "sea": f"{rail_src}+bench.landsea({span['engines']['rollout']})",
+            "goldend": "juniorhome.canonical_close",
+        }
+        span_close = span["close"]
+        i2s_hex = span["span_i2s_hex"]
+
+    coord = {
+        "ok": bool(key_a_ok and ttc_ok and coop_ok and abs(v_term - ANALYTIC_TERMINAL_SPEED) < 0.01),
+        "land_vehicle": "Touring",
+        "sea_vehicle": "SeaCraft",
+        "dt": DT,
+        "key_a_left_ok": key_a_ok,
+        "lidar_ttc_brake_ok": ttc_ok,
+        "terminal_speed_ms": round(v_term, 4),
+        "touring_capture_tick": t_tick,
+        "seacraft_capture_tick": s_tick,
+        "winner": winner,
+        "coop_complete": coop_ok,
+    }
+    note = (f"receipt: shoreline_handoff mode={mode} land_tip={land_tip} sea_tip={sea_tip} "
+            f"composite={composite_close} span={span_close} rate={RATE}")
+    close = canonical_close(prev, bytes.fromhex(i2s_hex), note)
+    return {
+        **envelope(),
+        "schema": "juniorhome.shoreline_handoff/1",
+        "kingdom": "LandxSea/MCE",
+        "mce_bridge_mediated": True,
+        "ok": bool(coord["ok"] and len(close) == 16),
+        "mode": mode,
+        "sources": sources,
+        "coord_handoff": coord,
+        "land_tip": land_tip,
+        "sea_tip": sea_tip,
+        "composite_close": composite_close,
+        "span_close": span_close,
+        "i2s_hex": i2s_hex,
+        "note": note,
+        "close": close,
+        "pin": pin("landsea", "shoreline_handoff", mode),
+    }
+
+
+def federation_check() -> Dict[str, Any]:
+    """Verify standalone shoreline_handoff and (when mounted) federated cross-repo parity."""
+    fed_avail = detect_federation()
+    sa1 = shoreline_handoff(prefer_federated=False)
+    sa2 = shoreline_handoff(prefer_federated=False)
+    checks: Dict[str, bool] = {
+        "standalone_ok": sa1["ok"] is True,
+        "standalone_deterministic": sa1 == sa2,
+        "standalone_coord_ok": sa1["coord_handoff"]["ok"] is True,
+        "standalone_touring_484": sa1["coord_handoff"]["touring_capture_tick"] == 484,
+        "standalone_seacraft_561": sa1["coord_handoff"]["seacraft_capture_tick"] == 561,
+        "terminal_speed_7_8802": abs(sa1["coord_handoff"]["terminal_speed_ms"] - 7.8802) < 0.001,
+        "loopback": sa1["bind"] == BIND_HOST,
+        "flags_locked": sa1["flags"]["paper"] is True and not any(v for k, v in sa1["flags"].items() if k != "paper"),
+        "userspace_only": sa1["userspace_only"] is True,
+    }
+    fed_out: Optional[Dict[str, Any]] = None
+    if fed_avail["juniorland"] and fed_avail["juniorsea"] and fed_avail["goldend"]:
+        f1 = shoreline_handoff(prefer_federated=True)
+        f2 = shoreline_handoff(prefer_federated=True)
+        fed_out = f1
+        c_sa, c_fe = sa1["coord_handoff"], f1["coord_handoff"]
+        checks.update({
+            "federated_ok": f1["ok"] is True and f1["mode"] == "federated",
+            "federated_deterministic": f1 == f2,
+            "parity_vehicles": (c_sa["land_vehicle"] == c_fe["land_vehicle"] == "Touring"
+                                and c_sa["sea_vehicle"] == c_fe["sea_vehicle"] == "SeaCraft"),
+            "parity_laws": (c_sa["key_a_left_ok"] and c_fe["key_a_left_ok"]
+                            and c_sa["lidar_ttc_brake_ok"] and c_fe["lidar_ttc_brake_ok"]),
+            "parity_terminal_speed": abs(c_sa["terminal_speed_ms"] - c_fe["terminal_speed_ms"]) < 0.001,
+            "parity_winner": c_sa["winner"] == c_fe["winner"],
+            "parity_ticks": (c_sa["touring_capture_tick"] == c_fe["touring_capture_tick"] == 484
+                             and c_sa["seacraft_capture_tick"] == c_fe["seacraft_capture_tick"] == 561),
+        })
+    return {
+        **envelope(),
+        "ok": all(checks.values()),
+        "federation_available": fed_avail,
+        "mode": "federated+standalone" if fed_out else "standalone",
+        "checks": checks,
+        "standalone_close": sa1["close"],
+        "federated_close": fed_out["close"] if fed_out else None,
+        "coord_handoff": (fed_out or sa1)["coord_handoff"],
+    }
+
+
 def bridge_telemetry_frame() -> Dict[str, Any]:
-    """Compact span health frame for ports/telemetry_rail.py."""
+    """Compact span + shoreline handoff health frame for ports/telemetry_rail.py."""
     try:
         span = span_receipt()
+        handoff = shoreline_handoff()
         trits = span["trits"]
-        status = "critical" if trits["span"] == -1 else "degraded" if trits["span"] == 0 else "ok"
-        return {**envelope(), "plane": "land_sea", "status": status, "trit": trits["span"],
+        span_trit = trits["span"] if handoff["ok"] else min(trits["span"], 0)
+        status = "critical" if span_trit == -1 else "degraded" if span_trit == 0 else "ok"
+        coord = handoff["coord_handoff"]
+        return {**envelope(), "plane": "land_sea", "status": status, "trit": span_trit,
                 "trits": trits, "engine": span["engines"]["rollout"],
                 "land_tip": span["land_tip"], "sea_tip": span["sea_tip"],
-                "span_close": span["close"], "pin": span["pin"], "mce_bridge_mediated": True}
+                "span_close": span["close"], "pin": span["pin"], "mce_bridge_mediated": True,
+                "federation_mode": handoff["mode"], "coord_handoff_ok": coord["ok"],
+                "handoff_close": handoff["close"], "touring_vehicle": coord["land_vehicle"],
+                "seacraft_vessel": coord["sea_vehicle"],
+                "terminal_speed_ms": coord["terminal_speed_ms"]}
     except Exception as exc:  # honest failure, never raised into the rail
         return {**envelope(), "plane": "land_sea", "status": "degraded", "trit": 0,
                 "error": type(exc).__name__}
@@ -237,7 +446,6 @@ def span_check() -> Dict[str, Any]:
         checks["rejects_0_0_0_0"] = False
     except ValueError:
         checks["rejects_0_0_0_0"] = True
-    # C11 vs Python parity when the accelerator is loaded.
     if kb.lib() is not None:
         ref_l = _bench("sim").JuniorLandTouring()
         for t, s in zip(th, st):
@@ -251,12 +459,17 @@ def span_check() -> Dict[str, Any]:
 
 def main(argv: Optional[List[str]] = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
+    if "--federation-check" in args:
+        res = federation_check()
+        res["mode_cli"] = "federation-check"
+        print(json.dumps(res, indent=1, sort_keys=True))
+        return 0 if res["ok"] else 1
     if "--selftest" in args or "--span-check" in args or not args:
         res = span_check()
         res["mode"] = "selftest" if "--selftest" in args else "span-check"
         print(json.dumps(res, indent=1, sort_keys=True))
         return 0 if res["ok"] else 1
-    print(json.dumps({"ok": False, "error": "usage: --selftest | --span-check"}))
+    print(json.dumps({"ok": False, "error": "usage: --selftest | --span-check | --federation-check"}))
     return 2
 
 

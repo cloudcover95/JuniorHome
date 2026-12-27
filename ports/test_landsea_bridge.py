@@ -86,7 +86,7 @@ class LandSeaBridgeTests(unittest.TestCase):
         self.assertTrue(res["ok"], res["checks"])
 
     def test_cli(self):
-        for flag in ("--selftest", "--span-check"):
+        for flag in ("--selftest", "--span-check", "--federation-check"):
             p = subprocess.run([sys.executable, str(ROOT / "ports" / "landsea_bridge.py"), flag],
                                capture_output=True, text=True, timeout=120, cwd=str(ROOT))
             self.assertEqual(p.returncode, 0, p.stderr)
@@ -102,6 +102,32 @@ class LandSeaBridgeTests(unittest.TestCase):
         self.assertIn(ls["trit"], (-1, 0, 1))
         self.assertEqual(ls["trit"], lb.bridge_telemetry_frame()["trit"])
         self.assertEqual(ls["bind"], "127.0.0.1")
+        self.assertIn(ls["federation_mode"], ("standalone", "federated"))
+        self.assertTrue(ls["coord_handoff_ok"])
+        self.assertEqual(ls["touring_vehicle"], "Touring")
+        self.assertEqual(ls["seacraft_vessel"], "SeaCraft")
+        self.assertAlmostEqual(ls["terminal_speed_ms"], 7.8802, places=3)
+
+    def test_shoreline_handoff_and_federation_check(self):
+        sa1 = lb.shoreline_handoff(prefer_federated=False)
+        sa2 = lb.shoreline_handoff(prefer_federated=False)
+        self.assertEqual(sa1, sa2)
+        self.assertTrue(sa1["ok"])
+        self.assertEqual(sa1["mode"], "standalone")
+        self.assertEqual(sa1["protocol"], "goldend-osai-omega/1")
+        self.assertEqual(sa1["bind"], "127.0.0.1")
+        self.assertTrue(sa1["userspace_only"])
+        self.assertTrue(sa1["flags"]["paper"])
+        self.assertFalse(any(v for k, v in sa1["flags"].items() if k != "paper"))
+        ch = sa1["coord_handoff"]
+        self.assertTrue(ch["ok"] and ch["key_a_left_ok"] and ch["lidar_ttc_brake_ok"])
+        self.assertEqual(ch["land_vehicle"], "Touring")
+        self.assertEqual(ch["sea_vehicle"], "SeaCraft")
+        self.assertEqual(ch["touring_capture_tick"], 484)
+        self.assertEqual(ch["seacraft_capture_tick"], 561)
+        self.assertAlmostEqual(ch["terminal_speed_ms"], 7.8802, places=3)
+        fc = lb.federation_check()
+        self.assertTrue(fc["ok"], fc["checks"])
 
 
 if __name__ == "__main__":

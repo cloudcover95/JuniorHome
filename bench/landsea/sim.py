@@ -61,8 +61,6 @@ class JuniorLandTouring:
         return self.pose
 
 
-LandRover = JuniorLandTouring  # compat alias (renamed 2026-12-26)
-
 
 @dataclass
 class SeaCraft:

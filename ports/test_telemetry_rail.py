@@ -351,6 +351,16 @@ class CliAndHygieneTests(unittest.TestCase):
         self.assertEqual(r.returncode, 2)
         self.assertIn("127.0.0.1", r.stdout)
 
+    def test_mcp_federation_and_land_sea_fields(self):
+        mcp = tr.probe_mcp(tr.REPO_ROOT)
+        fp = mcp["checks"]["federation_packages"]
+        self.assertEqual(set(fp), {"juniorland", "juniorsea", "goldend"})
+        self.assertTrue(all(isinstance(v, bool) for v in fp.values()))
+        ls = tr.land_sea_span()
+        self.assertTrue(ls["coord_handoff_ok"])
+        self.assertEqual(ls["touring_vehicle"], "Touring")
+        self.assertEqual(ls["seacraft_vessel"], "SeaCraft")
+
     def test_hygiene(self):
         for bad in ("/Users/", "/home/hatch/", "<script", "javascript:"):
             self.assertNotIn(bad, SRC)

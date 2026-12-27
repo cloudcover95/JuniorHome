@@ -40,6 +40,7 @@ import argparse
 import hashlib
 import http.client
 import importlib
+import importlib.util
 import json
 import os
 import platform
@@ -160,6 +161,16 @@ def probe_mcp(root: Path = REPO_ROOT, i2sd_port: int = I2SD_PORT) -> Dict[str, A
         entry[name] = {"present": found, "compiles": compiles,
                        "ok": bool(found) and len(compiles) == len(found)}
     checks["mcp_stdio_entrypoints"] = entry
+    def _has(m: str) -> bool:
+        try:
+            return importlib.util.find_spec(m) is not None
+        except (ModuleNotFoundError, ValueError):
+            return False
+    checks["federation_packages"] = {
+        "juniorland": _has("juniorland.touring_sim"),
+        "juniorsea": _has("juniorsea.seacraft_sim"),
+        "goldend": _has("goldend.muse_bridge"),
+    }
     mcp_toml = root / ".trit" / "mcp.toml"
     toml_ok = False
     if mcp_toml.is_file():

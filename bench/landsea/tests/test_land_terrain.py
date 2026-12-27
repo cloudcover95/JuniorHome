@@ -75,7 +75,7 @@ if __name__ == "__main__":
 
 class TestTouringRename(unittest.TestCase):
     def test_touring_alias_compat(self):
-        from sim import JuniorLandTouring, LandRover
+        from sim import JuniorLandTouring
         from land_terrain import JuniorLandTouringTerrain, TerrainRover
-        self.assertIs(LandRover, JuniorLandTouring)
+        self.assertEqual(JuniorLandTouring.__name__, "JuniorLandTouring")
         self.assertIs(TerrainRover, JuniorLandTouringTerrain)
