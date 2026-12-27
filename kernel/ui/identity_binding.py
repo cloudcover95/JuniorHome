@@ -30,6 +30,7 @@ import importlib.util
 import json
 import re
 import sys
+import threading
 import tomllib
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
@@ -54,6 +55,10 @@ _KERNEL_STRING_FIELDS = ("name", "slot", "runtime", "pin_status", "protocol", "r
 _KERNEL_DICT_FIELDS = ("name", "slot", "registry_slot", "runtime", "pin_status", "protocol", "rate", "vehicle")
 
 _MISSING = object()
+
+# Serializes the kernel_handshake sys.dont_write_bytecode / sys.path / .so unlink
+# critical section so concurrent GET /api/identity/status calls cannot race.
+_KERNEL_HANDSHAKE_LOCK = threading.Lock()
 
 
 def canonical_json(canon: Dict[str, Any]) -> str:
@@ -143,6 +148,17 @@ def kernel_handshake() -> Dict[str, Any]:
                 pass
 
 
+# Additive lock wrapper: the original kernel_handshake body above runs unchanged,
+# serialized by _KERNEL_HANDSHAKE_LOCK (read-only; drift is still never repaired).
+_kernel_handshake_unlocked = kernel_handshake
+
+
+def kernel_handshake() -> Dict[str, Any]:  # noqa: F811
+    """Thread-safe entry point for the kernel handshake (see _KERNEL_HANDSHAKE_LOCK)."""
+    with _KERNEL_HANDSHAKE_LOCK:
+        return _kernel_handshake_unlocked()
+
+
 def _parse_kernel_string(s: Optional[str]) -> Dict[str, Any]:
     if not isinstance(s, str) or not s:
         return {}
@@ -210,6 +226,9 @@ def compare_kernel(canon: Dict[str, Any], kern: Dict[str, Any]) -> Tuple[Dict[st
             continue
         if c != val or type(c) is not type(val) and not (isinstance(c, (int, float)) and isinstance(val, (int, float))):
             drift.append(_drift("kernel", field, c, val))
+        elif isinstance(c, bool) != isinstance(val, bool):
+            # bool is a subclass of int: False == 0 / True == 1 must still be drift.
+            drift.append(_drift("kernel", field, c, val, "type_mismatch_bool_int"))
     if kern.get("registry_ok") is False:
         drift.append(_drift("kernel", "registry_ok", True, False, "kernel_bridge registry checks failed"))
     if kstr and kern.get("checks", {}).get("kernel_string") is False:
@@ -267,6 +286,18 @@ def _bool_values(text: str, pattern: str) -> List[bool]:
     return [m.group(1).lower() == "true" for m in re.finditer(pattern, text)]
 
 
+_SCRIPT_BLOCK_RE = re.compile(r"<script\b[^>]*>.*?</script\s*>", re.IGNORECASE | re.DOTALL)
+
+
+def _html_outside_scripts(text: str) -> str:
+    """Return HTML with <script>...</script> blocks blanked (read-only view).
+
+    Label text such as "slot26 PRESENT" is only meaningful in rendered markup;
+    the same words inside JavaScript source must not count as a desktop mirror.
+    """
+    return _SCRIPT_BLOCK_RE.sub(" ", text)
+
+
 def parse_desktop_mirror(path: Path) -> Dict[str, Any]:
     """Read ui/desktop.html from disk and extract the identity fields it mirrors."""
     info: Dict[str, Any] = {
@@ -315,6 +346,9 @@ def parse_desktop_mirror(path: Path) -> Dict[str, Any]:
     s26 = _bool_values(text, r"\bslot26_present\s*[:=]\s*(true|false)\b")
     if re.search(r"slot26\s+PRESENT", text):
         s26.append(True)
+        if not re.search(r"slot26\s+PRESENT", _html_outside_scripts(text)):
+            # The only "slot26 PRESENT" text is inside <script> source; not a mirror.
+            s26.pop()
     if re.search(r"slot26\s+not added", text):
         s26.append(False)
     if s26:

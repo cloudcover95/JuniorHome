@@ -54,3 +54,7 @@ def _ensure_top_level_brain() -> None:
         else:
             sys.modules.pop("brain", None)
         raise
+
+
+# Additive alias: public name for the same stdlib-only guard (Pack 92).
+ensure_top_level_brain = _ensure_top_level_brain

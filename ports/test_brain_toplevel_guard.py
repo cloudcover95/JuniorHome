@@ -86,7 +86,7 @@ out["brain"] = None if b is None else str(Path(b.__file__).resolve().relative_to
 try:
     ib = importlib.import_module("kernel.ui.identity_binding")
     rep = ib.build_identity_binding()
-    out["identity"] = {k: rep.get(k) for k in ("status", "seal", "sha256", "auto_repair", "repaired", "drift_detected")}
+    out["identity"] = {k: rep.get(k) for k in ("status", "sha256_seal", "identity_seal_16", "auto_repair", "repaired", "drift_detected")}
 except BaseException as e:
     out["identity"] = type(e).__name__ + ": " + str(e)[:160]
 print("PROBEJSON" + json.dumps(out))
