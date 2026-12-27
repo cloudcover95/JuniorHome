@@ -189,5 +189,55 @@ class DesktopTritpackPanelTests(unittest.TestCase):
             self.assertEqual(r.returncode, 0, f"script {i}: {r.stderr}")
 
 
+class MceLandSeaTritpackAndDriftTests(unittest.TestCase):
+    def test_mce_land_sea_tritpack_get_read_only_and_post_rejected(self):
+        with _Server() as srv:
+            status, data = srv.get("/api/mce/land-sea/tritpack")
+            conn = http.client.HTTPConnection(desktop_server.HOST, srv.port, timeout=15)
+            conn.request("POST", "/api/mce/land-sea/tritpack", body="{}", headers={"Content-Type": "application/json"})
+            post_resp = conn.getresponse()
+            post_resp.read()
+            post_status = post_resp.status
+            conn.close()
+        self.assertEqual(status, 200)
+        self.assertNotEqual(post_status, 200)
+        p = json.loads(data)
+        self.assertEqual(p["route"], "/api/mce/land-sea/tritpack")
+        self.assertIs(p["ok"], True)
+        self.assertIs(p["read_only"], True)
+        self.assertEqual(p["protocol"], "goldend-osai-omega/1")
+        self.assertEqual(p["rate"], 0.05)
+        self.assertEqual(p["bind"], "127.0.0.1")
+        self.assertIs(p["model_pull"], False)
+        self.assertIs(p["watts_measured"], False)
+        self.assertIs(p["home_is_linux_kernel_tree"], False)
+        self.assertEqual(p["c_kernel_owner"], "goldend")
+        self.assertIs(p["present"], True)
+        self.assertIs(p["identity_drift"]["has_drift"], True)
+        self.assertEqual(p["identity_drift"]["canonical_registry_slots"], 25)
+        self.assertIs(p["identity_drift"]["sea_registry_slot"], False)
+        self.assertIs(p["identity_drift"]["slot26_in_pin_registry"], False)
+
+    def test_tritpack_status_surfaces_slot26_identity_drift(self):
+        p = desktop_server.build_tritpack_status()
+        drift = p["identity_drift"]
+        self.assertIs(drift["flagged"], True)
+        self.assertIs(drift["has_drift"], True)
+        self.assertEqual(drift["canonical_registry_slots"], 25)
+        self.assertEqual(drift["canonical_slot_range"], [1, 25])
+        self.assertIs(drift["sea_registry_slot"], False)
+        self.assertIs(drift["slot26_in_pin_registry"], False)
+        self.assertIs(drift["files_modified"], False)
+        paths = {src["path"] for src in drift["drift_sources"]}
+        self.assertIn("bench/landsea/kernel_c/landsea_kernel.c", paths)
+        self.assertIn("bench/landsea/registry_entry.json", paths)
+        self.assertIn("bench/landsea/identity.py", paths)
+        self.assertIs(p["envelope_placement"]["milestone_envelope_present"], True)
+
+    def test_bench_results_directory_exists(self):
+        self.assertTrue((REPO_ROOT / "bench" / "results").is_dir())
+        self.assertTrue((REPO_ROOT / "bench" / "results" / ".gitkeep").is_file())
+
+
 if __name__ == "__main__":
     unittest.main()

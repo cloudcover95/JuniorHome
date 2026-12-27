@@ -1343,6 +1343,147 @@ def _tritpack_interconnect_readiness() -> Dict[str, Any]:
     return out
 
 
+
+def _detect_slot26_identity_drift(probe: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """Read-only detector for slot26 identity-string drift vs the canonical 25-module pin_registry.toml."""
+    import tomllib
+
+    reg_path = Path(TRIT_REGISTRY_PATH) if TRIT_REGISTRY_PATH is not None else REPO_ROOT / "config" / "pin_registry.toml"
+    slots: List[int] = []
+    try:
+        data = tomllib.loads(reg_path.read_text(encoding="utf-8"))
+        slots = sorted(
+            m["slot"] for m in data.get("modules", []) if isinstance(m, dict) and isinstance(m.get("slot"), int)
+        )
+    except Exception:
+        slots = []
+    reg_check = _trit_registry_check()
+    drift_sources: List[Dict[str, Any]] = []
+
+    c_path = REPO_ROOT / "bench" / "landsea" / "kernel_c" / "landsea_kernel.c"
+    if c_path.is_file():
+        c_txt = c_path.read_text(encoding="utf-8", errors="replace")
+        if "slot26" in c_txt:
+            claim = probe.get("identity_string") if isinstance(probe, dict) and probe.get("identity_string") else "JuniorLandSea|slot26|media|pin:probe-only|"
+            drift_sources.append({
+                "path": "bench/landsea/kernel_c/landsea_kernel.c",
+                "symbol": "ls_kernel_identity",
+                "claim": claim,
+            })
+
+    re_path = REPO_ROOT / "bench" / "landsea" / "registry_entry.json"
+    if re_path.is_file():
+        try:
+            re_data = json.loads(re_path.read_text(encoding="utf-8"))
+            if re_data.get("slot") == 26 or (re_data.get("identity") or {}).get("slot") == 26:
+                drift_sources.append({
+                    "path": "bench/landsea/registry_entry.json",
+                    "field": "slot",
+                    "claim": 26,
+                    "in_25_repo_registry": bool((re_data.get("identity") or {}).get("in_25_repo_registry", False)),
+                })
+        except Exception:
+            pass
+
+    id_path = REPO_ROOT / "bench" / "landsea" / "identity.py"
+    if id_path.is_file():
+        id_txt = id_path.read_text(encoding="utf-8", errors="replace")
+        if "slot26" in id_txt.lower():
+            drift_sources.append({
+                "path": "bench/landsea/identity.py",
+                "claim": "SLOT26_IDENTITY",
+            })
+
+    kb_path = REPO_ROOT / "bench" / "landsea" / "kernel_bridge.py"
+    if kb_path.is_file():
+        kb_txt = kb_path.read_text(encoding="utf-8", errors="replace")
+        if "slot26" in kb_txt.lower():
+            drift_sources.append({
+                "path": "bench/landsea/kernel_bridge.py",
+                "claim": "JuniorLandSea|slot26|media|pin:probe-only|",
+            })
+
+    return {
+        "flagged": bool(drift_sources),
+        "has_drift": bool(drift_sources),
+        "canonical_registry_slots": len(slots),
+        "canonical_slot_range": [slots[0], slots[-1]] if slots else [],
+        "sea_registry_slot": bool(reg_check.get("sea_slot_present", False)),
+        "slot26_in_pin_registry": 26 in slots,
+        "drift_sources": drift_sources,
+        "files_modified": False,
+        "untouched_files": ["bench/landsea/kernel_c/landsea_kernel.c", "config/pin_registry.toml"],
+        "note": (
+            "slot26 identity-string drift detected and surfaced read-only; "
+            "bench/landsea/kernel_c/landsea_kernel.c and config/pin_registry.toml are intentionally "
+            "left untouched. Registry remains 25 modules (slots 1-25) with no sea slot and no slot 26."
+        ),
+    }
+
+
+def build_mce_land_sea_tritpack() -> Dict[str, Any]:
+    """Read-only GET /api/mce/land-sea/tritpack summary wrapping bench/landsea/tritpack_interconnect.py."""
+    import importlib
+
+    path = REPO_ROOT / "bench" / "landsea" / "tritpack_interconnect.py"
+    drift = _detect_slot26_identity_drift()
+    out: Dict[str, Any] = {
+        "ok": True,
+        "route": "/api/mce/land-sea/tritpack",
+        "read_only": True,
+        "protocol": PROTOCOL,
+        "rate": RATE,
+        "bind": HOST,
+        "model_pull": False,
+        "watts_measured": False,
+        "hid_on_equity": False,
+        "home_is_linux_kernel_tree": False,
+        "land_is_c_kernel": False,
+        "sea_is_c_kernel": False,
+        "c_kernel_owner": "goldend",
+        "c_kernel_role": "optional_parity_accelerator",
+        "module": "bench/landsea/tritpack_interconnect.py",
+        "present": path.is_file(),
+        "ran": False,
+        "identity_drift": drift,
+    }
+    if not path.is_file():
+        out["ready"] = False
+        out["reason"] = "module_missing"
+        return out
+    for cand in (REPO_ROOT / "bench" / "landsea", REPO_ROOT.parent / "goldend" / "src", REPO_ROOT.parent / "goldend"):
+        if cand.is_dir() and str(cand) not in sys.path:
+            sys.path.insert(0, str(cand))
+    prev_dont_write = sys.dont_write_bytecode
+    sys.dont_write_bytecode = True
+    try:
+        mod = importlib.import_module("tritpack_interconnect")
+        res = mod.run_interconnect()
+        out.update({
+            "ran": True,
+            "ready": bool((res.get("receipts") or {}).get("verify")),
+            "vehicle": res.get("vehicle"),
+            "control": res.get("control"),
+            "ticks": res.get("ticks"),
+            "samples_count": len(res.get("samples") or []),
+            "baselines": res.get("baselines"),
+            "trit_pack": res.get("trit_pack"),
+            "receipts": res.get("receipts"),
+            "flags": res.get("flags"),
+            "source": res.get("source"),
+            "desktop_endpoint": res.get("desktop_endpoint", "/api/mce/land-sea/tritpack"),
+        })
+    except Exception as exc:
+        out.update({
+            "ran": False,
+            "ready": None,
+            "reason": f"not_run:{type(exc).__name__}",
+            "note": "goldend package not importable from this checkout; read-only route active without invented numbers",
+        })
+    finally:
+        sys.dont_write_bytecode = prev_dont_write
+    return out
+
 def build_tritpack_status(refresh: bool = False) -> Dict[str, Any]:
     """Read-only Inference & TritPack Interconnect payload for the desktop surface."""
     import tomllib
@@ -1409,6 +1550,7 @@ def build_tritpack_status(refresh: bool = False) -> Dict[str, Any]:
             "note": "bench/landsea identity (registry_entry.json, ls_kernel_identity) names slot26/media/pin:probe-only "
                     "with in_25_repo_registry=false; config/pin_registry.toml stays 25 modules with no slot 26 and no sea slot.",
         },
+        "identity_drift": _detect_slot26_identity_drift(probe),
     }
     out["ok"] = (out["pin_registry"]["ok"] and out["pin_registry"]["sea_slot_present"] is False
                  and closes["land"]["close"] == "8328162180324b3d" and closes["sea"]["close"] == "a310437101d52562"
@@ -1649,6 +1791,9 @@ def make_handler(bound_port_box: Dict[str, int]):
                 from ports.osai import mce as osai_mce
 
                 self._send_json(200, osai_mce.evaluate_land_vs_sea())
+                return
+            if path == "/api/mce/land-sea/tritpack":
+                self._send_json(200, build_mce_land_sea_tritpack())
                 return
             if path == "/api/engines/status":
                 self._send_json(200, build_engines_status())
