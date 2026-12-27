@@ -3,10 +3,10 @@
 # Protocol: goldend-osai-omega/1
 """Live Pin-Driven Registry State for JuniorHome.
 
-Reads config/pin_registry.toml authoritatively (25 slots, slot 5 = JuniorMemSys,
-0 sea slots, slot26 = False) and reconciles non-slot federation peers
-(goldend, JuniorLand, JuniorSea, JuniorDeck) as FEDERATION_ACTIVE / pin:probe-only
-without mutating the 25-slot catalog.
+Reads config/pin_registry.toml authoritatively (28 slots: slots 1-25 core +
+slot 26 = JuniorLand, slot 27 = JuniorSea, slot 28 = goldend; slot 5 = JuniorMemSys;
+slot 25 = JuniorSolana ARCHIVED_BLOCKED) and reconciles non-slot federation peers
+(JuniorDeck, JuniorLandSea) as FEDERATION_ACTIVE / pin:probe-only.
 
 Honesty & boundary invariants:
 - 127.0.0.1 loopback only, userspace_only=True, bios_kernel_boot=False,
@@ -29,6 +29,8 @@ PROTOCOL = "goldend-osai-omega/1"
 RATE = 0.05
 BIND_HOST = "127.0.0.1"
 CANONICAL_RUNTIMES = ("vault", "media", "notes", "stock", "cad", "os")
+EXPECTED_MODULE_COUNT = 28
+PINNED_TRIAD_SLOTS = {26: "JuniorLand", 27: "JuniorSea", 28: "goldend"}
 FEDERATION_TRIAD = ("goldend", "JuniorLand", "JuniorSea")
 FEDERATION_EXTRAS = ("JuniorDeck", "JuniorLandSea")
 ARCHIVED_BLOCKED = ("JuniorSolana",)
@@ -116,8 +118,8 @@ def build_pin_state(
             violations.append("legacy_slug_JuniorMemSys-Suite")
         if "landrover" in slug.lower():
             violations.append(f"forbidden_brand_slug:{slug}")
-        if "sea" in slug.lower():
-            violations.append(f"sea_slot_forbidden:{slug}")
+        if "sea" in slug.lower() and not (slot == 27 and slug == "JuniorSea"):
+            violations.append(f"unexpected_sea_slot:{slot}:{slug}")
         if runtime in runtime_counts:
             runtime_counts[runtime] += 1
         else:
@@ -142,24 +144,29 @@ def build_pin_state(
         )
 
     modules.sort(key=lambda m: m["slot"])
-    if len(modules) != 25:
-        violations.append(f"module_count_drift:{len(modules)}!=25")
+    if len(modules) != EXPECTED_MODULE_COUNT:
+        violations.append(f"module_count_drift:{len(modules)}!={EXPECTED_MODULE_COUNT}")
     if slot_map.get(5) != "JuniorMemSys":
         violations.append(f"slot5_drift:{slot_map.get(5)}")
-    if 26 in slot_map:
-        violations.append("slot26_forbidden")
+    if slot_map.get(25) != "JuniorSolana":
+        violations.append(f"slot25_drift:{slot_map.get(25)}")
+    for req_slot, req_slug in PINNED_TRIAD_SLOTS.items():
+        if slot_map.get(req_slot) != req_slug:
+            violations.append(f"slot{req_slot}_drift:{slot_map.get(req_slot)}!={req_slug}")
 
-    # Non-slot federation peers reconciled additively without mutating the 25-slot catalog
+    # Reconcile federation peers: pinned triad slots (26-28) + non-slot probe-only peers
+    pinned_slug_to_slot = {slug: sl for sl, slug in slot_map.items()}
     triad_cfg = tuple(proto_tbl.get("federation_triad", list(FEDERATION_TRIAD)))
     federation_peers: list[dict[str, Any]] = []
     for slug in list(triad_cfg) + [s for s in FEDERATION_EXTRAS if s not in triad_cfg]:
+        pinned_slot = pinned_slug_to_slot.get(slug)
         federation_peers.append(
             {
                 "slug": slug,
-                "slot": None,
-                "state": "FEDERATION_ACTIVE",
-                "pin_governance": "pin:probe-only",
-                "registry_slot": False,
+                "slot": pinned_slot,
+                "state": "PINNED_LIVE" if pinned_slot is not None else "FEDERATION_ACTIVE",
+                "pin_governance": "slot_assigned" if pinned_slot is not None else "pin:probe-only",
+                "registry_slot": pinned_slot is not None,
             }
         )
 
@@ -181,8 +188,13 @@ def build_pin_state(
         "ue5_launch": bool(proto_tbl.get("ue5_launch", False)),
         "svd_removed": True,
         "module_count": len(modules),
+        "expected_module_count": EXPECTED_MODULE_COUNT,
         "sea_slot_present": any("sea" in m["slug"].lower() for m in modules),
         "slot26": 26 in slot_map,
+        "slot26_slug": slot_map.get(26),
+        "slot27_slug": slot_map.get(27),
+        "slot28_slug": slot_map.get(28),
+        "pinned_triad_slots": {slug: pinned_slug_to_slot.get(slug) for slug in ("JuniorLand", "JuniorSea", "goldend")},
         "slot5_slug": slot_map.get(5),
     }
 
@@ -223,9 +235,12 @@ def build_pin_state(
 def selftest() -> dict[str, Any]:
     state = build_pin_state()
     assert state["ok"] is True, f"pin_state violations: {state['violations']}"
-    assert state["invariants"]["module_count"] == 25
-    assert state["invariants"]["sea_slot_present"] is False
-    assert state["invariants"]["slot26"] is False
+    assert state["invariants"]["module_count"] == 28
+    assert state["invariants"]["sea_slot_present"] is True
+    assert state["invariants"]["slot26"] is True
+    assert state["invariants"]["slot26_slug"] == "JuniorLand"
+    assert state["invariants"]["slot27_slug"] == "JuniorSea"
+    assert state["invariants"]["slot28_slug"] == "goldend"
     assert state["invariants"]["slot5_slug"] == "JuniorMemSys"
     assert state["invariants"]["watts_measured"] is False
     assert state["invariants"]["bios_kernel_boot"] is False

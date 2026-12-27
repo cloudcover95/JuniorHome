@@ -32,8 +32,8 @@ class TritpackEcosystemWiringTests(unittest.TestCase):
         self.assertEqual(span["status"], "ok")
         self.assertEqual(span["trit"], 1)
         self.assertEqual(span["c_kernel_owner"], "goldend")
-        self.assertFalse(span["sea_slot_present"])
-        self.assertFalse(span["slot26_present"])
+        self.assertTrue(span["sea_slot_present"])
+        self.assertTrue(span["slot26_present"])
         self.assertEqual(span["land_close"], "8328162180324b3d")
         self.assertEqual(span["sea_close"], "a310437101d52562")
 
@@ -42,7 +42,7 @@ class TritpackEcosystemWiringTests(unittest.TestCase):
         self.assertTrue(receipt["read_only"])
         self.assertEqual(receipt["route"], "/api/tritpack/status")
         self.assertEqual(receipt["mcp_tool"], "trinity_tritpack_status")
-        self.assertEqual(receipt["modules"], 25)
+        self.assertEqual(receipt["modules"], 28)
         self.assertFalse(receipt["hid_on_equity"])
         self.assertFalse(receipt["watts_measured"])
         self.assertEqual(receipt["payload"], direct)
@@ -66,7 +66,7 @@ class TritpackEcosystemWiringTests(unittest.TestCase):
         cli_out = json.loads(buf.getvalue())
         self.assertTrue(cli_out["ok"])
         self.assertEqual(cli_out["route"], "/api/tritpack/status")
-        self.assertEqual(cli_out["payload"]["pin_registry"]["modules"], 25)
+        self.assertEqual(cli_out["payload"]["pin_registry"]["modules"], 28)
 
     def test_mcp_trinity_tritpack_status_read_only_and_closed(self) -> None:
         tools = {t["name"]: t for t in mcp_os_mce_rail.as_mcp_tools()}
@@ -93,9 +93,9 @@ class TritpackEcosystemWiringTests(unittest.TestCase):
             self.assertEqual(out["ham_pq_drift"], 0)
             self.assertTrue(out["event_chain_ok"])
             self.assertEqual(len(out["close"]), 16)
-            self.assertEqual(out["tritpack_status"]["modules"], 25)
-            self.assertFalse(out["tritpack_status"]["sea_slot_present"])
-            self.assertFalse(out["tritpack_status"]["slot26_present"])
+            self.assertEqual(out["tritpack_status"]["modules"], 28)
+            self.assertTrue(out["tritpack_status"]["sea_slot_present"])
+            self.assertTrue(out["tritpack_status"]["slot26_present"])
             self.assertEqual(out["trit_score"]["land_close"], "8328162180324b3d")
             self.assertEqual(out["trit_score"]["sea_close"], "a310437101d52562")
 
@@ -119,9 +119,9 @@ class TritpackEcosystemWiringTests(unittest.TestCase):
             self.assertEqual(len(res["steps"]), 3)
             tp_out = res["steps"][0]["output"]
             self.assertTrue(tp_out["ok"])
-            self.assertEqual(tp_out["modules"], 25)
-            self.assertFalse(tp_out["sea_slot_present"])
-            self.assertFalse(tp_out["slot26_present"])
+            self.assertEqual(tp_out["modules"], 28)
+            self.assertTrue(tp_out["sea_slot_present"])
+            self.assertTrue(tp_out["slot26_present"])
             self.assertEqual(tp_out["land_close"], "8328162180324b3d")
             self.assertEqual(tp_out["sea_close"], "a310437101d52562")
 

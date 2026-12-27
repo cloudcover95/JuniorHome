@@ -753,7 +753,7 @@ def build_pin_registry_trit_envelope_steps(mesh_dir: Path, vault_dir: Path) -> L
         }
         total_modules = sum(runtimes.values())
         return {
-            "ok": bool(st.get("ok")) and total_modules == 25 and st.get("sea_slot_present") is False,
+            "ok": bool(st.get("ok")) and total_modules == 28 and st.get("sea_slot_present") is True,
             "module_count": total_modules,
             "runtimes": runtimes,
             "sea_slot_present": bool(st.get("sea_slot_present")),

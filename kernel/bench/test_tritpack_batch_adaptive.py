@@ -112,7 +112,7 @@ class TritpackBatchAdaptiveTests(unittest.TestCase):
     def test_three_surface_identity_convergence(self):
         rep = cross_check_identity_surfaces()
         self.assertTrue(rep["ok"], rep)
-        self.assertEqual(rep["modules"], 25)
+        self.assertEqual(rep["modules"], 28)
         self.assertIs(rep["auto_repair"], False)
         self.assertEqual(rep["status"], "no_drift")
         self.assertEqual(rep["identity_seal_16"], "d8df6485f6644e34")

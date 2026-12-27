@@ -88,9 +88,9 @@ class DriveAndGoldendProtocolSurfaceTests(unittest.TestCase):
         self.assertFalse(data["sea_registry_slot"])
         self.assertEqual(data["c_kernel_owner"], "goldend")
 
-        self.assertEqual(data["pin_registry"]["modules"], 25)
-        self.assertFalse(data["pin_registry"]["sea_slot_present"])
-        self.assertFalse(data["pin_registry"]["slot26_present"])
+        self.assertEqual(data["pin_registry"]["modules"], 28)
+        self.assertTrue(data["pin_registry"]["sea_slot_present"])
+        self.assertTrue(data["pin_registry"]["slot26_present"])
         self.assertEqual(data["registry_module"]["slot"], 17)
         self.assertEqual(data["registry_module"]["slug"], "JuniorDrive")
 
@@ -164,8 +164,8 @@ class DriveAndGoldendProtocolSurfaceTests(unittest.TestCase):
         drift = data["identity_drift"]
         self.assertFalse(drift["flagged"])
         self.assertFalse(drift["has_drift"])
-        self.assertEqual(drift["canonical_registry_slots"], 25)
-        self.assertFalse(drift["sea_registry_slot"])
+        self.assertEqual(drift["canonical_registry_slots"], 28)
+        self.assertTrue(drift["sea_registry_slot"])
 
         # I2_S Hamming optimization close
         expected_i2s = i2s_protocol_opt.selftest()

@@ -81,11 +81,11 @@ class TritpackStatusRouteTests(unittest.TestCase):
     def test_registry_25_no_sea_no_slot26(self):
         p = desktop_server.build_tritpack_status()
         reg = p["pin_registry"]
-        self.assertEqual(reg["modules"], 25)
-        self.assertIs(reg["sea_slot_present"], False)
-        self.assertIs(reg["slot26_present"], False)
-        self.assertNotIn(26, reg["slots"])
-        self.assertIs(p["identity_note"]["slot26_added_to_pin_registry"], False)
+        self.assertEqual(reg["modules"], 28)
+        self.assertIs(reg["sea_slot_present"], True)
+        self.assertIs(reg["slot26_present"], True)
+        self.assertIn(26, reg["slots"])
+        self.assertIs(p["identity_note"]["slot26_added_to_pin_registry"], True)
 
     def test_filter_closes_unchanged(self):
         f = desktop_server.build_tritpack_status()["trit_score_filter"]
@@ -217,9 +217,9 @@ class MceLandSeaRoutesAndRemediationTests(unittest.TestCase):
             drift = p["identity_drift"]
             self.assertIs(drift["has_drift"], False)
             self.assertIs(drift["flagged"], False)
-            self.assertEqual(drift["canonical_registry_slots"], 25)
-            self.assertIs(drift["sea_registry_slot"], False)
-            self.assertIs(drift["slot26_in_pin_registry"], False)
+            self.assertEqual(drift["canonical_registry_slots"], 28)
+            self.assertIs(drift["sea_registry_slot"], True)
+            self.assertIs(drift["slot26_in_pin_registry"], True)
             self.assertEqual(self._post(srv, "/api/mce/land-sea/tritpack"), 404)
 
     def test_mce_landsea_identity_and_batch_readonly(self):
@@ -231,9 +231,9 @@ class MceLandSeaRoutesAndRemediationTests(unittest.TestCase):
             self.assertIs(ident["ok"], True)
             self.assertEqual(ident["route"], "/api/mce/land-sea/identity")
             self.assertIs(ident["read_only"], True)
-            self.assertEqual(ident["canonical_registry_slots"], 25)
-            self.assertIs(ident["sea_registry_slot"], False)
-            self.assertIs(ident["slot26_in_pin_registry"], False)
+            self.assertEqual(ident["canonical_registry_slots"], 28)
+            self.assertIs(ident["sea_registry_slot"], True)
+            self.assertIs(ident["slot26_in_pin_registry"], True)
             self.assertEqual(ident["identity"]["slot"], "no-slot")
             self.assertIs(ident["identity"]["registry_slot"], False)
             self.assertIs(ident["identity_drift"]["has_drift"], False)
@@ -260,9 +260,9 @@ class MceLandSeaRoutesAndRemediationTests(unittest.TestCase):
         drift = p["identity_drift"]
         self.assertIs(drift["has_drift"], False)
         self.assertIs(drift["flagged"], False)
-        self.assertEqual(drift["canonical_registry_slots"], 25)
-        self.assertIs(drift["sea_registry_slot"], False)
-        self.assertIs(drift["slot26_in_pin_registry"], False)
+        self.assertEqual(drift["canonical_registry_slots"], 28)
+        self.assertIs(drift["sea_registry_slot"], True)
+        self.assertIs(drift["slot26_in_pin_registry"], True)
         self.assertTrue((REPO_ROOT / "bench" / "results" / ".gitkeep").is_file())
         bench_src = (REPO_ROOT / "bench" / "landsea" / "kernel_bench.py").read_text(encoding="utf-8")
         self.assertIn("OUT.parent.mkdir(parents=True, exist_ok=True)", bench_src)

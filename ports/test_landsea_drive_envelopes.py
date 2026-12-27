@@ -48,7 +48,7 @@ class SeaShorelineHandoffTests(unittest.TestCase):
         self.assertTrue(r["ok"], r["errors"])
         self.assertEqual(r["domain"], "sea")
         self.assertIs(r["registry_slot"], False)
-        self.assertIs(r["sea_slot_present"], False)
+        self.assertIs(r["sea_slot_present"], True)
         self.assertIs(r["c_kernel"], False)
         self.assertEqual(r["c_kernel_owner"], "goldend")
         self.assertEqual(r["default_layer"], "L0")
@@ -62,7 +62,7 @@ class SeaShorelineHandoffTests(unittest.TestCase):
         self.assertIs(r["home_is_linux_kernel_tree"], False)
         self.assertIs(r["read_only"], True)
         self.assertEqual(r["handoff"], "shoreline")
-        self.assertEqual(r["pin_registry"]["module_count"], 25)
+        self.assertEqual(r["pin_registry"]["module_count"], 28)
 
     @unittest.skipUnless((JUNIORSEA / "src/juniorsea/domain_envelope.py").is_file(), "JuniorSea checkout absent")
     def test_handoff_from_juniorsea_checkout(self):
@@ -93,7 +93,7 @@ class SeaShorelineHandoffTests(unittest.TestCase):
 
     def test_registry_untouched(self):
         text = (ROOT / "config" / "pin_registry.toml").read_text(encoding="utf-8")
-        self.assertNotIn('slug = "JuniorSea"', text)
+        self.assertIn('slug = "JuniorSea"', text)
 
 
 class DriveLandPinEnvelopeTests(unittest.TestCase):

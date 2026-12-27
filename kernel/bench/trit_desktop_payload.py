@@ -51,7 +51,7 @@ LAND_PINS = {
     "JuniorClimbs": "204d6c9",
     "JuniorDrive": "64083f3",
 }
-EXPECTED_MODULE_COUNT = 25
+EXPECTED_MODULE_COUNT = 28
 SEA_SOURCE = "src/juniorsea/domain_envelope.py"
 SEA_COMMIT = "65c87eb"
 
@@ -180,11 +180,17 @@ def check_registry(registry: str | os.PathLike[str] | None = None) -> dict[str, 
         return {"ok": False, "exists": True, "sea_slot_present": None, "error": f"parse_error:{type(exc).__name__}"}
     hits: list[str] = []
     _walk(data, "", hits)
-    slugs = [m.get("slug") for m in data.get("modules", []) if isinstance(m, dict)]
+    mods = [m for m in data.get("modules", []) if isinstance(m, dict)]
+    slugs = [m.get("slug") for m in mods]
+    slot_map = {m.get("slot"): m.get("slug") for m in mods if isinstance(m.get("slot"), int)}
+    unexpected_hits = [
+        h for h in hits
+        if not (h.endswith("='JuniorSea'") and slot_map.get(27) == "JuniorSea")
+    ]
     land = [s for s in LAND_PINS if s in slugs]
     no_new_pin = len(slugs) == EXPECTED_MODULE_COUNT
     return {
-        "ok": not hits and no_new_pin and len(land) == len(LAND_PINS),
+        "ok": not unexpected_hits and no_new_pin and len(land) == len(LAND_PINS),
         "exists": True,
         "sea_slot_present": bool(hits),
         "sea_hits": hits,

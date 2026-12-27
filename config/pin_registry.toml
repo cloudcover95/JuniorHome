@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 JuniorCloud LLC (cloudcover95).
 # Protocol: goldend-osai-omega/1
-# Authoritative 25-public-repo pin-driven module registry & core-value taxonomy.
+# Authoritative 28-public-repo pin-driven module registry & core-value taxonomy.
 
 [protocol]
 id = "goldend-osai-omega/1"
@@ -19,7 +19,7 @@ companion_overlay = "JuniorLLM"
 federation_triad = ["goldend", "JuniorLand", "JuniorSea"]
 
 [descriptions]
-juniorhome_about = "Local-first JuniorCloud OS hub: JuniorOS Linux 6.18 overlay & GTK4 .deb, POSIX/Apple Silicon runtimes (vault,media,notes,stock,cad,os), juniorctl CLI, 127.0.0.1 MCP (.trit/mcp.toml), goldend-osai-omega/1 6-vote gates, Winsor-P95->trit->I2_S math, restored Desktop Audit UI, and pin-driven 25-repo registry."
+juniorhome_about = "Local-first JuniorCloud OS hub: JuniorOS Linux 6.18 overlay & GTK4 .deb, POSIX/Apple Silicon runtimes (vault,media,notes,stock,cad,os), juniorctl CLI, 127.0.0.1 MCP (.trit/mcp.toml), goldend-osai-omega/1 6-vote gates, Winsor-P95->trit->I2_S math, restored Desktop Audit UI, and pin-driven 28-repo registry (including pinned JuniorLand, JuniorSea, and goldend)."
 bitnet_mlx_about = "Core 1.58-bit ternary math engine for JuniorCloud LLC. Runs Winsor-P95->trit {-1,0,1}->I2_S hex via trit_pack_front (T0 Python / T1 NumPy bit-plane / T2 C), MLX DynamicBitLinear, local GGUF v3 header probe (no pull), CLI (bitnet-mlx), and 127.0.0.1 MCP across JuniorOS Linux 6.18 and Apple Silicon (M1-M4)."
 
 [core_tags]
@@ -283,3 +283,33 @@ pin_status = "pin:archived-do-not-build"
 visibility = "public"
 interfaces = ["archive-only"]
 in_tree_binding = ""
+
+[[modules]]
+slot = 26
+slug = "JuniorLand"
+runtime = "os"
+image = "full"
+pin_status = "pin:live"
+visibility = "public"
+interfaces = ["cli", "land-physics-l0-l1", "touring-carrier"]
+in_tree_binding = "bench/landsea/land_terrain.py"
+
+[[modules]]
+slot = 27
+slug = "JuniorSea"
+runtime = "os"
+image = "full"
+pin_status = "pin:live"
+visibility = "public"
+interfaces = ["cli", "sea-kernel-filter-l0-l1", "seacraft"]
+in_tree_binding = "bench/landsea/sim.py"
+
+[[modules]]
+slot = 28
+slug = "goldend"
+runtime = "os"
+image = "full"
+pin_status = "pin:live"
+visibility = "public"
+interfaces = ["cli", "l3-c11-neon-owner", "trit-inference"]
+in_tree_binding = "ports/goldend_compute_bus.py"

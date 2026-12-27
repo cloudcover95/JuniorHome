@@ -517,7 +517,17 @@ def sea_registry_slot_check(registry: Optional[Any] = None) -> Dict[str, Any]:
 
     _walk(data, "")
     modules = data.get("modules", []) if isinstance(data, dict) else []
-    out.update({"ok": not hits, "sea_slot_present": bool(hits), "sea_hits": hits,
+    unexpected_hits = []
+    if isinstance(modules, list):
+        for idx, m in enumerate(modules):
+            if isinstance(m, dict) and _sea_slot_name(m.get("slug")):
+                if not (m.get("slot") == 27 and m.get("slug") == "JuniorSea"):
+                    unexpected_hits.append(f"modules[{idx}].slug={m.get('slug')!r}")
+    for h in hits:
+        if not h.startswith("modules["):
+            unexpected_hits.append(h)
+    out.update({"ok": not unexpected_hits, "sea_slot_present": bool(hits), "sea_hits": hits,
+                "unexpected_sea_hits": unexpected_hits,
                 "module_count": len(modules) if isinstance(modules, list) else None})
     return out
 
@@ -633,7 +643,7 @@ def landsea_operability_snapshot(
         handoff.get("ok")
         and sea_env.get("ok")
         and bool(land_pin.get("canonical_i2s_parity", False))
-        and not bool(sea_env.get("sea_slot_present"))
+        and bool((sea_env.get("pin_registry") or {}).get("ok"))
     )
     return {
         **envelope(),

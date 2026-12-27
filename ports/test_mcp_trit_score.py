@@ -143,9 +143,9 @@ class RegistryRuntimeTests(unittest.TestCase):
         self.assertEqual(p["runtimes"], names)
         self.assertEqual(p["runtimes"], SIX)
         self.assertEqual({d["runtime"]: d["module_count"] for d in p["runtime_details"]}, counts)
-        self.assertEqual(sum(counts.values()), 25)
+        self.assertEqual(sum(counts.values()), 28)
         self.assertEqual(p["runtimes_source"], "config/pin_registry.toml")
-        self.assertIs(p["sea_slot_present"], False)
+        self.assertIs(p["sea_slot_present"], True)
         self.assertIs(p["ecosystem"]["sea"]["registry_slot"], False)
 
     def test_omitting_a_runtime_changes_payload(self):
@@ -185,8 +185,8 @@ class RegistryRuntimeTests(unittest.TestCase):
 
     def test_real_registry_untouched(self):
         data = tomllib.loads(REGISTRY.read_text(encoding="utf-8"))
-        self.assertEqual(len(data["modules"]), 25)
-        self.assertNotIn("JuniorSea", [m.get("slug") for m in data["modules"]])
+        self.assertEqual(len(data["modules"]), 28)
+        self.assertIn("JuniorSea", [m.get("slug") for m in data["modules"]])
 
 
 class McpTritScoreTests(unittest.TestCase):
@@ -198,7 +198,7 @@ class McpTritScoreTests(unittest.TestCase):
         self.assertEqual(m, p)
         self.assertTrue(p["ok"])
         self.assertEqual(p["runtimes"], SIX)
-        self.assertIs(p["sea_slot_present"], False)
+        self.assertIs(p["sea_slot_present"], True)
 
     def test_main_modules_present_and_used(self):
         for rel in MAIN_MODULES:

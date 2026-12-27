@@ -136,3 +136,37 @@ def run_olympus_swarm() -> Dict[str, Any]:
     oly = _mod("brain.olympus_swarm_runner")
     with tempfile.TemporaryDirectory() as td:
         return oly.run_olympus_cycle(max_rounds=2, mesh_dir=Path(td), write_ledgers=False)
+
+
+def carrier_layer_status() -> Dict[str, Any]:
+    """Lazy read-only status of the unified L0/L1/L3 carrier layer."""
+    cl = _mod("kernel.engines.carrier_layer")
+    return cl.build_carrier_status()
+
+
+def carrier_route_envelope(
+    trits: Any,
+    codec: str = "gaia_i2s",
+    route_target: str = "mce->juniorllm",
+    prev_close: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Route a ternary carrier frame through the layered L0/L1/L3 carrier without eager bloat."""
+    cl = _mod("kernel.engines.carrier_layer")
+    st = cl.build_carrier_status()
+    frame = cl.encode_carrier_frame(
+        trits,
+        codec=codec,
+        route_target=route_target,
+        tier=st["active_tier"],
+        prev_close=prev_close or cl.GENESIS_CLOSE,
+    )
+    decoded = cl.decode_carrier_frame(frame)
+    return {
+        "ok": decoded == list(trits),
+        "protocol": cl.PROTOCOL,
+        "rate": cl.RATE,
+        "active_tier": st["active_tier"],
+        "frame": frame.to_dict(),
+        "roundtrip_exact": decoded == list(trits),
+        "pinned_triad_slots": st["pin_registry_triad"]["pinned_triad_slots"],
+    }

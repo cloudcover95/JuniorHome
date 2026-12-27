@@ -93,8 +93,8 @@ class TestPack4bFallback(unittest.TestCase):
             self.assertEqual(res["replayed_steps"], 4)
             self.assertEqual(res["ham_pq_drift"], 0)
             self.assertIs(res["event_chain_ok"], True)
-            self.assertEqual(res["pin_registry"]["module_count"], 25)
-            self.assertIs(res["pin_registry"]["sea_slot_present"], False)
+            self.assertEqual(res["pin_registry"]["module_count"], 28)
+            self.assertIs(res["pin_registry"]["sea_slot_present"], True)
             self.assertIs(res["sea_envelope"]["registry_slot"], False)
             self.assertEqual(len(res["close"]), 16)
 

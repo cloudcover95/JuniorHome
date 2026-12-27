@@ -93,9 +93,9 @@ class TestTritpackHardwareLayer(unittest.TestCase):
     def test_wrapper_registry_and_identity_v2_drift_detection(self) -> None:
         reg = wrapper.check_pin_registry_25()
         self.assertTrue(reg["ok"])
-        self.assertEqual(reg["modules"], 25)
-        self.assertFalse(reg["sea_slot_present"])
-        self.assertFalse(reg["slot26_present"])
+        self.assertEqual(reg["modules"], 28)
+        self.assertTrue(reg["sea_slot_present"])
+        self.assertTrue(reg["slot26_present"])
         self.assertEqual(reg["slot5_slug"], "JuniorMemSys")
 
         # Clean identity_v2 seal

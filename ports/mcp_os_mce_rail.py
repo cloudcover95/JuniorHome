@@ -149,13 +149,19 @@ def as_mcp_tools() -> List[Dict[str, Any]]:
         },
         {
             "name": "trinity_hardware_layer_status",
-            "description": "Read-only full-stack x hardware layer status (L0 Python -> optional C11 L1 compiled outside repo -> L3 goldend boundary, dual-mode I2_S, 25-module pin_registry, 11-trit identity_v2 drift mask, honest userspace_only/bios_kernel_boot=false boundary), identical to GET /api/tritpack/hardware-layer. No model pull, no SVD, no HID.",
+            "description": "Read-only full-stack x hardware layer status (L0 Python -> optional C11 L1 compiled outside repo -> L3 goldend boundary, dual-mode I2_S, 28-module pin_registry with JuniorLand/JuniorSea/goldend slots 26-28, 11-trit identity_v2 drift mask, honest userspace_only/bios_kernel_boot=false boundary), identical to GET /api/tritpack/hardware-layer. No model pull, no SVD, no HID.",
             "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
             "annotations": {"readOnlyHint": True},
         },
         {
             "name": "trinity_pin_registry_status",
-            "description": "Read-only live pin-driven registry control status: 25-slot pin_state from config/pin_registry.toml (slot 5 JuniorMemSys, slot 25 JuniorSolana ARCHIVED_BLOCKED, 0 sea slots, slot26=false), Pack 87 manifest pin 56a47c33ff43e6de + base243 5-trit/byte lossless roundtrip self-check (bytes 243..255 rejected), Engine Rail #15 dual I2_S parity (24/49), and 6-runtime rail_dispatcher thermal-shedding probe (nominal vs >= 85.0 C, essential os governance rails kept). No model pull, no SVD, no HID.",
+            "description": "Read-only live pin-driven registry control status: 28-slot pin_state from config/pin_registry.toml (slot 5 JuniorMemSys, slot 25 JuniorSolana ARCHIVED_BLOCKED, slots 26-28 JuniorLand/JuniorSea/goldend), Pack 87 manifest pin 56a47c33ff43e6de + base243 5-trit/byte lossless roundtrip self-check (bytes 243..255 rejected), Engine Rail #15 dual I2_S parity (24/49), and 6-runtime rail_dispatcher thermal-shedding probe (nominal vs >= 85.0 C, essential os governance rails kept). No model pull, no SVD, no HID.",
+            "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+            "annotations": {"readOnlyHint": True},
+        },
+        {
+            "name": "trinity_carrier_status",
+            "description": "Read-only unified layered carrier (L0 stdlib -> L1 cached C11 adaptive -> L3 goldend probe) status for MCE ports and JuniorLLM, including 28-slot triad pins (JuniorLand 26, JuniorSea 27, goldend 28), gaia_i2s/ms_i2s/base243 roundtrip parity, and exact L0<->L1 dim64/dim128 top-k parity. Identical to GET /api/carrier/status. No model pull, no SVD, no HID.",
             "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
             "annotations": {"readOnlyHint": True},
         },
@@ -191,6 +197,10 @@ def call_mcp_tool(name: str, arguments: Optional[Dict[str, Any]] = None) -> Dict
         from kernel.engines import pin_registry_rail
 
         return pin_registry_rail.build_pin_registry_control_status()
+    if name == "trinity_carrier_status":
+        from kernel.engines import carrier_layer
+
+        return carrier_layer.build_carrier_status()
     if name == "trinity_trit_score":
         # Same builder as GET /api/trit/status (standalone fallback; no trit_desktop_payload needed).
         from kernel.ui import desktop_server

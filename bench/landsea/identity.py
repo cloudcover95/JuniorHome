@@ -8,7 +8,7 @@ This module binds them: canonical identity dict from registry_entry,
 kernel handshake via kernel_bridge.identity(), desktop drift check
 against the probe-only / no-slot fields the desktop must mirror, one
 sha256 seal over canonical JSON. Drift is reported per-field, never
-repaired. Registry stays 25 modules (slots 1-25) with no sea slot.
+repaired. Registry holds 28 modules (slots 1-25 core + 26 JuniorLand, 27 JuniorSea, 28 goldend); JuniorLandSea stays probe-only (no-slot).
 Arena FrameForge core untouched; scene interpolation is SceneForge.
 Goldend goldend-osai-omega/1, rate 0.05, loopback, flags false.
 """
@@ -112,8 +112,9 @@ SEA_KERNEL_FILTER_DOCTRINE = {
     "slot": None,
     "slot_label": "no-slot",
     "pin_status": "pin:probe-only",
-    "registry_modules": 25,
-    "sea_registry_slot": False,
+    "registry_modules": 28,
+    "sea_registry_slot": True,
+    "pinned_triad_slots": {"JuniorLand": 26, "JuniorSea": 27, "goldend": 28},
     "extra_registry_slot": False,
     "sea_role": "main_kernel_filter",
     "layers": {
@@ -160,7 +161,7 @@ def identity_v2(desktop_mirror=None, sea_filter_state=None):
     canon_v2 = {
         **canon,
         "slot_binding": None,
-        "registry_modules": 25,
+        "registry_modules": 28,
         "sea_kernel_filter": SEA_KERNEL_FILTER_DOCTRINE,
         "pack_number": 84,
         "pack_manifest_close": "3ec0929443d5f03b",
@@ -190,7 +191,7 @@ def identity_v2(desktop_mirror=None, sea_filter_state=None):
         **legacy["checks"],
         "slot_is_none": SEA_KERNEL_FILTER_DOCTRINE["slot"] is None,
         "pin_probe_only": canon["pin_status"] == "pin:probe-only",
-        "registry_25_unchanged": SEA_KERNEL_FILTER_DOCTRINE["registry_modules"] == 25,
+        "registry_28_pinned": SEA_KERNEL_FILTER_DOCTRINE["registry_modules"] == 28,
         "sea_as_kernel_filter": SEA_KERNEL_FILTER_DOCTRINE["sea_role"] == "main_kernel_filter",
         "compute_placement_ne_governance": SEA_KERNEL_FILTER_DOCTRINE["compute_placement_equals_registry_governance"] is False,
         "legacy_seal_preserved": legacy_seal == seal_of(canon),
@@ -207,8 +208,9 @@ def identity_v2(desktop_mirror=None, sea_filter_state=None):
         "slot": None,
         "slot_label": "no-slot",
         "pin_status": "pin:probe-only",
-        "registry_modules": 25,
-        "sea_registry_slot": False,
+        "registry_modules": 28,
+        "sea_registry_slot": True,
+        "pinned_triad_slots": dict(SEA_KERNEL_FILTER_DOCTRINE["pinned_triad_slots"]),
         "sea_kernel_filter": sea_state,
         "identity": canon_v2,
         "identity_seal": legacy_seal,

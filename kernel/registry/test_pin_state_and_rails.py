@@ -21,10 +21,10 @@ class TestPinStateAndRails(unittest.TestCase):
         st = pin_state.build_pin_state()
         self.assertTrue(st["ok"])
         inv = st["invariants"]
-        self.assertEqual(inv["module_count"], 25)
+        self.assertEqual(inv["module_count"], 28)
         self.assertEqual(inv["slot5_slug"], "JuniorMemSys")
-        self.assertFalse(inv["sea_slot_present"])
-        self.assertFalse(inv["slot26"])
+        self.assertTrue(inv["sea_slot_present"])
+        self.assertTrue(inv["slot26"])
         self.assertEqual(inv["bind_host"], "127.0.0.1")
         self.assertTrue(inv["userspace_only"])
         self.assertFalse(inv["bios_kernel_boot"])
@@ -33,7 +33,7 @@ class TestPinStateAndRails(unittest.TestCase):
         self.assertFalse(inv["model_pull"])
         self.assertFalse(inv["ml_kem"])
         self.assertTrue(inv["svd_removed"])
-        self.assertEqual(sum(st["runtime_counts"].values()), 25)
+        self.assertEqual(sum(st["runtime_counts"].values()), 28)
         slot25 = [m for m in st["modules"] if m["slot"] == 25][0]
         self.assertEqual(slot25["slug"], "JuniorSolana")
         self.assertEqual(slot25["state"], "ARCHIVED_BLOCKED")
@@ -41,8 +41,12 @@ class TestPinStateAndRails(unittest.TestCase):
         fed_slugs = {p["slug"] for p in st["federation_peers"]}
         self.assertTrue({"goldend", "JuniorLand", "JuniorSea", "JuniorDeck"}.issubset(fed_slugs))
         for peer in st["federation_peers"]:
-            self.assertIsNone(peer["slot"])
-            self.assertFalse(peer["registry_slot"])
+            if peer["slug"] in ("JuniorLand", "JuniorSea", "goldend"):
+                self.assertIn(peer["slot"], (26, 27, 28))
+                self.assertTrue(peer["registry_slot"])
+            else:
+                self.assertIsNone(peer["slot"])
+                self.assertFalse(peer["registry_slot"])
         self.assertEqual(st["pack87_manifest_ref"]["close"], "56a47c33ff43e6de")
         self.assertEqual(st["pack87_manifest_ref"]["files"], 353)
 
@@ -170,13 +174,13 @@ class TestBase243AndControlSurfaces(unittest.TestCase):
         self.assertTrue(st["ok"])
         self.assertTrue(st["read_only"])
         ps = st["pin_state"]
-        self.assertEqual(ps["module_count"], 25)
+        self.assertEqual(ps["module_count"], 28)
         self.assertEqual(ps["slot5_slug"], "JuniorMemSys")
         self.assertEqual(ps["slot17_slug"], "JuniorDrive")
         self.assertEqual(ps["slot25_slug"], "JuniorSolana")
         self.assertEqual(ps["slot25_state"], "ARCHIVED_BLOCKED")
-        self.assertFalse(ps["sea_slot_present"])
-        self.assertFalse(ps["slot26"])
+        self.assertTrue(ps["sea_slot_present"])
+        self.assertTrue(ps["slot26"])
         self.assertEqual(st["engine_rail_15"]["dual_i2s_parity"]["gaia_i2s_hex"], "24")
         self.assertEqual(st["engine_rail_15"]["dual_i2s_parity"]["ms_i2s_hex"], "49")
         self.assertEqual(st["pack87"]["pinned_close"], "56a47c33ff43e6de")
@@ -224,7 +228,7 @@ class TestBase243AndControlSurfaces(unittest.TestCase):
         res = mcp_os_mce_rail.call_mcp_tool("trinity_pin_registry_status")
         self.assertTrue(res["ok"])
         self.assertEqual(res["protocol"], "goldend-osai-omega/1")
-        self.assertEqual(res["pin_state"]["module_count"], 25)
+        self.assertEqual(res["pin_state"]["module_count"], 28)
         self.assertEqual(res["pack87"]["pinned_close"], "56a47c33ff43e6de")
         self.assertTrue(res["pack87"]["base243_roundtrip"]["roundtrip_exact"])
 
@@ -298,7 +302,7 @@ class TestBase243AndControlSurfaces(unittest.TestCase):
         self.assertTrue(h["at_threshold_85_0c"]["thermal_shedding_active"])
         self.assertIn("rail_01_sovereign_bus", h["at_threshold_85_0c"]["essential_os_governance_admitted"])
         self.assertEqual(body["pack87_close"], "56a47c33ff43e6de")
-        self.assertEqual(pin["invariants"]["module_count"], 25)
+        self.assertEqual(pin["invariants"]["module_count"], 28)
 
 
 if __name__ == "__main__":

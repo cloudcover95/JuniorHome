@@ -66,7 +66,7 @@ class TritStatusRouteTests(unittest.TestCase):
         self.assertEqual(p["bind"], "127.0.0.1")
         self.assertIs(p["read_only"], True)
         self.assertEqual(p["runtimes"], RUNTIMES)
-        self.assertIs(p["sea_slot_present"], False)
+        self.assertIs(p["sea_slot_present"], True)
         self.assertEqual(p["c_kernel_owner"], "goldend")
         self.assertIs(p["land_is_c_kernel"], False)
         self.assertIs(p["sea_is_c_kernel"], False)

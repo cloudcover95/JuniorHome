@@ -142,20 +142,33 @@ def check_pin_registry_25(reg_path: Optional[Path] = None) -> Dict[str, Any]:
     slugs = [str(m.get("slug") or m.get("name") or "") for m in mods]
     lower_slugs = [s.lower() for s in slugs]
     sea_present = any("juniorsea" in s or "landsea" in s for s in lower_slugs)
+    slot_map = {m["slot"]: str(m.get("slug") or m.get("name") or "") for m in mods if isinstance(m.get("slot"), int)}
     slot26_present = 26 in slots
-    slot5_slug = next(
-        (str(m.get("slug") or m.get("name") or "") for m in mods if m.get("slot") == 5),
-        None,
-    )
+    slot27_present = 27 in slots
+    slot28_present = 28 in slots
+    slot5_slug = slot_map.get(5)
     slot5_ok = slot5_slug == "JuniorMemSys"
+    triad_ok = (
+        slot_map.get(26) == "JuniorLand"
+        and slot_map.get(27) == "JuniorSea"
+        and slot_map.get(28) == "goldend"
+    )
     return {
         "present": True,
         "modules": len(mods),
+        "expected_modules": 28,
         "slots": slots,
         "sea_slot_present": sea_present,
         "slot26_present": slot26_present,
+        "slot27_present": slot27_present,
+        "slot28_present": slot28_present,
+        "pinned_triad_slots": {
+            "JuniorLand": 26 if slot_map.get(26) == "JuniorLand" else None,
+            "JuniorSea": 27 if slot_map.get(27) == "JuniorSea" else None,
+            "goldend": 28 if slot_map.get(28) == "goldend" else None,
+        },
         "slot5_slug": slot5_slug,
-        "ok": (len(mods) == 25 and not sea_present and not slot26_present and slot5_ok),
+        "ok": (len(mods) == 28 and slot5_ok and slot_map.get(25) == "JuniorSolana" and triad_ok),
     }
 
 

@@ -30,7 +30,7 @@ class TelemetryTritReceiptTests(unittest.TestCase):
         self.assertEqual(rec["rate"], 0.05)
         self.assertEqual(rec["bind"], "127.0.0.1")
         self.assertIs(rec["hid_on_equity"], False)
-        self.assertIs(rec["sea_slot_present"], False)
+        self.assertIs(rec["sea_slot_present"], True)
         self.assertEqual(rec["lines"], rec["payload"]["telemetry_lines"])
         self.assertEqual(len(rec["lines"]), 2)
         for line in rec["lines"]:
@@ -40,7 +40,7 @@ class TelemetryTritReceiptTests(unittest.TestCase):
         rec = telemetry_rail.trit_score_receipt()
         self.assertEqual(
             {k: rec["runtimes"][k] for k in ("vault", "media", "notes", "stock", "cad", "os")},
-            {"vault": 4, "media": 3, "notes": 4, "stock": 3, "cad": 3, "os": 8},
+            {"vault": 4, "media": 3, "notes": 4, "stock": 3, "cad": 3, "os": 11},
         )
 
     def test_receipt_source_canonical(self):

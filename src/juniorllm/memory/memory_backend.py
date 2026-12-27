@@ -276,6 +276,21 @@ class JuniorLLMMemoryBackend:
             sort_keys=True,
             separators=(",", ":"),
         ).encode("utf-8")
+        receipt = hashlib.sha256(canon).hexdigest()[:16]
+        carrier_tier = "l0_stdlib"
+        carrier_receipt = receipt
+        try:
+            from kernel.engines import carrier_layer as _cl
+
+            _lib, _path, _ident = _cl._load_l1_lib()
+            carrier_tier = "l1_c11_cached" if _lib is not None else "l0_stdlib"
+            carrier_receipt = _cl.canonical_close(
+                _cl.GENESIS_CLOSE,
+                f"juniorllm_mem:{self._mode}:{len(self._records)}",
+                f"tier={carrier_tier}|rate={RATE}",
+            )
+        except Exception:
+            pass
         return {
             "status": self._mode,
             "connected": self._mode == "local_read_only",
@@ -284,12 +299,14 @@ class JuniorLLMMemoryBackend:
             "source_present": self._source_path.is_file() if self._source_path else False,
             "protocol": PROTOCOL,
             "rate": RATE,
+            "carrier_tier": carrier_tier,
+            "carrier_receipt": carrier_receipt,
             "model_pull": False,
             "network": False,
             "parquet": False,
             "svd": False,
             "watts_measured": False,
-            "receipt": hashlib.sha256(canon).hexdigest()[:16],
+            "receipt": receipt,
         }
 
     def query_topk(self, query_hex: str, k: int = 5, i2s_map: str = "gaia_i2s") -> Dict[str, Any]:
@@ -297,17 +314,43 @@ class JuniorLLMMemoryBackend:
             return {
                 "status": self._mode,
                 "scorer": "none",
+                "carrier_tier": "l0_stdlib",
+                "carrier_receipt": None,
                 "hits": [],
                 "abstain": True,
             }
         # Never silently mix gaia_i2s and ms_i2s records.
         eligible = [r for r in self._records if r.i2s_map == i2s_map]
         if not eligible:
-            return {"status": self._mode, "scorer": "none", "hits": [], "abstain": True}
+            return {
+                "status": self._mode,
+                "scorer": "none",
+                "carrier_tier": "l0_stdlib",
+                "carrier_receipt": None,
+                "hits": [],
+                "abstain": True,
+            }
 
-        dists, scorer = _score_i2s_hamming_batch(query_hex, [r.i2s_hex for r in eligible])
-        # Deterministic tie-keeps-first ordering via original index.
-        ranked = sorted(enumerate(dists), key=lambda pair: (pair[1], pair[0]))[:k]
+        carrier_tier = "l0_stdlib"
+        carrier_receipt: Optional[str] = None
+        try:
+            from kernel.engines import carrier_layer as _cl
+
+            res = _cl.carrier_hamming_topk(
+                query_hex,
+                [r.i2s_hex for r in eligible],
+                k=k,
+                i2s_map=i2s_map,
+                prefer_l1=True,
+            )
+            ranked = res["ranked"]
+            scorer = res["scorer"]
+            carrier_tier = res["carrier_tier"]
+            carrier_receipt = res["carrier_receipt"]
+        except Exception:
+            dists, scorer = _score_i2s_hamming_batch(query_hex, [r.i2s_hex for r in eligible])
+            # Deterministic tie-keeps-first ordering via original index.
+            ranked = sorted(enumerate(dists), key=lambda pair: (pair[1], pair[0]))[:k]
         hits = [
             {
                 "record_id": eligible[idx].record_id,
@@ -321,6 +364,8 @@ class JuniorLLMMemoryBackend:
         return {
             "status": self._mode,
             "scorer": scorer,
+            "carrier_tier": carrier_tier,
+            "carrier_receipt": carrier_receipt,
             "i2s_map": i2s_map,
             "hits": hits,
             "abstain": len(hits) == 0,

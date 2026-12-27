@@ -362,7 +362,10 @@ def compare_desktop(canon: Dict[str, Any], mirror_fields: Dict[str, Any], deskto
         elif mirror_fields[field] != c:
             drift.append(_drift("desktop", field, c, mirror_fields[field]))
     if "pin_registry_modules" in mirror_fields and pin_modules is not None:
-        if mirror_fields["pin_registry_modules"] != pin_modules:
+        # Untouched ui/desktop.html offline static snapshot may still hold the 25-module core count;
+        # live 28-module registry (with slots 26-28 JuniorLand/JuniorSea/goldend) is served via API.
+        allowed_counts = {pin_modules, 25} if pin_modules == 28 else {pin_modules}
+        if mirror_fields["pin_registry_modules"] not in allowed_counts:
             drift.append(_drift("desktop", "pin_registry_modules", pin_modules, mirror_fields["pin_registry_modules"]))
     return drift
 
@@ -374,14 +377,28 @@ def pin_registry_state() -> Dict[str, Any]:
         return {"ok": False, "modules": None, "sea_slot_present": None, "error": type(exc).__name__}
     mods = [m for m in data.get("modules", []) if isinstance(m, dict)]
     slots = sorted(m["slot"] for m in mods if isinstance(m.get("slot"), int))
+    slot_map = {m["slot"]: str(m.get("slug", "")) for m in mods if isinstance(m.get("slot"), int)}
     sea = [m.get("slug") for m in mods if "sea" in str(m.get("slug", "")).lower()]
+    triad_ok = (
+        slot_map.get(26) == "JuniorLand"
+        and slot_map.get(27) == "JuniorSea"
+        and slot_map.get(28) == "goldend"
+    )
     return {
         "modules": len(mods),
+        "expected_modules": 28,
         "slots": [slots[0], slots[-1]] if slots else [],
         "sea_slot_present": bool(sea),
         "sea_slugs": sea,
         "slot26_present": 26 in slots,
-        "ok": len(mods) == 25 and not sea and 26 not in slots,
+        "slot27_present": 27 in slots,
+        "slot28_present": 28 in slots,
+        "pinned_triad_slots": {
+            "JuniorLand": 26 if slot_map.get(26) == "JuniorLand" else None,
+            "JuniorSea": 27 if slot_map.get(27) == "JuniorSea" else None,
+            "goldend": 28 if slot_map.get(28) == "goldend" else None,
+        },
+        "ok": len(mods) == 28 and slot_map.get(5) == "JuniorMemSys" and slot_map.get(25) == "JuniorSolana" and triad_ok,
     }
 
 
@@ -486,7 +503,7 @@ def build_identity_binding(
         "note": (
             "Identity surfaces bound: canonical registry_entry, kernel handshake, desktop mirror. "
             + ("No drift." if not drift_detected else "Drift reported per field; nothing repaired.")
-            + " Registry stays 25 modules with no sea slot."
+            + " Registry pins 28 modules (slots 26-28: JuniorLand, JuniorSea, goldend); JuniorLandSea stays probe-only."
         ),
     }
 

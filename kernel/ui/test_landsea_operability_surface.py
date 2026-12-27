@@ -130,12 +130,12 @@ class DesktopLandvsSeaOperabilityRouteTests(unittest.TestCase):
             self.assertEqual(op["touring_vehicle"], "Touring")
             self.assertEqual(op["seacraft_vessel"], "SeaCraft")
             reg = op["pin_registry"]
-            self.assertEqual(reg["total_modules"], 25)
-            self.assertFalse(reg["sea_slot_present"])
-            self.assertFalse(reg["slot26_present"])
+            self.assertEqual(reg["total_modules"], 28)
+            self.assertTrue(reg["sea_slot_present"])
+            self.assertTrue(reg["slot26_present"])
             self.assertEqual(
                 reg["runtime_counts"],
-                {"vault": 4, "media": 3, "notes": 4, "stock": 3, "cad": 3, "os": 8},
+                {"vault": 4, "media": 3, "notes": 4, "stock": 3, "cad": 3, "os": 11},
             )
             self.assertTrue(op["mcp_readiness"]["ok"])
             self.assertGreaterEqual(op["mcp_readiness"]["trinity_count"], 8)
@@ -144,7 +144,7 @@ class DesktopLandvsSeaOperabilityRouteTests(unittest.TestCase):
             # Runtime bucket filter
             st_cad, op_cad = srv.req("GET", "/api/landsea/operability?runtime=cad")
             self.assertEqual(st_cad, 200)
-            self.assertEqual(op_cad["pin_registry"]["total_modules"], 25)
+            self.assertEqual(op_cad["pin_registry"]["total_modules"], 28)
             self.assertEqual(op_cad["pin_registry"]["filtered_count"], 3)
             self.assertIn("JuniorDrive", [m["slug"] for m in op_cad["pin_registry"]["modules"]])
 

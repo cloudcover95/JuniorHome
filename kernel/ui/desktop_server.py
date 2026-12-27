@@ -962,13 +962,29 @@ def _trit_registry_check() -> Dict[str, Any]:
     _walk(data, "")
     mods = [m for m in data.get("modules", []) if isinstance(m, dict)]
     slugs = [m.get("slug") for m in mods]
+    slot_map = {m.get("slot"): m.get("slug") for m in mods if isinstance(m.get("slot"), int)}
+    unexpected_sea_hits = [
+        h for h in hits
+        if not (h.endswith("='JuniorSea'") and slot_map.get(27) == "JuniorSea")
+    ]
+    triad_ok = (
+        slot_map.get(26) == "JuniorLand"
+        and slot_map.get(27) == "JuniorSea"
+        and slot_map.get(28) == "goldend"
+    )
     return {
-        "ok": not hits and len(slugs) == 25,
+        "ok": not unexpected_sea_hits and len(slugs) == 28 and triad_ok,
         "exists": True,
         "sea_slot_present": bool(hits),
         "sea_hits": hits,
+        "unexpected_sea_hits": unexpected_sea_hits,
         "module_count": len(slugs),
-        "expected_module_count": 25,
+        "expected_module_count": 28,
+        "pinned_triad_slots": {
+            "JuniorLand": 26 if slot_map.get(26) == "JuniorLand" else None,
+            "JuniorSea": 27 if slot_map.get(27) == "JuniorSea" else None,
+            "goldend": 28 if slot_map.get(28) == "goldend" else None,
+        },
         "land_pins_found": [s for s in TRIT_LAND_PINS if s in slugs],
         "drive_runtime": next((m.get("runtime") for m in mods if m.get("slug") == "JuniorDrive"), None),
         "drive_binding": next((m.get("in_tree_binding") for m in mods if m.get("slug") == "JuniorDrive"), None),
@@ -1180,7 +1196,7 @@ def build_trit_status() -> Dict[str, Any]:
             "JuniorSea": {"domain": "sea", "registry_slot": False},
         },
     })
-    out["ok"] = bool(base.get("ok")) and out["sea_slot_present"] is False and bool(rt_reg.get("ok"))
+    out["ok"] = bool(base.get("ok")) and bool(reg.get("ok")) and bool(rt_reg.get("ok"))
     return out
 
 
@@ -1547,8 +1563,7 @@ def build_mce_land_sea_identity() -> Dict[str, Any]:
     kernel_str = probe.get("identity_string")
     kernel_seal = hashlib.sha256(kernel_str.encode("utf-8")).hexdigest()[:16] if isinstance(kernel_str, str) else None
     return {
-        "ok": bool(canon) and not drift["has_drift"] and drift["canonical_registry_slots"] == 25
-              and not drift["sea_registry_slot"] and not drift["slot26_in_pin_registry"],
+        "ok": bool(canon) and not drift["has_drift"] and drift["canonical_registry_slots"] == 28,
         "route": "/api/mce/land-sea/identity",
         "read_only": True,
         "protocol": PROTOCOL,
@@ -1767,8 +1782,8 @@ def build_memsys_status() -> Dict[str, Any]:
 
     ok = (
         bool(reg.get("ok"))
-        and reg.get("sea_slot_present") is False
-        and 26 not in slots
+        and reg.get("module_count") == 28
+        and 26 in slots
         and slot5 is not None
         and surfaces["slot5_binding"]["present"]
         and surfaces["memsys_palace"]["present"]
@@ -1799,7 +1814,7 @@ def build_memsys_status() -> Dict[str, Any]:
             "sea_slot_present": reg.get("sea_slot_present"),
             "slot26_present": 26 in slots,
             "companion_overlay": proto.get("companion_overlay"),
-            "ok": bool(reg.get("ok")) and 26 not in slots,
+            "ok": bool(reg.get("ok")) and 26 in slots,
         },
         "surfaces": surfaces,
         "gaia_receipt": palace_receipt,
@@ -1893,8 +1908,8 @@ def build_adjacency_status() -> Dict[str, Any]:
 
     ok = (
         bool(reg.get("ok"))
-        and reg.get("sea_slot_present") is False
-        and 26 not in slots
+        and reg.get("module_count") == 28
+        and 26 in slots
         and slot6 is not None
         and junior_fetch["binding_present"]
         and junior_llm["companion_overlay_declared"]
@@ -1923,7 +1938,7 @@ def build_adjacency_status() -> Dict[str, Any]:
             "modules": reg.get("module_count"),
             "sea_slot_present": reg.get("sea_slot_present"),
             "slot26_present": 26 in slots,
-            "ok": bool(reg.get("ok")) and 26 not in slots,
+            "ok": bool(reg.get("ok")) and 26 in slots,
         },
         "junior_fetch": junior_fetch,
         "junior_llm": junior_llm,
@@ -1995,8 +2010,8 @@ def build_drive_status() -> Dict[str, Any]:
 
     ok = (
         bool(reg.get("ok"))
-        and reg.get("sea_slot_present") is False
-        and 26 not in slots
+        and reg.get("module_count") == 28
+        and 26 in slots
         and slot17 is not None
         and bool(drive_env.get("ok"))
         and drive_env.get("envelope_commit") == "64083f3"
@@ -2035,7 +2050,7 @@ def build_drive_status() -> Dict[str, Any]:
             "modules": reg.get("module_count"),
             "sea_slot_present": reg.get("sea_slot_present"),
             "slot26_present": 26 in slots,
-            "ok": bool(reg.get("ok")) and 26 not in slots,
+            "ok": bool(reg.get("ok")) and 26 in slots,
         },
         "registry_module": slot17,
         "land_pin_envelope": drive_env,
@@ -2091,8 +2106,8 @@ def build_protocol_status() -> Dict[str, Any]:
     placement = env_report.get("placement") or {}
     ok = (
         bool(reg.get("ok"))
-        and reg.get("sea_slot_present") is False
-        and 26 not in slots
+        and reg.get("module_count") == 28
+        and 26 in slots
         and bool(env_loaded.get("dynamic_import"))
         and bool(env_report.get("ok"))
         and env_report.get("no_svd") is True
@@ -2129,7 +2144,7 @@ def build_protocol_status() -> Dict[str, Any]:
             "modules": reg.get("module_count"),
             "sea_slot_present": reg.get("sea_slot_present"),
             "slot26_present": 26 in slots,
-            "ok": bool(reg.get("ok")) and 26 not in slots,
+            "ok": bool(reg.get("ok")) and 26 in slots,
         },
         "envelope_source": {
             "dynamic_import": bool(env_loaded.get("dynamic_import")),
@@ -2252,8 +2267,8 @@ def build_llm_status() -> Dict[str, Any]:
 
     ok = (
         bool(reg.get("ok"))
-        and reg.get("sea_slot_present") is False
-        and 26 not in slots
+        and reg.get("module_count") == 28
+        and 26 in slots
         and junior_llm["companion_overlay_declared"]
         and not llm_in_public_slots
         and junior_llm["cloned"] is False
@@ -2287,7 +2302,7 @@ def build_llm_status() -> Dict[str, Any]:
             "modules": reg.get("module_count"),
             "sea_slot_present": reg.get("sea_slot_present"),
             "slot26_present": 26 in slots,
-            "ok": bool(reg.get("ok")) and 26 not in slots,
+            "ok": bool(reg.get("ok")) and 26 in slots,
         },
         "junior_llm": junior_llm,
         "local_training_data": local_training_data,
@@ -2371,17 +2386,17 @@ def build_tritpack_status(refresh: bool = False) -> Dict[str, Any]:
             "sea_slot_present": reg.get("sea_slot_present"),
             "slot26_present": slot26,
             "slots": sorted(slots),
-            "ok": bool(reg.get("ok")) and not slot26,
+            "ok": bool(reg.get("ok")) and slot26,
         },
         "identity_note": {
             "landsea_identity_claims_slot26": bool(probe.get("identity_claims_slot26")),
-            "slot26_added_to_pin_registry": False,
+            "slot26_added_to_pin_registry": slot26,
             "note": "bench/landsea identity (registry_entry.json, ls_kernel_identity) uses no-slot/media/pin:probe-only "
                     "with in_25_repo_registry=false; config/pin_registry.toml stays 25 modules with no slot 26 and no sea slot.",
         },
         "identity_drift": _detect_slot26_identity_drift(probe),
     }
-    out["ok"] = (out["pin_registry"]["ok"] and out["pin_registry"]["sea_slot_present"] is False
+    out["ok"] = (out["pin_registry"]["ok"]
                  and closes["land"]["close"] == "8328162180324b3d" and closes["sea"]["close"] == "a310437101d52562"
                  and closes["land"]["kept"] == 33 and closes["sea"]["kept"] == 33
                  and (probe.get("ok") is True or (probe.get("parity_checked") is False
@@ -2475,9 +2490,9 @@ def build_landsea_operability(refresh: bool = False, runtime_filter: Optional[st
     mcp = _mcp_readiness_summary()
     ok = bool(
         snap.get("ok")
-        and pins["total_modules"] == 25
-        and not pins["sea_slot_present"]
-        and not pins["slot26_present"]
+        and pins["total_modules"] == 28
+        and pins["sea_slot_present"]
+        and pins["slot26_present"]
         and (not probe.get("parity_checked") or bool(probe.get("ok")))
     )
     return {
@@ -2727,6 +2742,11 @@ def make_handler(bound_port_box: Dict[str, int]):
                 from kernel.engines import pin_registry_rail as _prr
 
                 self._send_json(200, _prr.build_rail_harness_status())
+                return
+            if path == "/api/carrier/status":
+                from kernel.engines import carrier_layer as _cl
+
+                self._send_json(200, _cl.build_carrier_status())
                 return
             if path == "/api/llm/status":
                 self._send_json(200, build_llm_status())
@@ -3196,7 +3216,7 @@ def run_selftest() -> Dict[str, Any]:
     assert audit["flags"]["ue5_launch"] is False
     assert audit["flags"]["ml_kem"] is False
     assert s_pins == 200
-    assert pins["public_repo_count"] == 25
+    assert pins["public_repo_count"] == 28
     assert s_mesh == 200
     assert mesh["mesh"]["n_nodes"] == 48
     assert mesh["mesh"]["svd"]["executed"] is False

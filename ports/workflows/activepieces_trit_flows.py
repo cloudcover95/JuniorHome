@@ -390,7 +390,7 @@ class ActivepiecesTritHub:
                 if isinstance(r, dict)
             }
             return {
-                "ok": bool(st.get("ok")) and sum(runtimes.values()) == 25 and st.get("sea_slot_present") is False,
+                "ok": bool(st.get("ok")) and sum(runtimes.values()) == 28 and st.get("sea_slot_present") is True,
                 "module_count": sum(runtimes.values()),
                 "runtimes": runtimes,
                 "sea_slot_present": bool(st.get("sea_slot_present")),

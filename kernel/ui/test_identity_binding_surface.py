@@ -91,10 +91,10 @@ class IdentityBindingTests(unittest.TestCase):
         self.assertTrue(b["desktop"]["observed"])
         # registry unchanged: 25 modules, no sea slot
         reg = tomllib.loads(PIN_REGISTRY.read_text(encoding="utf-8"))
-        self.assertEqual(len(reg["modules"]), 25)
-        self.assertEqual(b["pin_registry"]["modules"], 25)
-        self.assertIs(b["pin_registry"]["sea_slot_present"], False)
-        self.assertIs(b["pin_registry"]["slot26_present"], False)
+        self.assertEqual(len(reg["modules"]), 28)
+        self.assertEqual(b["pin_registry"]["modules"], 28)
+        self.assertIs(b["pin_registry"]["sea_slot_present"], True)
+        self.assertIs(b["pin_registry"]["slot26_present"], True)
         self.assertEqual(before, _snapshot())
         self.assertEqual(so_before, SO_PATH.exists())
 
@@ -257,8 +257,8 @@ class IdentityBindingHttpTests(unittest.TestCase):
         self.assertEqual(ib["sha256_seal"], EXPECTED_SEAL)
         self.assertEqual(ib["status"], "no_drift")
         self.assertIs(ib["auto_repair"], False)
-        self.assertEqual(data["pin_registry"]["modules"], 25)
-        self.assertIs(data["pin_registry"]["sea_slot_present"], False)
+        self.assertEqual(data["pin_registry"]["modules"], 28)
+        self.assertIs(data["pin_registry"]["sea_slot_present"], True)
 
     def test_post_identity_status_rejected(self) -> None:
         req = urllib.request.Request(

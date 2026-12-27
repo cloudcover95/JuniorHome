@@ -191,9 +191,9 @@ def cross_check_identity_surfaces() -> Dict[str, Any]:
     reg = binding.get("pin_registry") or {}
 
     checks = {
-        "modules_25": v2.get("registry_modules") == 25 and reg.get("modules") == 25 and bref.get("modules") == 25,
-        "sea_slots_0": v2.get("sea_registry_slot") is False and reg.get("sea_slot_present") is False and bref.get("sea_slots") == 0,
-        "slot26_false": reg.get("slot26_present") is False and bref.get("slot26") is False,
+        "modules_28": v2.get("registry_modules") == 28 and reg.get("modules") == 28 and bref.get("modules") == 28,
+        "sea_slots_pinned": v2.get("sea_registry_slot") is True and reg.get("sea_slot_present") is True and bref.get("sea_slots") == 1,
+        "slot26_pinned": reg.get("slot26_present") is True and bref.get("slot26") is True,
         "auto_repair_false": binding.get("auto_repair") is False and bref.get("auto_repair") is False and wrapped.get("auto_repair") is False,
         "probe_only": v2.get("pin_status") == "pin:probe-only" and bref.get("pin_status") == "pin:probe-only",
         "seal_agree": bref.get("sha256_seal") == binding.get("sha256_seal") and bref.get("identity_seal_16") == v2.get("identity_seal"),
