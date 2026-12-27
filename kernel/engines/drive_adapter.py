@@ -126,5 +126,17 @@ def land_pin_envelope_summary() -> Dict[str, Any]:
     }
 
 
+def land_pin_envelope_report(junior_drive_root=None):
+    """Read-only JuniorDrive land-pin envelope (64083f3), delegated to kernel.engines.fsd_drive_rail.
+
+    Same report as fsd_drive_rail.junior_drive_land_pin_envelope(): domain=land, L0 default,
+    L1 optional, c_kernel False (goldend owns the C kernel), landrover_hits 0. No actuation.
+    """
+    from kernel.engines import fsd_drive_rail
+
+    rep = dict(fsd_drive_rail.junior_drive_land_pin_envelope(junior_drive_root))
+    rep["surfaced_via"] = "kernel.engines.drive_adapter"
+    return rep
+
 if __name__ == "__main__":
     print(json.dumps(selftest(), indent=2))

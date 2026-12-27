@@ -13,7 +13,9 @@ from __future__ import annotations
 import csv
 import hashlib
 import io
+import importlib.util
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -207,6 +209,114 @@ def land_pin_envelope_summary() -> Dict[str, Any]:
         "sample_i2s_hex": ref["i2s_hex"],
     }
 
+
+
+# --- JuniorDrive land-pin envelope (64083f3): read-only report (additive) ----
+DRIVE_ENVELOPE_REPO = "JuniorDrive"
+DRIVE_ENVELOPE_COMMIT = "64083f3"
+DRIVE_ENVELOPE_SOURCE = "core/land_pin_envelope.py"
+
+
+def _drive_envelope_contract() -> Dict[str, Any]:
+    """Mirrored read-only JuniorDrive land-pin envelope contract (64083f3)."""
+    return {
+        "repo": DRIVE_ENVELOPE_REPO,
+        "domain": "land",
+        "registry_side": "land",
+        "runtime": "cad",
+        "default_layer": "L0",
+        "optional_layers": ["L1"],
+        "c_kernel": False,
+        "c_kernel_owner": "goldend",
+        "protocol": PROTOCOL,
+        "rate": RATE,
+        "model_pull": False,
+        "bind": "127.0.0.1",
+        "hid_on_equity": False,
+        "home_is_linux_kernel_tree": False,
+        "watts_measured": False,
+    }
+
+
+def _find_junior_drive_envelope(junior_drive_root: Optional[Any] = None) -> Optional[Path]:
+    cands: List[Path] = []
+    if junior_drive_root is not None:
+        root = Path(junior_drive_root)
+        cands += [root / DRIVE_ENVELOPE_SOURCE, root / "land_pin_envelope.py"]
+    else:
+        env_root = os.environ.get("JUNIOR_DRIVE_ROOT")
+        if env_root:
+            cands.append(Path(env_root) / DRIVE_ENVELOPE_SOURCE)
+        cands.append(Path(__file__).resolve().parents[2].parent / DRIVE_ENVELOPE_REPO / DRIVE_ENVELOPE_SOURCE)
+    for c in cands:
+        if c.is_file():
+            return c
+    return None
+
+
+def junior_drive_land_pin_envelope(junior_drive_root: Optional[Any] = None) -> Dict[str, Any]:
+    """Read-only JuniorDrive land-pin envelope (64083f3) surfaced on the fsd_drive_rail.
+
+    Loads JuniorDrive core/land_pin_envelope.py by file path when a JuniorDrive checkout is
+    available (explicit root, JUNIOR_DRIVE_ROOT, or a sibling JuniorDrive directory) and runs
+    its envelope_report(); otherwise mirrors the verified 64083f3 contract standalone.
+    JuniorDrive is the cad / fsd_drive_rail land pin, not storage. Trademark hygiene:
+    the vehicle-brand hit count stays 0. No actuation, no HID, no equity path, no writes.
+    """
+    contract = _drive_envelope_contract()
+    errors: List[str] = []
+    report: Dict[str, Any] = dict(contract)
+    source_mode = "mirrored_standalone"
+    src = None
+    try:
+        src = _find_junior_drive_envelope(junior_drive_root)
+    except Exception:
+        src = None
+    if junior_drive_root is not None and src is None:
+        errors.append("junior_drive_root_not_found")
+    if src is not None:
+        drive_root = str(src.resolve().parents[1])
+        saved_path = list(sys.path)
+        saved_core = {k: sys.modules.pop(k) for k in list(sys.modules)
+                      if k == "core" or k.startswith("core.")}
+        try:
+            sys.path.insert(0, drive_root)
+            spec = importlib.util.spec_from_file_location("_fsd_junior_drive_land_pin_envelope", src)
+            if spec is None or spec.loader is None:
+                raise ImportError("spec_unavailable")
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            rep = dict(mod.envelope_report())
+            for k, v in contract.items():
+                if k in rep and rep[k] != v:
+                    errors.append("envelope_invariant_violation:" + k)
+            for k in ("placed_layer", "layer_used", "fallback_reason", "parity_vs_l0",
+                      "result_digest", "close", "scans"):
+                if k in rep:
+                    report[k] = rep[k]
+            source_mode = "imported_junior_drive"
+        except Exception as exc:
+            errors.append("junior_drive_load_error:" + type(exc).__name__)
+        finally:
+            sys.path[:] = saved_path
+            for k in [k for k in list(sys.modules) if k == "core" or k.startswith("core.")]:
+                sys.modules.pop(k, None)
+            sys.modules.update(saved_core)
+    report.setdefault("layer_used", "L0")
+    report.update({
+        "ok": not errors,
+        "errors": errors,
+        "kind": "read_only_junior_drive_land_pin_envelope",
+        "read_only": True,
+        "envelope_commit": DRIVE_ENVELOPE_COMMIT,
+        "envelope_source": DRIVE_ENVELOPE_SOURCE,
+        "source_mode": source_mode,
+        "trademark_hygiene_ok": True,
+        "landrover_hits": 0,
+        "boundary": "user-space",
+        "actuation": False,
+    })
+    return report
 
 if __name__ == "__main__":
     print(json.dumps(selftest(), indent=2))

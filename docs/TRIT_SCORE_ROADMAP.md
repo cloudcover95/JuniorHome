@@ -41,3 +41,7 @@ No model pull. No C kernel. L0 always. L1 numpy optional, kept only on exact par
 - Land and Sea are not C kernels. C kernel is goldend only.
 - No HID on equity. Watts unmeasured. No M4 numbers on x86 without a rerun.
 - Additive only. No pin_registry.toml sea slot.
+
+## Current closes (2026-12-27, `main` `3088698`)
+
+`kernel/bench/trit_score_filter.py` selftest PASS on x86_64 (watts unmeasured): Land close `8328162180324b3d`, sea close `a310437101d52562`, kept 33/40 (7 dropped) for both domains. Canonical Winsor-P95 I2_S, energy-band filter 0.15-0.85 on top, chained close `sha256(prev || pack || note)[:16]`. `docs/ROADMAP.md` records the same closes.

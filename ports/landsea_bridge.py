@@ -446,6 +446,151 @@ def sea_envelope_summary() -> Dict[str, Any]:
         return {"ok": False, "domain": "sea", "registry_slot": False, "error": type(exc).__name__}
 
 
+
+# --- Sea domain envelope: read-only shoreline handoff (additive) -------------
+SEA_ENVELOPE_REPO = "JuniorSea"
+SEA_ENVELOPE_SOURCE = "src/juniorsea/domain_envelope.py"
+SEA_ENVELOPE_COMMIT = "65c87eb"
+
+
+def _sea_slot_name(value: Any) -> bool:
+    if not isinstance(value, str):
+        return False
+    n = value.strip().lower().replace("_", "").replace("-", "").replace(" ", "")
+    return n in {"sea", "juniorsea", "seadomain", "domainsea"} or n.startswith("juniorsea")
+
+
+def sea_registry_slot_check(registry: Optional[Any] = None) -> Dict[str, Any]:
+    """Read-only check that config/pin_registry.toml has no Sea slot (Sea is a domain engine)."""
+    import tomllib
+
+    path = Path(registry) if registry is not None else REPO_ROOT / "config" / "pin_registry.toml"
+    out: Dict[str, Any] = {"path": str(path), "exists": path.is_file(), "read_only": True}
+    if not path.is_file():
+        out.update({"ok": False, "sea_slot_present": None, "sea_hits": [], "error": "pin_registry.toml not found"})
+        return out
+    try:
+        data = tomllib.loads(path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        out.update({"ok": False, "sea_slot_present": None, "sea_hits": [], "error": f"parse_error:{type(exc).__name__}"})
+        return out
+    hits: List[str] = []
+
+    def _walk(node: Any, where: str) -> None:
+        if isinstance(node, dict):
+            for k, v in node.items():
+                here = f"{where}.{k}" if where else str(k)
+                if _sea_slot_name(k):
+                    hits.append(f"{here} (key)")
+                _walk(v, here)
+        elif isinstance(node, list):
+            for i, v in enumerate(node):
+                _walk(v, f"{where}[{i}]")
+        elif _sea_slot_name(node) and not where.startswith("protocol.federation_triad"):
+            hits.append(f"{where}={node!r}")
+
+    _walk(data, "")
+    modules = data.get("modules", []) if isinstance(data, dict) else []
+    out.update({"ok": not hits, "sea_slot_present": bool(hits), "sea_hits": hits,
+                "module_count": len(modules) if isinstance(modules, list) else None})
+    return out
+
+
+def _sea_envelope_contract() -> Dict[str, Any]:
+    """Mirrored read-only Sea domain envelope contract (JuniorSea 65c87eb)."""
+    return {
+        "domain": "sea",
+        "registry_slot": False,
+        "default_layer": "L0",
+        "optional_layers": ["L1"],
+        "c_kernel": False,
+        "c_kernel_owner": "goldend",
+        "protocol": PROTOCOL,
+        "rate": RATE,
+        "model_pull": False,
+        "bind": BIND_HOST,
+        "hid_on_equity": False,
+        "home_is_linux_kernel_tree": False,
+        "watts_measured": False,
+    }
+
+
+def _load_sea_envelope_source(juniorsea_root: Optional[Any]) -> Tuple[Optional[Any], str]:
+    """JuniorSea's domain_envelope if importable, else Home's kernel/bench mirror if present, else none."""
+    if juniorsea_root is not None:
+        root = Path(juniorsea_root)
+        for cand in (root / SEA_ENVELOPE_SOURCE, root / "juniorsea" / "domain_envelope.py",
+                     root / "domain_envelope.py"):
+            if cand.is_file():
+                spec = importlib.util.spec_from_file_location("_landsea_bridge_juniorsea_domain_envelope", cand)
+                if spec is not None and spec.loader is not None:
+                    mod = importlib.util.module_from_spec(spec)
+                    spec.loader.exec_module(mod)
+                    return mod, "juniorsea_root"
+        return None, "juniorsea_root_not_found"
+    js = _try_import("juniorsea.domain_envelope")
+    if js is not None and hasattr(js, "execute"):
+        return js, "juniorsea.domain_envelope"
+    if str(REPO_ROOT) not in sys.path:
+        sys.path.insert(0, str(REPO_ROOT))
+    home = _try_import("kernel.bench.sea_domain_envelope")
+    if home is not None and hasattr(home, "execute"):
+        return home, "kernel.bench.sea_domain_envelope"
+    return None, "mirrored_contract"
+
+
+def sea_domain_envelope_shoreline_handoff(registry: Optional[Any] = None,
+                                         juniorsea_root: Optional[Any] = None) -> Dict[str, Any]:
+    """Read-only shoreline handoff of the Sea domain envelope (Touring x SeaCraft coord_handoff side).
+
+    Reports domain=sea, registry_slot=false, L0 default / L1 optional, c_kernel=false
+    (C kernel is goldend only). Uses JuniorSea's src/juniorsea/domain_envelope.py when
+    importable, else JuniorHome's kernel/bench/sea_domain_envelope.py when present, else
+    the mirrored read-only contract. Never writes, never adds a Sea pin, no HID, no equity path.
+    """
+    contract = _sea_envelope_contract()
+    errors: List[str] = []
+    run: Dict[str, Any] = {}
+    source_mode = "mirrored_contract"
+    try:
+        mod, source_mode = _load_sea_envelope_source(juniorsea_root)
+        if mod is not None:
+            run = dict(mod.execute())
+    except Exception as exc:
+        errors.append(f"sea_envelope_source_error:{type(exc).__name__}")
+        run = {}
+        source_mode = "mirrored_contract"
+    if source_mode == "juniorsea_root_not_found":
+        errors.append("juniorsea_root_not_found")
+        source_mode = "mirrored_contract"
+    report = dict(contract)
+    for k in ("placed_layer", "layer_used", "fallback_reason", "close", "ledger_close"):
+        if k in run:
+            report[k] = run[k]
+    report.setdefault("layer_used", "L0")
+    for k, v in contract.items():
+        if k in run and run[k] != v:
+            errors.append(f"envelope_invariant_violation:{k}")
+    reg = sea_registry_slot_check(registry)
+    if not reg["ok"]:
+        errors.append("sea_slot_in_pin_registry" if reg.get("sea_slot_present") else "pin_registry_unreadable")
+    report.update({
+        "ok": not errors,
+        "errors": errors,
+        "kind": "read_only_sea_domain_envelope_shoreline_handoff",
+        "read_only": True,
+        "handoff": "shoreline",
+        "repo": "JuniorHome",
+        "wires": SEA_ENVELOPE_REPO,
+        "wires_source": SEA_ENVELOPE_SOURCE,
+        "wires_commit": SEA_ENVELOPE_COMMIT,
+        "source_mode": source_mode,
+        "sea_slot_present": reg.get("sea_slot_present"),
+        "pin_registry": reg,
+        "boundary": "user-space",
+    })
+    return report
+
 def span_check() -> Dict[str, Any]:
     a, b = span_receipt(), span_receipt()
     kb = _bench("kernel_bridge")
