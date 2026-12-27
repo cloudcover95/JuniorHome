@@ -232,6 +232,11 @@ def build_pin_state(
     }
 
 
+def load_pin_state(home_root: Path | None = None) -> dict[str, Any]:
+    """Read-only alias of :func:`build_pin_state` for workflow callers (e.g. JuniorLLM repo cleanup)."""
+    return build_pin_state(home_root)
+
+
 def selftest() -> dict[str, Any]:
     state = build_pin_state()
     assert state["ok"] is True, f"pin_state violations: {state['violations']}"

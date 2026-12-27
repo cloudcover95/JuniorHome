@@ -2772,6 +2772,11 @@ def make_handler(bound_port_box: Dict[str, int]):
 
                 self._send_json(200, _cl.build_carrier_status())
                 return
+            if path == "/api/workflows/repo-cleanup":
+                from src.juniorllm.workflows import repo_cleanup_archive as _rca
+
+                self._send_json(200, _rca.build_cleanup_workflow_status())
+                return
             if path == "/api/llm/status":
                 self._send_json(200, build_llm_status())
                 return

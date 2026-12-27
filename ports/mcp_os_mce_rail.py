@@ -165,6 +165,12 @@ def as_mcp_tools() -> List[Dict[str, Any]]:
             "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
             "annotations": {"readOnlyHint": True},
         },
+        {
+            "name": "trinity_juniorassets_cleanup_status",
+            "description": "Read-only JuniorLLM repo-cleanup & JuniorAssets archive-roadmap workflow status (src/juniorllm/workflows/repo_cleanup_archive.py): 28-slot pin registry summary (slot 5 JuniorMemSys, slot 25 JuniorSolana ARCHIVED_BLOCKED, slots 26-28 JuniorLand/JuniorSea/goldend), target private repo cloudcover95/JuniorAssets, carrier tier, JuniorMemSys/JuniorLLM memory readiness, and local roadmap file summary (present: false when absent). Dry-run only: no deletes, no archive pushes, owner approval required. No model pull, no SVD, no HID.",
+            "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+            "annotations": {"readOnlyHint": True},
+        },
     ]
 
 
@@ -201,6 +207,10 @@ def call_mcp_tool(name: str, arguments: Optional[Dict[str, Any]] = None) -> Dict
         from kernel.engines import carrier_layer
 
         return carrier_layer.build_carrier_status()
+    if name == "trinity_juniorassets_cleanup_status":
+        from src.juniorllm.workflows import repo_cleanup_archive
+
+        return repo_cleanup_archive.build_cleanup_workflow_status()
     if name == "trinity_trit_score":
         # Same builder as GET /api/trit/status (standalone fallback; no trit_desktop_payload needed).
         from kernel.ui import desktop_server

@@ -38,6 +38,7 @@ cpu = ["numpy>=1.24"]
 # scripts/juniorctl.py is absent on main; juniorhome-gate has no main() callable.
 # Only the verified desktop entry point is declared.
 juniorhome-desktop = "kernel.ui.desktop_server:main"
+juniorllm-repo-cleanup = "src.juniorllm.workflows.repo_cleanup_archive:main"
 
 [tool.setuptools.packages.find]
 where = ["."]
