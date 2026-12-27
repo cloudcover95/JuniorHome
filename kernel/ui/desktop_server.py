@@ -2018,6 +2018,22 @@ def build_drive_status() -> Dict[str, Any]:
     }
 
 
+def _identity_binding_summary_safe() -> Dict[str, Any]:
+    """Compact read-only identity binding reference (seal + drift status) for /api/protocol/status."""
+    try:
+        from kernel.ui import identity_binding as _ib
+
+        return _ib.identity_binding_summary()
+    except Exception as exc:  # never break the existing protocol surface
+        return {
+            "route": "/api/identity/status",
+            "status": "unavailable",
+            "error": type(exc).__name__,
+            "auto_repair": False,
+            "repaired": False,
+        }
+
+
 def build_protocol_status() -> Dict[str, Any]:
     """Read-only goldend-osai-omega/1 protocol surface: dynamic envelope.py + identity_drift + I2_S close."""
     from brain.gaia_bus import canonical_close as _canonical_close
@@ -2094,6 +2110,7 @@ def build_protocol_status() -> Dict[str, Any]:
         },
         "envelope_placement": env_report,
         "identity_drift": drift,
+        "identity_binding": _identity_binding_summary_safe(),
         "i2s_hamming_opt": {
             "module": "kernel/bench/i2s_protocol_opt.py",
             "selftest": i2s_selftest.get("selftest"),
@@ -2660,6 +2677,11 @@ def make_handler(bound_port_box: Dict[str, int]):
                 return
             if path == "/api/protocol/status":
                 self._send_json(200, build_protocol_status())
+                return
+            if path == "/api/identity/status":
+                from kernel.ui import identity_binding as _ib
+
+                self._send_json(200, _ib.build_identity_binding())
                 return
             if path == "/api/llm/status":
                 self._send_json(200, build_llm_status())
