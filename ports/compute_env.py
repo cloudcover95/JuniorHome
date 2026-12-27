@@ -787,6 +787,31 @@ def horizon_pack84_summary() -> Dict[str, Any]:
     }
 
 
+def tritpack_hardware_layer_summary(force_l0: bool = False) -> Dict[str, Any]:
+    """Read-only full-stack x hardware layer summary (L0/L1 C11 pure-distance parity + honesty boundary)."""
+    if str(REPO_ROOT) not in sys.path:
+        sys.path.insert(0, str(REPO_ROOT))
+    from kernel.bench import tritpack_compute_layer
+
+    probe = probe_compute_env()
+    st = tritpack_compute_layer.hardware_layer_status(force_l0=force_l0, prev_close=probe["close"])
+    return {
+        **_envelope(),
+        "ok": bool(st.get("ok")),
+        "active_profile": probe["active_profile"],
+        "active_layer": st["compute_layer"]["active_layer"],
+        "c_kernel_owner": st["compute_layer"]["c_kernel_owner"],
+        "l0_l1_parity_exact": st["l0_l1_parity_exact"],
+        "userspace_only": st["userspace_only"],
+        "bios_kernel_boot": st["bios_kernel_boot"],
+        "bios_kernel_v00_ready": st["bios_kernel_v00_ready"],
+        "i2s_dual_mode": st["i2s_dual_mode"],
+        "hardware_envelope_profiles": st["hardware_envelope_profiles"],
+        "unmeasured_claims": st["unmeasured_claims"],
+        "close": st["close"],
+    }
+
+
 def dispatch_compute(task: str = "ternary_matvec", backend: Optional[str] = None) -> Dict[str, Any]:
     """Dispatch a deterministic compute task to the requested or best local backend."""
     t0 = time.perf_counter()
@@ -812,6 +837,9 @@ def dispatch_compute(task: str = "ternary_matvec", backend: Optional[str] = None
         result_close = res["close"]
     elif task == "horizon_pack84":
         res = horizon_pack84_summary()
+        result_close = res["close"]
+    elif task == "tritpack_hardware_layer":
+        res = tritpack_hardware_layer_summary(force_l0=(backend == "portable_python"))
         result_close = res["close"]
     else:
         raise ValueError(f"unsupported compute task: {task!r}")
@@ -864,7 +892,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--probe", action="store_true", help="Print host compute environment probe")
     ap.add_argument("--parity", action="store_true", help="Run C11 vs Python cross-backend parity")
     ap.add_argument("--dispatch", action="store_true", help="Dispatch a deterministic compute task")
-    ap.add_argument("--task", default="ternary_matvec", choices=("ternary_matvec", "landsea_rollout", "bitlinear_inference", "profile_probe", "horizon_pack80", "horizon_pack84"))
+    ap.add_argument("--task", default="ternary_matvec", choices=("ternary_matvec", "landsea_rollout", "bitlinear_inference", "profile_probe", "horizon_pack80", "horizon_pack84", "tritpack_hardware_layer"))
     ap.add_argument("--backend", default=None, help="Optional backend profile override")
     ap.add_argument("--selftest", action="store_true", help="Run offline selftest")
     args = ap.parse_args(argv)

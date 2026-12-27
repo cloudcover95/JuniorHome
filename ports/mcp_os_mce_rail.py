@@ -147,6 +147,12 @@ def as_mcp_tools() -> List[Dict[str, Any]]:
             "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
             "annotations": {"readOnlyHint": True},
         },
+        {
+            "name": "trinity_hardware_layer_status",
+            "description": "Read-only full-stack x hardware layer status (L0 Python -> optional C11 L1 compiled outside repo -> L3 goldend boundary, dual-mode I2_S, 25-module pin_registry, 11-trit identity_v2 drift mask, honest userspace_only/bios_kernel_boot=false boundary), identical to GET /api/tritpack/hardware-layer. No model pull, no SVD, no HID.",
+            "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+            "annotations": {"readOnlyHint": True},
+        },
     ]
 
 
@@ -171,6 +177,10 @@ def call_mcp_tool(name: str, arguments: Optional[Dict[str, Any]] = None) -> Dict
         from kernel.bench import horizon_trit_math
 
         return horizon_trit_math.pack84_status()
+    if name == "trinity_hardware_layer_status":
+        from kernel.ui import juniorhome_tritpack_wrapper
+
+        return juniorhome_tritpack_wrapper.build_integrated_tritpack_status()
     if name == "trinity_trit_score":
         # Same builder as GET /api/trit/status (standalone fallback; no trit_desktop_payload needed).
         from kernel.ui import desktop_server

@@ -103,3 +103,11 @@ Codified additively in `kernel/bench/horizon_trit_math.py` (`select_filter_polic
 
 - **Open gates:** JuniorMemSys clone edit; JuniorOmega e2e; deeper live seal processing; MSB handshake vs canonical `gaia` mode decision.
 - **Next falsifiable slices:** (1) soft meteor-weighted native dim64 centroids vs 0.5007 identity bar; (2) C11 pure-distance block-scan parity & speedup; (3) F5 sibling-ham dedupe vs `ham<=20`; (4) const `lambda=0.5` 12-round STE+JEPA; (5) MathForge full-CE + copy-gate.
+
+## Packs 85–90 Full-Stack x Hardware Layer Convergence (2026-12-27)
+
+Codified additively in `kernel/c11/tritpack_pure_dist.{h,c}`, `kernel/bench/tritpack_compute_layer.py`, `kernel/bench/bench_tritpack_codify.py`, and `kernel/ui/juniorhome_tritpack_wrapper.py` (see `docs/HARDWARE_LAYER_DESIGN.md`):
+- **Optional C11 L1 Accelerator:** `tp_route_key_batch_planes` (Pack 76 2-popcount 64-trit bitplane words), `tp_pure_dist_argmin_i2s` (Pack 77 query-nonzero-first `gaia_i2s` decode-skip with strict tie-keeps-first & `0b11` rejection), and `tp_pure_dist_horizon_i2s` (Pack 79 exact event-horizon scan), compiled strictly outside the repo tree (`-O2 -ffp-contract=off -std=c11 -Wall -Wextra -Werror`) with clean L0 Python fallback and `c_kernel_owner="goldend"`.
+- **Slice #1 & #3 Scaffolds:** `soft_meteor_native_centroids` (native dim64 identity + soft all-row meteor weights, zero stellation routing) and `curate_training_dedupe_f5` (`retrieval_index_forbidden=True`).
+- **Control-Plane & Honesty Boundary:** thread-safe mtime-keyed deep-copy cache, 25-module `pin_registry.toml` check (`slot 5 = JuniorMemSys`, 0 sea slots, `slot26 = False`), 11-trit `identity_v2` drift-only seal, and explicit `userspace_only=True`, `bios_kernel_boot=False`, `bios_kernel_v00_ready=False`, `watts_measured=False`.
+- **Read-Only Hooks:** `GET /api/tritpack/hardware-layer`, `compute_env --task tritpack_hardware_layer`, `telemetry_rail --tritpack-hardware-layer`, and `trinity_hardware_layer_status` MCP tool.

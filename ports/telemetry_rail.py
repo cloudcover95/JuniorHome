@@ -1348,6 +1348,32 @@ def horizon_pack84_receipt() -> Dict[str, Any]:
     }
 
 
+def tritpack_hardware_layer_receipt(force_l0: bool = False) -> Dict[str, Any]:
+    """Read-only full-stack x hardware layer receipt (same payload as GET /api/tritpack/hardware-layer and trinity_hardware_layer_status)."""
+    if str(REPO_ROOT) not in sys.path:
+        sys.path.insert(0, str(REPO_ROOT))
+    from kernel.ui import juniorhome_tritpack_wrapper
+
+    payload = juniorhome_tritpack_wrapper.build_integrated_tritpack_status(force_l0=force_l0)
+    return {
+        "ok": bool(payload.get("ok")),
+        **envelope(),
+        "kind": "read_only_tritpack_hardware_layer_receipt",
+        "read_only": True,
+        "builder": "kernel/ui/juniorhome_tritpack_wrapper.build_integrated_tritpack_status",
+        "route": "/api/tritpack/hardware-layer",
+        "mcp_tool": "trinity_hardware_layer_status",
+        "active_layer": (payload.get("compute_layer") or {}).get("active_layer"),
+        "userspace_only": True,
+        "bios_kernel_boot": False,
+        "bios_kernel_v00_ready": False,
+        "close": payload.get("close"),
+        "watts_measured": False,
+        "model_pull": False,
+        "payload": payload,
+    }
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     ap = argparse.ArgumentParser(description="JuniorHome continuous local telemetry rail (127.0.0.1 only)")
     ap.add_argument("--selftest", action="store_true")
@@ -1360,6 +1386,8 @@ def main(argv: Optional[List[str]] = None) -> int:
                     help="print the read-only Pack 80 horizon trit-pack receipt (same payload as GET /api/trit/horizon)")
     ap.add_argument("--horizon-pack84", action="store_true",
                     help="print the read-only Pack 81-84 continuation receipt (same payload as GET /api/trit/pack84)")
+    ap.add_argument("--tritpack-hardware-layer", action="store_true",
+                    help="print the read-only full-stack x hardware layer receipt (same payload as GET /api/tritpack/hardware-layer)")
     ap.add_argument("--serve", action="store_true")
     ap.add_argument("--host", default=BIND_HOST)
     ap.add_argument("--port", type=int, default=DEFAULT_PORT)
@@ -1378,6 +1406,9 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 0
     if args.horizon_pack84:
         print(json.dumps(horizon_pack84_receipt(), indent=1, sort_keys=True))
+        return 0
+    if args.tritpack_hardware_layer:
+        print(json.dumps(tritpack_hardware_layer_receipt(), indent=1, sort_keys=True))
         return 0
     if args.selftest:
         res = run_selftest()

@@ -1114,6 +1114,15 @@ def build_trit_pack84_status() -> Dict[str, Any]:
     return out
 
 
+def build_tritpack_hardware_layer_status(force_l0: bool = False) -> Dict[str, Any]:
+    """Read-only full-stack x hardware layer status (L0 Python -> optional C11 L1 -> L3 goldend boundary, identity_v2)."""
+    from kernel.ui import juniorhome_tritpack_wrapper
+
+    out = juniorhome_tritpack_wrapper.build_integrated_tritpack_status(force_l0=force_l0)
+    out["route"] = "/api/tritpack/hardware-layer"
+    return out
+
+
 def build_trit_status() -> Dict[str, Any]:
     """Read-only trit payload for the desktop surface. Delegates to trit_desktop_payload when present."""
     source = "kernel/bench/trit_score_filter.py (fallback)"
@@ -2648,6 +2657,11 @@ def make_handler(bound_port_box: Dict[str, int]):
                 return
             if path == "/api/trit/pack84":
                 self._send_json(200, build_trit_pack84_status())
+                return
+            if path == "/api/tritpack/hardware-layer":
+                qs = parse_qs(urlparse(self.path).query)
+                force_l0_flag = str((qs.get("force_l0") or [""])[0]).lower() in ("1", "true", "yes")
+                self._send_json(200, build_tritpack_hardware_layer_status(force_l0=force_l0_flag))
                 return
             if path == "/api/tritpack/status":
                 qs = parse_qs(urlparse(self.path).query)
