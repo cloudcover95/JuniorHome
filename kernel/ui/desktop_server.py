@@ -1619,6 +1619,268 @@ def build_mce_land_sea_batch() -> Dict[str, Any]:
         "identity_drift": drift,
     }
 
+def _load_pin_registry_toml() -> Tuple[Dict[str, Any], List[Dict[str, Any]]]:
+    """Read-only loader for config/pin_registry.toml (never mutates registry)."""
+    import tomllib
+
+    reg_path = Path(TRIT_REGISTRY_PATH) if TRIT_REGISTRY_PATH is not None else REPO_ROOT / "config" / "pin_registry.toml"
+    try:
+        data = tomllib.loads(reg_path.read_text(encoding="utf-8"))
+        proto = data.get("protocol", {}) if isinstance(data.get("protocol"), dict) else {}
+        mods = [m for m in data.get("modules", []) if isinstance(m, dict)]
+        return proto, mods
+    except Exception:
+        return {}, []
+
+
+def build_memsys_status() -> Dict[str, Any]:
+    """Read-only MemSys (JuniorMemSys) operability & Gaia receipt surface."""
+    from brain.gaia_bus import canonical_close as _canonical_close
+    _GENESIS = "0" * 16
+    from kernel.bench import i2s_protocol_opt as _i2s_opt
+    from ports.brain import memsys_palace as _memsys_palace
+    from ports.workflows import tri_pack_bridge as _tri_pack
+
+    proto, mods = _load_pin_registry_toml()
+    reg = _trit_registry_check()
+    slots = sorted(m["slot"] for m in mods if isinstance(m.get("slot"), int))
+    slot5 = next((m for m in mods if m.get("slot") == 5 or m.get("slug") == "JuniorMemSys"), None)
+
+    # Read-only Gaia receipt + MSIS local integrity check (no disk writes, no daemon)
+    palace_receipt = _memsys_palace.gaia_receipt()
+    sample_trits = _memsys_palace.i2s_hex_to_trits(palace_receipt["pack"]["i2s_hex"])
+    msis_obj = _memsys_palace.msis_commit(sample_trits)
+    msis_verified = _memsys_palace.msis_verify(sample_trits, msis_obj)
+
+    # Reuse existing tri_pack_bridge over slot 5 in memory (read-only)
+    bridge_entry = (
+        {
+            "name": slot5.get("slug", "JuniorMemSys"),
+            "slot": slot5.get("slot", 5),
+            "runtime": slot5.get("runtime", "notes"),
+            "image": slot5.get("image", "lean"),
+            "pin_status": slot5.get("pin_status", "pin:live"),
+            "dir": slot5.get("in_tree_binding", "kernel/engines/omni_svd_tda.py"),
+        }
+        if slot5
+        else None
+    )
+    tri_pack_receipt = _tri_pack.bridge_module(bridge_entry, prev=_GENESIS) if bridge_entry else None
+
+    i2s_parity = _i2s_opt.verify_parity()
+
+    binding_rel = str((slot5 or {}).get("in_tree_binding", "kernel/engines/omni_svd_tda.py"))
+    surfaces = {
+        "slot5_binding": {
+            "path": binding_rel,
+            "present": (REPO_ROOT / binding_rel).is_file(),
+            "svd_default_off": True,
+        },
+        "memsys_palace": {
+            "path": "ports/brain/memsys_palace.py",
+            "present": (REPO_ROOT / "ports" / "brain" / "memsys_palace.py").is_file(),
+            "msis_q": _memsys_palace.MSIS_Q,
+            "msis_n": _memsys_palace.MSIS_N,
+            "msis_m": _memsys_palace.MSIS_M,
+            "msis_verified": bool(msis_verified),
+            "ml_kem": False,
+        },
+        "tri_pack_bridge": {
+            "path": "ports/workflows/tri_pack_bridge.py",
+            "present": (REPO_ROOT / "ports" / "workflows" / "tri_pack_bridge.py").is_file(),
+            "slot5_close": (tri_pack_receipt or {}).get("close"),
+        },
+        "palace_sis_stub": {
+            "path": "web3node/palace_sis.py",
+            "present": (REPO_ROOT / "web3node" / "palace_sis.py").is_file(),
+            "status": "toy_stub",
+        },
+        "juniorllm_memory_backend": {
+            "path": "src/juniorllm/memory/memory_backend.py",
+            "present": (REPO_ROOT / "src" / "juniorllm" / "memory" / "memory_backend.py").is_file(),
+            "status": "stub_unconnected",
+            "note": "JuniorMemSysBackend holds _memsys_instance=None; topological query & persist are TODO stubs.",
+        },
+        "i2s_protocol_opt": {
+            "path": "kernel/bench/i2s_protocol_opt.py",
+            "present": (REPO_ROOT / "kernel" / "bench" / "i2s_protocol_opt.py").is_file(),
+            "parity_ok": bool(i2s_parity.get("ok")),
+            "mismatches": i2s_parity.get("mismatches"),
+        },
+    }
+
+    note = (
+        f"memsys_status slot=5 msis_verified={str(bool(msis_verified)).lower()} "
+        f"palace_close={palace_receipt.get('close', '')} rate={RATE}"
+    )
+    close = _canonical_close(_GENESIS, palace_receipt["pack"]["i2s_hex"], note)
+
+    ok = (
+        bool(reg.get("ok"))
+        and reg.get("sea_slot_present") is False
+        and 26 not in slots
+        and slot5 is not None
+        and surfaces["slot5_binding"]["present"]
+        and surfaces["memsys_palace"]["present"]
+        and bool(msis_verified)
+        and bool(i2s_parity.get("ok"))
+        and tri_pack_receipt is not None
+    )
+    return {
+        "ok": ok,
+        "route": "/api/memsys/status",
+        "read_only": True,
+        "protocol": PROTOCOL,
+        "rate": RATE,
+        "bind": HOST,
+        "model_pull": False,
+        "daemon_started": False,
+        "watts_measured": False,
+        "svd": False,
+        "hid_on_equity": False,
+        "home_is_linux_kernel_tree": False,
+        "c_kernel_owner": "goldend",
+        "land_is_c_kernel": False,
+        "sea_is_c_kernel": False,
+        "sea_registry_slot": False,
+        "registry_module": slot5,
+        "pin_registry": {
+            "modules": reg.get("module_count"),
+            "sea_slot_present": reg.get("sea_slot_present"),
+            "slot26_present": 26 in slots,
+            "companion_overlay": proto.get("companion_overlay"),
+            "ok": bool(reg.get("ok")) and 26 not in slots,
+        },
+        "surfaces": surfaces,
+        "gaia_receipt": palace_receipt,
+        "tri_pack_bridge_receipt": tri_pack_receipt,
+        "note": note,
+        "close": close,
+    }
+
+
+def build_adjacency_status() -> Dict[str, Any]:
+    """Read-only adjacency status for JuniorFetch (public pin) and JuniorLLM (private companion).
+
+    Never clones JuniorLLM, never pulls models, never starts daemons.
+    """
+    from brain.gaia_bus import canonical_close as _canonical_close
+    _GENESIS = "0" * 16
+    from kernel.bench import i2s_protocol_opt as _i2s_opt
+    from kernel.engines import fetch_adapter as _fetch_adapter
+    from ports import pointers as _pointers
+
+    proto, mods = _load_pin_registry_toml()
+    reg = _trit_registry_check()
+    slots = sorted(m["slot"] for m in mods if isinstance(m.get("slot"), int))
+    slot6 = next((m for m in mods if m.get("slot") == 6 or m.get("slug") == "JuniorFetch"), None)
+    llm_in_public_slots = any(str(m.get("slug", "")).lower() == "juniorllm" for m in mods)
+
+    fetch_receipt = _fetch_adapter.gaia_receipt()
+    i2s_parity = _i2s_opt.verify_parity()
+    fetch_binding = str((slot6 or {}).get("in_tree_binding", "kernel/engines/fetch_adapter.py"))
+
+    ptr_info = _pointers.list_pointers()
+    profile_paths = [
+        "config/image_profiles/junioros_618_lean.json",
+        "config/image_profiles/junioros_618_full.json",
+        "config/image_profiles/juniorhome_suite_complete.json",
+    ]
+    overlay_profiles = [
+        {"path": rel, "present": (REPO_ROOT / rel).is_file()} for rel in profile_paths
+    ]
+
+    junior_fetch = {
+        "slug": "JuniorFetch",
+        "repo": "cloudcover95/JuniorFetch",
+        "visibility": "public",
+        "pin_status": (slot6 or {}).get("pin_status", "pin:live"),
+        "slot": (slot6 or {}).get("slot"),
+        "runtime": (slot6 or {}).get("runtime"),
+        "image": (slot6 or {}).get("image"),
+        "interfaces": (slot6 or {}).get("interfaces", []),
+        "in_tree_binding": fetch_binding,
+        "binding_present": (REPO_ROOT / fetch_binding).is_file(),
+        "offline_rag_ready": (REPO_ROOT / fetch_binding).is_file(),
+        "i2s_hamming_opt_parity_ok": bool(i2s_parity.get("ok")),
+        "model_pull": False,
+        "daemon_started": False,
+        "gaia_receipt": fetch_receipt,
+    }
+
+    junior_llm = {
+        "slug": "JuniorLLM",
+        "visibility": "private_companion",
+        "companion_overlay_declared": proto.get("companion_overlay") == "JuniorLLM",
+        "in_25_public_registry": llm_in_public_slots,
+        "cloned": False,
+        "clone_attempted": False,
+        "model_pull": False,
+        "daemon_started": False,
+        "reachable_via": "thin_pointer_only",
+        "pointers_module": {
+            "path": "ports/pointers.py",
+            "present": (REPO_ROOT / "ports" / "pointers.py").is_file(),
+            "handshake": ptr_info.get("handshake"),
+            "runtime_active": bool(ptr_info.get("runtime_active", False)),
+        },
+        "overlay_profiles": overlay_profiles,
+        "memory_backend_stub": {
+            "path": "src/juniorllm/memory/memory_backend.py",
+            "present": (REPO_ROOT / "src" / "juniorllm" / "memory" / "memory_backend.py").is_file(),
+            "status": "stub_unconnected",
+        },
+        "note": "JuniorLLM remains a private companion overlay; not cloned, no model pull, no i2sd/hook daemon started.",
+    }
+
+    note = (
+        f"adjacency_status fetch_slot={junior_fetch['slot']} "
+        f"fetch_close={fetch_receipt.get('close', '')} "
+        f"llm_companion={str(junior_llm['companion_overlay_declared']).lower()} "
+        f"llm_cloned=false rate={RATE}"
+    )
+    close = _canonical_close(_GENESIS, fetch_receipt["pack"]["i2s_hex"], note)
+
+    ok = (
+        bool(reg.get("ok"))
+        and reg.get("sea_slot_present") is False
+        and 26 not in slots
+        and slot6 is not None
+        and junior_fetch["binding_present"]
+        and junior_llm["companion_overlay_declared"]
+        and not llm_in_public_slots
+        and junior_llm["cloned"] is False
+        and bool(i2s_parity.get("ok"))
+    )
+    return {
+        "ok": ok,
+        "route": "/api/adjacency/status",
+        "read_only": True,
+        "protocol": PROTOCOL,
+        "rate": RATE,
+        "bind": HOST,
+        "model_pull": False,
+        "daemon_started": False,
+        "watts_measured": False,
+        "svd": False,
+        "hid_on_equity": False,
+        "home_is_linux_kernel_tree": False,
+        "c_kernel_owner": "goldend",
+        "land_is_c_kernel": False,
+        "sea_is_c_kernel": False,
+        "sea_registry_slot": False,
+        "pin_registry": {
+            "modules": reg.get("module_count"),
+            "sea_slot_present": reg.get("sea_slot_present"),
+            "slot26_present": 26 in slots,
+            "ok": bool(reg.get("ok")) and 26 not in slots,
+        },
+        "junior_fetch": junior_fetch,
+        "junior_llm": junior_llm,
+        "note": note,
+        "close": close,
+    }
+
 def build_tritpack_status(refresh: bool = False) -> Dict[str, Any]:
     """Read-only Inference & TritPack Interconnect payload for the desktop surface."""
     import tomllib
@@ -1995,6 +2257,12 @@ def make_handler(bound_port_box: Dict[str, int]):
                 prefer_fed = str((qs.get("prefer_federated") or ["1"])[0]).lower() not in ("0", "false", "no")
                 prev_arg = (qs.get("prev") or [None])[0]
                 self._send_json(200, run_landsea_handoff_dryrun(prefer_federated=prefer_fed, prev=prev_arg))
+                return
+            if path == "/api/memsys/status":
+                self._send_json(200, build_memsys_status())
+                return
+            if path == "/api/adjacency/status":
+                self._send_json(200, build_adjacency_status())
                 return
             self._send_json(404, {"error": "not_found", "path": path})
 
