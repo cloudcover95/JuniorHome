@@ -39,3 +39,40 @@ Next on this track (after the order above, not instead of it):
 2. Sea stays a domain engine. Do not invent a sea registry slot.
 3. trit_infer steps to L3 only when goldend's C kernel is present.
 4. No M4 numbers on x86 without a rerun. Watts unmeasured.
+
+## Facets x Engine Architecture (2026-12-27)
+
+Protocol goldend-osai-omega/1. Rate 0.05. 127.0.0.1. userspace_only true. model_pull false.
+Order above still holds; this maps facets onto the 14 rails in `kernel/engines/__init__.py`:
+drive_adapter, fetch_adapter, python_adapter, omni_svd_tda, omega_spatial_rail, fsd_drive_rail,
+coach_swarm_rail, backend_manifold_rail, vision_text_engine, sovereign_execution_bus,
+universal_asset_atml_rail, sov_pio_rail, federation_touring_sea_rail, calendar_automation_rail.
+
+| Facet | Engine rails | Ports / modules | State |
+| :--- | :--- | :--- | :--- |
+| 1 Compute stack | backend_manifold_rail, python_adapter, drive_adapter | `ports/compute_env.py` | live |
+| 2 Trinity MCP x OS x MCE | coach_swarm_rail, sovereign_execution_bus, sov_pio_rail | `ports/mcp_os_mce_rail.py`, `ports/workflows/*` | live |
+| 3 LandvsSea | federation_touring_sea_rail, fsd_drive_rail | `ports/landsea_bridge.py`, `bench/landsea/` | live |
+| 4 goldend DAG + local AGI | fetch_adapter, omni_svd_tda, calendar_automation_rail | `ports/goldend_agi_workflow.py`, `src/juniorhome/workflow_engine.py`, `ports/brain/*` | live |
+| 5 SceneForge | omega_spatial_rail, vision_text_engine, federation_touring_sea_rail | `ports/sceneforge_agi.py`, `ports/scene/`, `web3node/inference_viewports.py` | P1-P2 runnable |
+| 6 Console + telemetry | calendar_automation_rail, universal_asset_atml_rail | `kernel/ui/desktop_server.py`, `ui/desktop.html`, `ui/deck.html`, `ports/telemetry_rail.py` | live |
+| 7 Deployment + kernel boundary | sovereign_execution_bus | `scripts/build_linux_packages.py`, `config/image_profiles/` | userspace live; kernel v00 not ready |
+| 8 Lean-out + governance | all 14 | `ports/seal_registry.py` (1,342 seals) | live |
+
+1. **Compute stack.** 5 profiles: apple_silicon_mlx, asahi_linux_arm64, linux_arm64_neon, linux_x86_64_simd, portable_python. 45 W envelope. C11/C99/NEON/AVX2 vs Python bit-for-bit (I2_S, landsea_kernel, BitNet b1.58). No CUDA assumption.
+2. **Trinity.** 6 `trinity_*` loopback/stdio MCP tools. junioros_control_gate + thermal/power governor. Flagstaff 6-vote AND, Tri-Pack, Temporal SQLite WAL, Activepieces.
+3. **LandvsSea.** Touring x SeaCraft x goldend shoreline `coord_handoff`, 1/60 step, 484 vs 561 ticks, KeyA=+1, LiDAR TTC brake, 7.8802 m/s, winner Touring. Federated and standalone parity.
+4. **goldend DAG + local AGI.** 5-node DAG: compute_admit -> goldend_retrieve_trit -> local-AGI infer -> verify_math_and_chain -> trinity_seal_ledger. Cycle rejection, 07:05-09:05 ET quant hold, thermal shedding, LIFO compensation. Ladder micro_gate -> stage_100m -> stage_1b -> junior_bitnet_4b (external_compute_required_for_4b true; in-house only). Ledger close = sha256(prev||pack||payload)[:16].
+5. **SceneForge local generative AGI.** Scene interpolation surface (`bench/landsea/identity.py`: "scene interpolation is SceneForge, not arena game"); FrameForge arena core untouched. `ports/sceneforge_agi.py`: prompt -> goldend trit-pack -> deterministic scene graph from `ports/scene/kernel.json` (4 stages, platforms, blast zone) -> spatial constraint check -> 5-viewport seal (rotations, state, phase, integrity, match) -> omega terrain-obj dry-run (launch false) -> shoreline split from LandvsSea ticks -> ledger receipt. CLI `--generate | --roadmap | --selftest`.
+   - P1 deterministic scene graph + trit-pack conditioning: runnable.
+   - P2 local AGI scene DAG + hash-chained ledger receipts: runnable.
+   - P3 home-console canvas / 5-viewport preview + FrameForge / JuniorLand / JuniorSea federation: planned.
+   - P4 JuniorGOOS edge-native acceleration: planned.
+6. **Console + telemetry.** Legacy `ui/desktop.html` and `ui/deck.html` modernized forward, core panels kept, home console / local workflow compute identity. Greyscale base; land maroon+gold, sea purple+violet+cyan. Zero CDN. 4 planes: mcp, image_kernel, goldend_mce, agi. Alert history, guided recovery, ternary quant signal (allow_live_execution false).
+7. **Deployment.** JuniorGOOS `goldend-osai-omega-software` userspace packages (`make juniorgoos-package`, `config/image_profiles/juniorgoos.json`, 647 files, 23 modules; bios_kernel_boot false). Private local BIOS/UEFI Home kernel v00 is a long-term milestone: bios_kernel_v00_ready false.
+8. **Governance.** Direct commits to main. No secrets, no private paths.
+
+Next:
+1. SceneForge P3: read-only `GET /api/sceneforge/scene` + console preview, keeping legacy panels.
+2. SceneForge federation parity against FrameForge / JuniorLand / JuniorSea when co-checked-out.
+3. SceneForge P4 after the JuniorGOOS package profiles settle.
