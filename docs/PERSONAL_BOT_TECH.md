@@ -14,7 +14,7 @@ A roster on the personal account. Same computer rules. Same safety nets. Same lo
 | Personal Math | 03:30 | web3node, JuniorQuant, stocksnode, JuniorStock. Rate 0.05. Quant compile. |
 | Personal Scripts | 04:00 | JuniorPython-Suite, JuniorEngrTools. Stdlib only. |
 | Personal Spatial | 04:30 | FrameForge, FrameForge2D, JuniorOmega, JuniorClimbs, JuniorCoach, JuniorPoker. |
-| Personal Inference | 05:00 | BitNet-mlx, JuniorMemSys-Suite, crispy-mouse, AGI_SDK. No model pull. |
+| Personal Inference | 05:00 | BitNet-mlx, JuniorMemSys, crispy-mouse, AGI_SDK. No model pull. |
 | Personal Quant | 05:30 | Quant compilation into engines. One derivation, one file, one push. |
 | Personal Sandbox | 06:00 | Creative design, sandbox, emulate. Additive only. No launch. |
 

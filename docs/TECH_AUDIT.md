@@ -15,7 +15,7 @@ Ignore community / nonprofit framing. Home is the box.
 - 4B checkpoint downloads
 
 ## Repos updated last 48h
-JuniorHome, JuniorLLM, JuniorDrive, JuniorOmega, JuniorEngrTools, FrameForge, BitNet-mlx, JuniorMemSys-Suite.
+JuniorHome, JuniorLLM, JuniorDrive, JuniorOmega, JuniorEngrTools, FrameForge, BitNet-mlx, JuniorMemSys.
 26 cloudcover95 repos. Compute stays in JuniorLLM + Home pointers.
 
 ## Efficiency (Grok quota vs API)

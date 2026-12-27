@@ -6,7 +6,7 @@
 
 Unifies:
   - SovereignOmniKernel (JC-SDK-CORE/src/jc_omni/sov_omni_kernal.py)
-  - TDAMemoryMesh bit-drift (JuniorMemSys-Suite/junior_memsys_suite/core/tda_mesh.py)
+  - TDAMemoryMesh bit-drift (JuniorMemSys/junior_memsys_suite/core/tda_mesh.py)
   - FreeEnergyMinimizer (src/physiomanifold/recursive_feedback/active_inference.py)
 
 Hard Invariants:

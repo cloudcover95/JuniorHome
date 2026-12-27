@@ -10,7 +10,7 @@ NEED = {
     "JuniorHome",
     "JuniorLLM",
     "BitNet-mlx",
-    "JuniorMemSys-Suite",
+    "JuniorMemSys",
     "JuniorEngrTools",
     "JuniorOmega",
     "JuniorStock",

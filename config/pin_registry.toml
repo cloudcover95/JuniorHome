@@ -76,7 +76,7 @@ in_tree_binding = "kernel/engines/coach_swarm_rail.py"
 
 [[modules]]
 slot = 5
-slug = "JuniorMemSys-Suite"
+slug = "JuniorMemSys"
 runtime = "notes"
 image = "lean"
 pin_status = "pin:live"

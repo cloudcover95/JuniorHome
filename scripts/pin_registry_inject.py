@@ -85,7 +85,7 @@ DEFAULT_25_PUBLIC_PINS: List[Dict[str, Any]] = [
     {"slot": 2, "slug": "BitNet-mlx", "runtime": "os", "image": "lean", "pin_status": "pin:live"},
     {"slot": 3, "slug": "FrameForge2D", "runtime": "media", "image": "lean", "pin_status": "pin:live"},
     {"slot": 4, "slug": "JuniorCoach", "runtime": "vault", "image": "lean", "pin_status": "pin:live"},
-    {"slot": 5, "slug": "JuniorMemSys-Suite", "runtime": "notes", "image": "lean", "pin_status": "pin:live"},
+    {"slot": 5, "slug": "JuniorMemSys", "runtime": "notes", "image": "lean", "pin_status": "pin:live"},
     {"slot": 6, "slug": "JuniorFetch", "runtime": "notes", "image": "lean", "pin_status": "pin:live"},
     {"slot": 7, "slug": "JuniorOmega", "runtime": "cad", "image": "full", "pin_status": "pin:live"},
     {"slot": 8, "slug": "JuniorEngrTools", "runtime": "cad", "image": "full", "pin_status": "pin:live"},

@@ -13,7 +13,7 @@ python3 -m packs.junior_arm_iot.cli demo
 python3 -m packs.junior_arm_iot.cli serve-intent --port 8777
 ```
 
-Sisters: JuniorMemSys-Suite (SIS), crispy-mouse (pad), JuniorOmega (Blender),
+Sisters: JuniorMemSys (SIS), crispy-mouse (pad), JuniorOmega (Blender),
 JuniorLLM (input×function), JuniorDrive (xr_beta). UMR was not vendored —
 no LICENSE on hanyang9/UMR.
 

@@ -32,7 +32,7 @@ CATALOGUE = [
      "probe": ("import", "backend.hr_zones", [""])},
     {"repo": "JuniorEngrTools", "what": "Engineering toolkit: calculators (bolts, pipes, acoustics...), inventory, maintenance.",
      "probe": ("import", "calculators.bolt_analysis", [""])},
-    {"repo": "JuniorMemSys-Suite", "what": "Memory system: knowledge graph, memory benchmarks. Includes a macOS-built .so.",
+    {"repo": "JuniorMemSys", "what": "Memory system: knowledge graph, memory benchmarks. Includes a macOS-built .so.",
      "probe": ("import", "junior_memsys_suite.core.knowledge_graph", [""])},
     {"repo": "JuniorPoker", "what": "Local Hold'em helper: equity, ICM, bubble factor, combos. RFID/HID needs a reader.",
      "probe": ("import", "juniorpoker.outs_equity", [""])},

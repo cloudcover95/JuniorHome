@@ -36,7 +36,7 @@ ROSTER = [
                                 "JuniorHome scripts"]),
     ("04:15", "Spatial Suite", ["FrameForge", "FrameForge2D", "JuniorOmega",
                                 "JuniorClimbs", "JuniorCoach", "JuniorPoker"]),
-    ("04:45", "Inference Core", ["BitNet-mlx", "JuniorMemSys-Suite",
+    ("04:45", "Inference Core", ["BitNet-mlx", "JuniorMemSys",
                                  "crispy-mouse", "JuniorAGI_SDK", "AGI_SDK"]),
 ]
 LLC_WINDOW = ("02:00", "04:45")

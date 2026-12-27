@@ -21,7 +21,7 @@ SIDES = {
     "BitNet-mlx": "bridge",
     "FrameForge2D": "bridge",
     "JuniorCoach": "bridge",
-    "JuniorMemSys-Suite": "bridge",
+    "JuniorMemSys": "bridge",
     "JuniorFetch": "bridge",
     "JuniorOmega": "land",
     "JuniorEngrTools": "land",

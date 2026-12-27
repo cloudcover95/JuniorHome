@@ -14,7 +14,7 @@ python3 -m packs.junior_arm_iot.cli demo
 python3 -m packs.junior_arm_iot.cli serve-intent --port 8777
 ```
 
-Sisters: BitNet-mlx, JuniorMemSys-Suite, JuniorOmega, AGI_SDK, FrameForge,
+Sisters: BitNet-mlx, JuniorMemSys, JuniorOmega, AGI_SDK, FrameForge,
 FrameForge2D, crispy-mouse, JuniorLLM, JuniorDrive.
 
 Not a Nintendo product.

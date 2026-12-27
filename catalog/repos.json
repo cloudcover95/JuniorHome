@@ -14,14 +14,14 @@
     "iface:linux618-cli-mcp",
     "git:additive-no-actions"
   ],
-  "pythonpath": ["JuniorLLM", "JuniorEngrTools", "JuniorOmega", "JuniorMemSys-Suite", "BitNet-mlx", "AGI_SDK", "JuniorAGI_SDK"],
-  "core": ["JuniorHome", "BitNet-mlx", "FrameForge2D", "JuniorCoach", "JuniorMemSys-Suite", "JuniorFetch", "JuniorLLM"],
+  "pythonpath": ["JuniorLLM", "JuniorEngrTools", "JuniorOmega", "JuniorMemSys", "BitNet-mlx", "AGI_SDK", "JuniorAGI_SDK"],
+  "core": ["JuniorHome", "BitNet-mlx", "FrameForge2D", "JuniorCoach", "JuniorMemSys", "JuniorFetch", "JuniorLLM"],
   "repos": [
     {"slot": 1, "name": "JuniorHome", "role": "index", "runtime": "os", "image": "lean", "pin_status": "pin:live", "visibility": "public", "dir": "kernel/runtimes/orchestrator.py ui/desktop.html ports/osai"},
     {"slot": 2, "name": "BitNet-mlx", "role": "quant-kernel", "runtime": "os", "image": "lean", "pin_status": "pin:live", "visibility": "public", "dir": "src/bitnet_mlx/core/trit_pack_front.py t5f_viability_gate.py"},
     {"slot": 3, "name": "FrameForge2D", "role": "viz", "runtime": "media", "image": "lean", "pin_status": "pin:live", "visibility": "public", "dir": "ports/scene/fight.py 60hz-html5-trit"},
     {"slot": 4, "name": "JuniorCoach", "role": "vertical", "runtime": "vault", "image": "lean", "pin_status": "pin:live", "visibility": "public", "dir": "kernel/engines/coach_swarm_rail.py vaults/templates"},
-    {"slot": 5, "name": "JuniorMemSys-Suite", "role": "palace", "runtime": "notes", "image": "lean", "pin_status": "pin:live", "visibility": "public", "dir": "kernel/engines/omni_svd_tda.py tda-mesh"},
+    {"slot": 5, "name": "JuniorMemSys", "role": "palace", "runtime": "notes", "image": "lean", "pin_status": "pin:live", "visibility": "public", "dir": "kernel/engines/omni_svd_tda.py tda-mesh"},
     {"slot": 6, "name": "JuniorFetch", "role": "util", "runtime": "notes", "image": "lean", "pin_status": "pin:live", "visibility": "public", "dir": "kernel/engines/fetch_adapter.py offline-rag"},
     {"slot": 7, "name": "JuniorOmega", "role": "cad", "runtime": "cad", "image": "full", "pin_status": "pin:live", "visibility": "public", "dir": "kernel/engines/omega_spatial_rail.py gcode-dryrun"},
     {"slot": 8, "name": "JuniorEngrTools", "role": "shop", "runtime": "cad", "image": "full", "pin_status": "pin:live", "visibility": "public", "dir": "fea calculators bom inventory"},

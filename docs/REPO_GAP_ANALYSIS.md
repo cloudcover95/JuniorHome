@@ -31,7 +31,7 @@ JuniorLLM, JuniorOmega, JuniorStock, JuniorQuant, web3node, JuniorFetch, JuniorD
 
 | Repo | Natural mapping | Missing |
 |------|-----------------|---------|
-| JuniorMemSys-Suite | notes + tritvec | Pointer to tritvec DB / index; memory palace vectors can land in tritvec |
+| JuniorMemSys | notes + tritvec | Pointer to tritvec DB / index; memory palace vectors can land in tritvec |
 | JuniorAGI_SDK / AGI_SDK | os + dialects | Pointer to dialect identity and local model writer |
 | BitNet-mlx | trit kernel | Pointer to I2_S pack / adjacent quantizers (per-channel, group-wise) |
 | JuniorClimbs | notes / os | Pointer to Obsidian groups + Gaia receipts for local ops |

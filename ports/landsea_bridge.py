@@ -35,7 +35,7 @@ DT = 1.0 / 60.0
 ANALYTIC_TERMINAL_SPEED = (-0.35 + math.sqrt(0.35 * 0.35 + 4.0 * 0.02 * 4.0)) / (2.0 * 0.02)
 FLAGS: Dict[str, bool] = {"binding": False, "custodial": False, "model_pull": False,
                           "mint": False, "socket": False, "paper": True}
-LAND_SLOTS = {"JuniorMemSys-Suite": 5, "JuniorOmega": 7, "JuniorPython-Suite": 20}
+LAND_SLOTS = {"JuniorMemSys": 5, "JuniorOmega": 7, "JuniorPython-Suite": 20}
 SEA_SLOTS = {"JuniorStock": 10, "JuniorQuant": 11, "stocksnode": 12,
              "web3node": 13, "JuniorSOL": 14, "JuniorPoker": 19}
 REPO_ROOT = Path(__file__).resolve().parents[1]

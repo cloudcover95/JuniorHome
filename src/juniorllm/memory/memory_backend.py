@@ -6,7 +6,7 @@ MemoryBackend implementations for SHEEPMemory.
 This module provides the storage abstraction layer.
 
 - InMemoryBackend: Fast default
-- JuniorMemSysBackend: Designed for integration with JuniorMemSys-Suite
+- JuniorMemSysBackend: Designed for integration with JuniorMemSys
   (the ecosystem's persistent topological long-term memory system).
 
 When fully integrated, JuniorMemSysBackend will delegate storage and
@@ -87,7 +87,7 @@ class InMemoryBackend(MemoryBackend):
 
 class JuniorMemSysBackend(MemoryBackend):
     """
-    Backend designed for integration with JuniorMemSys-Suite.
+    Backend designed for integration with JuniorMemSys.
 
     Current state: Functional stub (delegates to in-memory for compatibility).
 

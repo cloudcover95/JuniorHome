@@ -12,6 +12,6 @@ No GitHub Actions. Bind 127.0.0.1. mint false. socket false. layer_one false.
 | Engine Math | 03:15 | web3node, JuniorQuant, stocksnode, JuniorStock, JuniorSOL |
 | Suite Scripts | 03:45 | JuniorPython-Suite, JuniorEngrTools, JuniorHome scripts |
 | Spatial Suite | 04:15 | FrameForge, FrameForge2D, JuniorOmega, JuniorClimbs, JuniorCoach, JuniorPoker |
-| Inference Core | 04:45 | BitNet-mlx, JuniorMemSys-Suite, crispy-mouse, JuniorAGI_SDK, AGI_SDK |
+| Inference Core | 04:45 | BitNet-mlx, JuniorMemSys, crispy-mouse, JuniorAGI_SDK, AGI_SDK |
 
 JuniorSolana is an archive. Do not build there. cloudcover95 is the profile repo. Do not build there.

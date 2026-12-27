@@ -29,7 +29,7 @@
       "BitNet-mlx (TQ2_0 / trit_pack_4b ternary slices, model_pull=false)",
       "FrameForge2D (v0.4.2 <80W 60Hz HTML5 Canvas, ?elev=1, scale_knockback=false)",
       "JuniorClimbs (offline session gate, loopback 127.0.0.1 API)",
-      "JuniorMemSys-Suite (MSIS memory palace & close-chained vault)"
+      "JuniorMemSys (MSIS memory palace & close-chained vault)"
     ],
     "vmlinuz": false,
     "iso": false,
@@ -67,7 +67,7 @@
     "BitNet-mlx",
     "FrameForge2D",
     "JuniorCoach",
-    "JuniorMemSys-Suite",
+    "JuniorMemSys",
     "JuniorFetch",
     "JuniorOmega",
     "JuniorEngrTools",

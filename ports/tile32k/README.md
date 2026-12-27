@@ -53,7 +53,7 @@ flip attaches the selected profile to:
 - the LLM rail: ports/goldend_local_infer.py, imported read-only
 - the web3node rail: presence of web3node/trit_cache.py and web3node/compute_profiles.py
 
-memsys: stdlib reimplementation of JuniorMemSys-Suite bit-drift, mean(|sign_a - sign_b| / 2), with zero mapped to -1.
+memsys: stdlib reimplementation of JuniorMemSys bit-drift, mean(|sign_a - sign_b| / 2), with zero mapped to -1.
 
 JuniorFetch: in-memory chunk index using the same 800/120 window as kernel/engines/fetch_adapter.chunk_text. No disk write under the home directory.
 

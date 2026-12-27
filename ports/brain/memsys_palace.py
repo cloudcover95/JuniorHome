@@ -5,10 +5,10 @@
 """Compressed MemSys Topological Palace, Knowledge Graph & Toy Module-SIS Integrity.
 
 Unifies:
-  - JuniorMemSys-Suite/junior_memsys_suite/lattice/msis_commit.py (Q=8380417, N=16, M=32)
-  - JuniorMemSys-Suite/junior_memsys_suite/core/knowledge_graph.py (stdlib JSONL, zero networkx)
+  - JuniorMemSys/junior_memsys_suite/lattice/msis_commit.py (Q=8380417, N=16, M=32)
+  - JuniorMemSys/junior_memsys_suite/core/knowledge_graph.py (stdlib JSONL, zero networkx)
   - JuniorAGI_SDK/memsys/core.py (short-term -> long-term -> episodic consolidation)
-  - JuniorMemSys-Suite/junior_memsys_suite/core/palace.py (wing/hall/room + I2_S bit-drift)
+  - JuniorMemSys/junior_memsys_suite/core/palace.py (wing/hall/room + I2_S bit-drift)
 
 Note: msis_commit is a local integrity commitment over ternary vectors ONLY —
 NOT a SNARK, NOT Jolt, NOT NIST ML-DSA (`ml_kem=False`).

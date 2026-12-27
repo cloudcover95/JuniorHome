@@ -198,7 +198,7 @@ def run_bench(elems: int = 4096, reps: int = 5, runner: Optional[List[str]] = No
 
 def bit_drift(a: List[int], b: List[int]) -> float:
     """memsys-style bit drift: mean(|sign_a - sign_b| / 2), signs in {+1,-1}.
-    Zero is mapped to -1, matching JuniorMemSys-Suite TDAMemoryMesh._quantize."""
+    Zero is mapped to -1, matching JuniorMemSys TDAMemoryMesh._quantize."""
     if not a or len(a) != len(b):
         raise ValueError("bit drift needs equal non-empty signatures")
     acc = 0.0
@@ -211,7 +211,7 @@ def bit_drift(a: List[int], b: List[int]) -> float:
 
 def memsys_layer_drift(layers: int = 8, dim: int = 32, threshold: float = 0.30) -> Dict[str, Any]:
     """Compare consecutive synthetic layer signatures with the memsys bit-drift rule.
-    Does not import JuniorMemSys-Suite (numpy + optional darwin .so)."""
+    Does not import JuniorMemSys (numpy + optional darwin .so)."""
     sigs: List[List[int]] = []
     for L in range(layers):
         x = (0xC0FFEE + L * 17) & 0xFFFFFFFF
@@ -230,7 +230,7 @@ def memsys_layer_drift(layers: int = 8, dim: int = 32, threshold: float = 0.30) 
         coherent += int(ok)
         pairs.append({"from": L - 1, "to": L, "drift": round(d, 6), "coherent": ok})
     return {
-        "source": "JuniorMemSys-Suite TDAMemoryMesh.compute_bit_drift formula, reimplemented in stdlib",
+        "source": "JuniorMemSys TDAMemoryMesh.compute_bit_drift formula, reimplemented in stdlib",
         "threshold": threshold,
         "layers": layers,
         "coherent_pairs": coherent,

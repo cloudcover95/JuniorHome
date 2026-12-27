@@ -120,7 +120,7 @@ def run_flagstaff(task: str = "field flagstaff", seed: int = 13) -> dict[str, An
         "fieldcore": labels,
         "juniorllm_port": port,
         "agi_sdk": {"router": "ModelRouter", "hardware": AGI_ROUTE_HW, "precision": "ternary"},
-        "memsys": "JuniorMemSys-Suite jsonl palace row",
+        "memsys": "JuniorMemSys jsonl palace row",
         "stocksnode": {
             "q_mark_mean": float(np.mean(features["q_mark"])),
             "spot_mean": float(np.mean(features["spot"])),

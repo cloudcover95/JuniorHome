@@ -14,7 +14,7 @@ TREES = {
     "JuniorOmega": "https://github.com/cloudcover95/JuniorOmega",
     "AGI_SDK": "https://github.com/cloudcover95/AGI_SDK",
     "JuniorLLM/Flagstaff": "https://github.com/cloudcover95/JuniorLLM",
-    "JuniorMemSys-Suite": "https://github.com/cloudcover95/JuniorMemSys-Suite",
+    "JuniorMemSys": "https://github.com/cloudcover95/JuniorMemSys",
     "stocksnode": "https://github.com/cloudcover95/stocksnode",
 }
 def pack():

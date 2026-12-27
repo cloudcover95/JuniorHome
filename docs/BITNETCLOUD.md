@@ -12,7 +12,7 @@ Pointer: `packs/bitnetCloud`.
 Does not rewrite FrameForge / FrameForge2D kernels.
 BitNet scores CPU intent only. `python/frameforge/math_kb.py` owns knockback.
 
-SIS: JuniorMemSys-Suite `junior_memsys_suite.lattice.msis_commit` when on
+SIS: JuniorMemSys `junior_memsys_suite.lattice.msis_commit` when on
 path, else local palace.
 
 HMI: crispy-mouse packets → pad MMIO → `xr_beta` for JuniorDrive.

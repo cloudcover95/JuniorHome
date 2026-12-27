@@ -28,7 +28,7 @@ Authoritative on-disk files: [`config/pin_registry.toml`](../config/pin_registry
 | 02 | `BitNet-mlx` | `os` | `lean` | `pin:live` | `kernel/engines/omni_svd_tda.py` |
 | 03 | `FrameForge2D` | `media` | `lean` | `pin:live` | `ports/scene/fight.py` |
 | 04 | `JuniorCoach` | `vault` | `lean` | `pin:live` | `kernel/engines/coach_swarm_rail.py` |
-| 05 | `JuniorMemSys-Suite` | `notes` | `lean` | `pin:live` | `kernel/engines/omni_svd_tda.py` |
+| 05 | `JuniorMemSys` | `notes` | `lean` | `pin:live` | `kernel/engines/omni_svd_tda.py` |
 | 06 | `JuniorFetch` | `notes` | `lean` | `pin:live` | `kernel/engines/fetch_adapter.py` |
 | 07 | `JuniorOmega` | `cad` | `full` | `pin:live` | `kernel/engines/omega_spatial_rail.py` |
 | 08 | `JuniorEngrTools` | `cad` | `full` | `pin:live` | `ports/osai/catalogue.py` |
@@ -90,7 +90,7 @@ Generated deterministically by [`scripts/build_linux_packages.py`](../scripts/bu
 | Spec | `junioros-6.18-lean` | `junioros-6.18-full` |
 | :--- | :--- | :--- |
 | **Base Contract** | `JuniorLLM/rails/linux` overlay (`vmlinuz: false`, `iso: false`) | Same + GTK4 `.deb` spec (`native/packaging/build-deb.sh`) |
-| **Included Modules** | `6` core pins (`JuniorHome`, `BitNet-mlx`, `FrameForge2D`, `JuniorCoach`, `JuniorMemSys-Suite`, `JuniorFetch`) | `23` buildable public pins (excludes `JuniorSolana`, `JuniorCloud`) |
+| **Included Modules** | `6` core pins (`JuniorHome`, `BitNet-mlx`, `FrameForge2D`, `JuniorCoach`, `JuniorMemSys`, `JuniorFetch`) | `23` buildable public pins (excludes `JuniorSolana`, `JuniorCloud`) |
 | **Runtimes** | `["os", "vault", "notes"]` | All 6: `["vault", "media", "notes", "stock", "cad", "os"]` |
 | **Math Tiers / SVD** | `["T0", "T1"]`, `JUNIOR_SVD=0` | `["T0", "T1", "T2"]`, `JUNIOR_SVD=1` |
 | **Files / Bytes** | **`39` files · `222,535` B** | **`325` files · `1,837,533` B** |
