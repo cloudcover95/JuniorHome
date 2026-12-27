@@ -63,9 +63,38 @@
     "JuniorCloud",
     "JuniorSolana"
   ],
-  "file_count": 455,
-  "total_bytes": 2710765,
-  "root_sprawl_excluded": 324,
+  "file_count": 500,
+  "total_bytes": 3591549,
+  "root_sprawl_excluded": 337,
+  "os_target": "JuniorGOOS",
+  "software_suite": "goldend-osai-omega-software",
+  "package_family": "goldend-osai-omega-software",
+  "userspace_only": true,
+  "bios_kernel_boot": false,
+  "deployment_identity": {
+    "os_target": "JuniorGOOS",
+    "software_suite": "goldend-osai-omega-software",
+    "package_family": "goldend-osai-omega-software",
+    "protocol": "goldend-osai-omega/1",
+    "rate": 0.05,
+    "bind": "127.0.0.1",
+    "userspace_only": true,
+    "bios_kernel_boot": false,
+    "bios_kernel_v00_ready": false,
+    "paper_only": true,
+    "model_pull": false,
+    "ue5_launch": false,
+    "ml_kem": false,
+    "profile_id": "junioros-6.18-full",
+    "canonical_profile_id": "goldend-osai-omega-software",
+    "canonical_artifact": "goldend-osai-omega-software.tar.gz",
+    "alias_artifacts": [
+      "juniorgoos.tar.gz",
+      "juniorhome-suite-complete.tar.gz"
+    ],
+    "legacy_profile_id": "juniorhome-suite-complete",
+    "kernel_boundary": "ring-3 user-space overlay; never a BIOS/UEFI kernel boot image"
+  },
   "sample_files": [
     ".trit/mcp.toml",
     ".trit/pin_core.toml",
@@ -90,10 +119,10 @@
   ],
   "seal": {
     "ml_kem": false,
-    "sha256": "0e00d4dc1dea74b1860d8d1fd600a75126fd875b9094aef1387f9e0ac98c17c9",
-    "sha3_256": "2452439024ac81048c204aab748a4eb95146a0bb8529340083633b0a91d9cc33",
-    "blake2b": "bb5470d59323d6aec0f80688ef7f791d25e61d10888d854bac3bb8dc70dcafa7"
+    "sha256": "9f5d7488182e97d0b0e77c0c4d5d654c873774833801036fc81cc6d8f0bd1f6f",
+    "sha3_256": "9a234c6c93a72e2dea9065b8c2e7250cbfca6b4e1d4d0c3f6af93455c2fcda00",
+    "blake2b": "3d292fd094030ba2e0a857a5749114916874b98d83aaab400618143e5f1fe822"
   },
-  "note": "receipt: build_linux_packages | profile=junioros-6.18-full | modules=23 | files=455 | bytes=2710765 | excluded_sprawl=324 | vmlinuz=false iso=false ml_kem=false",
-  "close": "2ac7d111f8165649"
+  "note": "receipt: build_linux_packages | profile=junioros-6.18-full | modules=23 | files=500 | bytes=3591549 | excluded_sprawl=337 | vmlinuz=false iso=false ml_kem=false",
+  "close": "52ff46c74f8d5d2e"
 }

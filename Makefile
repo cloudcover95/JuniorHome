@@ -1,7 +1,7 @@
 # path: Makefile
 # JuniorHome Control Plane & Full-Stack Local-First Gate (127.0.0.1 only, zero Docker).
 
-.PHONY: install test lint format clean build check-platform cross-test platform-info phase-check runtime-check session-check train-check gate desktop suite-package
+.PHONY: install test lint format clean build check-platform cross-test platform-info phase-check runtime-check session-check train-check gate desktop suite-package juniorgoos-package goldend-package package-verify
 
 install:
 	python -m pip install --upgrade pip
@@ -27,6 +27,16 @@ desktop:
 
 suite-package:
 	python3 scripts/build_linux_packages.py --profile all --write-manifests --bundle-tar dist/juniorhome-suite-complete.tar.gz
+
+# Canonical JuniorGOOS / goldend-osai-omega-software deployment (userspace_only=true,
+# bios_kernel_boot=false). Also writes the juniorgoos.tar.gz alias and the legacy
+# juniorhome-suite-complete.tar.gz layout beside it, each with a .sha256 sidecar.
+juniorgoos-package goldend-package:
+	python3 scripts/build_linux_packages.py --profile all --write-manifests --bundle-tar dist/goldend-osai-omega-software.tar.gz --legacy-alias
+
+package-verify:
+	python3 scripts/build_linux_packages.py --verify --run-selftests
+	python3 scripts/test_build_linux_packages.py
 
 gate:
 	python3 ports/junioros_control_gate.py --selftest

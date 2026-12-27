@@ -9,7 +9,9 @@ Audits local toolchain, T0/T1/T2 Trit-MCP readiness, 6 runtimes, 12 engine rails
 JuniorOSai golden contracts, capable local `goldend` forward inference, and loopback
 security invariants (`127.0.0.1`, `vmlinuz=False`, `iso=False`, `model_pull=False`).
 Works identically in a full developer workspace and inside a standalone extracted
-`juniorhome-suite-complete.tar.gz` Linux 6.18 userspace overlay image.
+`juniorhome-suite-complete.tar.gz` Linux 6.18 userspace overlay image or the canonical
+JuniorGOOS `goldend-osai-omega-software.tar.gz` deployment bundle. Also verifies the
+JuniorGOOS / goldend-osai-omega-software deployment identity and manifest integrity.
 """
 from __future__ import annotations
 
@@ -30,6 +32,83 @@ from kernel.runtimes import linux_probe, orchestrator as rt_orchestrator  # noqa
 from ports.workflows import tri_pack_bridge  # noqa: E402
 
 
+def juniorgoos_deployment_check() -> Dict[str, Any]:
+    """Verify JuniorGOOS / goldend-osai-omega-software package identity and integrity.
+
+    Developer workspace: validates the committed `config/image_profiles/*.json` seals.
+    Extracted bundle: validates the embedded `SUITE_MANIFEST.json` seal, the
+    `DEPLOYMENT.json` receipt, and `SHA256SUMS` per-file digests when present.
+    """
+    import hashlib
+
+    scripts_dir = REPO_ROOT / "scripts"
+    if str(scripts_dir) not in sys.path:
+        sys.path.insert(0, str(scripts_dir))
+    out: Dict[str, Any] = {
+        "os_target": "JuniorGOOS",
+        "software_suite": "goldend-osai-omega-software",
+        "userspace_only": True,
+        "bios_kernel_boot": False,
+    }
+    try:
+        import build_linux_packages as blp  # noqa: WPS433
+    except Exception as exc:
+        out.update({"ok": False, "mode": "builder_unavailable", "error": type(exc).__name__})
+        return out
+
+    embedded = REPO_ROOT / "SUITE_MANIFEST.json"
+    if embedded.is_file():
+        out["mode"] = "extracted_bundle"
+        try:
+            man = json.loads(embedded.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            out.update({"ok": False, "error": "suite_manifest_unreadable"})
+            return out
+        checks = {
+            "manifest_seal_valid": blp.verify_manifest_seal(man),
+            "juniorgoos_identity": blp._identity_ok(man),
+        }
+        sums = REPO_ROOT / "SHA256SUMS"
+        if sums.is_file():
+            bad = 0
+            entries = 0
+            for line in sums.read_text(encoding="utf-8").splitlines():
+                if not line.strip():
+                    continue
+                digest, rel = line.split("  ", 1)
+                entries += 1
+                fp = REPO_ROOT / rel
+                if not fp.is_file() or hashlib.sha256(fp.read_bytes()).hexdigest() != digest:
+                    bad += 1
+            checks["sha256sums_match"] = bad == 0
+            out["sha256sums_entries"] = entries
+        dep = REPO_ROOT / "DEPLOYMENT.json"
+        if dep.is_file():
+            try:
+                d = json.loads(dep.read_text(encoding="utf-8"))
+                checks["deployment_receipt_identity"] = (
+                    d.get("os_target") == "JuniorGOOS"
+                    and d.get("software_suite") == "goldend-osai-omega-software"
+                    and d.get("userspace_only") is True
+                    and d.get("bios_kernel_boot") is False
+                )
+            except (OSError, ValueError):
+                checks["deployment_receipt_identity"] = False
+        out["profile_id"] = man.get("profile_id")
+        out["checks"] = checks
+        out["ok"] = all(checks.values())
+        return out
+
+    out["mode"] = "workspace"
+    prof = blp.verify_committed_profiles()
+    out["profiles"] = {
+        n: {k: v for k, v in info.items() if k != "error"}
+        for n, info in prof["profiles"].items()
+    }
+    out["ok"] = bool(prof["ok"])
+    return out
+
+
 def run_doctor() -> Dict[str, Any]:
     host_probe = linux_probe.probe()
     rt_rep = rt_orchestrator.selftest()
@@ -46,6 +125,8 @@ def run_doctor() -> Dict[str, Any]:
     goldens_dir = REPO_ROOT / "config" / "goldens"
     golden_count = len(list(goldens_dir.glob("*.json"))) if goldens_dir.is_dir() else 0
 
+    deployment = juniorgoos_deployment_check()
+
     c_mcp_src = (REPO_ROOT / "kernel" / "trit_mcp" / "src").is_dir()
     c_fwd_src = (REPO_ROOT / "ports" / "fwd" / "fwd.c").is_file()
 
@@ -60,6 +141,7 @@ def run_doctor() -> Dict[str, Any]:
         "ui_surfaces_offline_zero_cdn": len(html_files) >= 15 and (ui_dir / "deck.html").stat().st_size > 10000 and not cdn_violations,
         "bundled_goldens_42_present": golden_count >= 42,
         "c_ternary_sources_present": c_mcp_src and c_fwd_src,
+        "juniorgoos_goldend_osai_omega_software_deployment": deployment["ok"],
     }
     all_ok = all(checks.values())
     pk = junior_absmean(text_to_fieldcore_vec(json.dumps(checks, sort_keys=True)))
@@ -85,6 +167,9 @@ def run_doctor() -> Dict[str, Any]:
         "ui_html_count": len(html_files),
         "deck_html_bytes": (ui_dir / "deck.html").stat().st_size if (ui_dir / "deck.html").is_file() else 0,
         "bundled_goldens": golden_count,
+        "os_target": "JuniorGOOS",
+        "software_suite": "goldend-osai-omega-software",
+        "deployment": deployment,
         "mce_stack_close": stack_rep["close"],
         "runtimes_close": rt_rep["close"],
         "note": note,
