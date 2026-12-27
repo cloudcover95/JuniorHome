@@ -1,0 +1,64 @@
+{
+  "protocol": "goldend-osai-omega/1",
+  "execution_layer": "user-space",
+  "bind_host": "127.0.0.1",
+  "rate": 0.05,
+  "flags": {
+    "mint": false,
+    "socket": false,
+    "fetch": false,
+    "layer_one": false,
+    "model_pull": false,
+    "ue5_launch": false,
+    "ml_kem": false,
+    "train": false
+  },
+  "services": [
+    {
+      "name": "goldend",
+      "transport": "mcp_stdio",
+      "command": [
+        "python3",
+        "-m",
+        "goldend.mcp_stdio"
+      ],
+      "timeout_s": 3,
+      "required": true,
+      "description": "In-house goldend I2_S + BitNet b1.58 MCP stdio server (user-space)"
+    },
+    {
+      "name": "juniorland",
+      "transport": "mcp_stdio",
+      "command": [
+        "python3",
+        "-m",
+        "juniorland.mcp_stdio"
+      ],
+      "timeout_s": 3,
+      "required": false,
+      "description": "JuniorLand Touring kinematics / DFM / BMS MCP stdio server (user-space)"
+    },
+    {
+      "name": "juniorsea",
+      "transport": "mcp_stdio",
+      "command": [
+        "python3",
+        "-m",
+        "juniorsea.mcp_stdio"
+      ],
+      "timeout_s": 3,
+      "required": false,
+      "description": "JuniorSea hydrodynamics / Poseidon stellations MCP stdio server (user-space, paper-only)"
+    },
+    {
+      "name": "web3node",
+      "transport": "http_loopback",
+      "host": "127.0.0.1",
+      "port": 8765,
+      "path": "/api/mce/status",
+      "timeout_s": 2,
+      "required": true,
+      "description": "JuniorHome desktop_server / Web3Node MCE loopback API (127.0.0.1 only)"
+    }
+  ]
+}
