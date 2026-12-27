@@ -427,23 +427,49 @@ def bridge_telemetry_frame() -> Dict[str, Any]:
                 "error": type(exc).__name__}
 
 
-def sea_envelope_summary() -> Dict[str, Any]:
-    """Read-only summary of kernel/bench/sea_domain_envelope.py (registry_slot=false for Sea)."""
+def _resolve_sea_envelope(juniorsea_root: Optional[Any] = None) -> Tuple[Dict[str, Any], str, List[str]]:
+    """Single-source-of-truth Sea domain envelope execution shared across summary & shoreline handoff."""
+    contract = _sea_envelope_contract()
+    errors: List[str] = []
+    run: Dict[str, Any] = {}
+    source_mode = "mirrored_contract"
     try:
-        if str(REPO_ROOT) not in sys.path:
-            sys.path.insert(0, str(REPO_ROOT))
-        sde = importlib.import_module("kernel.bench.sea_domain_envelope")
-        res = sde.execute()
-        return {
-            "ok": bool(res.get("ok")),
-            "domain": "sea",
-            "registry_slot": False,
-            "layer_used": res.get("layer_used"),
-            "close": res.get("close"),
-            "ledger_close": res.get("ledger_close"),
-        }
+        mod, source_mode = _load_sea_envelope_source(juniorsea_root)
+        if mod is not None:
+            run = dict(mod.execute())
     except Exception as exc:
-        return {"ok": False, "domain": "sea", "registry_slot": False, "error": type(exc).__name__}
+        errors.append(f"sea_envelope_source_error:{type(exc).__name__}")
+        run = {}
+        source_mode = "mirrored_contract"
+    if source_mode == "juniorsea_root_not_found":
+        errors.append("juniorsea_root_not_found")
+        source_mode = "mirrored_contract"
+    report = dict(contract)
+    for k in ("placed_layer", "layer_used", "fallback_reason", "close", "ledger_close"):
+        if k in run:
+            report[k] = run[k]
+    report.setdefault("layer_used", "L0")
+    for k, v in contract.items():
+        if k in run and run[k] != v:
+            errors.append(f"envelope_invariant_violation:{k}")
+    return report, source_mode, errors
+
+
+def sea_envelope_summary(juniorsea_root: Optional[Any] = None) -> Dict[str, Any]:
+    """Read-only summary of the Sea domain envelope (registry_slot=false for Sea)."""
+    report, source_mode, errors = _resolve_sea_envelope(juniorsea_root)
+    out: Dict[str, Any] = {
+        "ok": not errors,
+        "domain": "sea",
+        "registry_slot": False,
+        "layer_used": report.get("layer_used"),
+        "close": report.get("close"),
+        "ledger_close": report.get("ledger_close"),
+        "source_mode": source_mode,
+    }
+    if errors:
+        out["error"] = errors[0]
+    return out
 
 
 
@@ -548,29 +574,7 @@ def sea_domain_envelope_shoreline_handoff(registry: Optional[Any] = None,
     importable, else JuniorHome's kernel/bench/sea_domain_envelope.py when present, else
     the mirrored read-only contract. Never writes, never adds a Sea pin, no HID, no equity path.
     """
-    contract = _sea_envelope_contract()
-    errors: List[str] = []
-    run: Dict[str, Any] = {}
-    source_mode = "mirrored_contract"
-    try:
-        mod, source_mode = _load_sea_envelope_source(juniorsea_root)
-        if mod is not None:
-            run = dict(mod.execute())
-    except Exception as exc:
-        errors.append(f"sea_envelope_source_error:{type(exc).__name__}")
-        run = {}
-        source_mode = "mirrored_contract"
-    if source_mode == "juniorsea_root_not_found":
-        errors.append("juniorsea_root_not_found")
-        source_mode = "mirrored_contract"
-    report = dict(contract)
-    for k in ("placed_layer", "layer_used", "fallback_reason", "close", "ledger_close"):
-        if k in run:
-            report[k] = run[k]
-    report.setdefault("layer_used", "L0")
-    for k, v in contract.items():
-        if k in run and run[k] != v:
-            errors.append(f"envelope_invariant_violation:{k}")
+    report, source_mode, errors = _resolve_sea_envelope(juniorsea_root)
     reg = sea_registry_slot_check(registry)
     if not reg["ok"]:
         errors.append("sea_slot_in_pin_registry" if reg.get("sea_slot_present") else "pin_registry_unreadable")
@@ -590,6 +594,69 @@ def sea_domain_envelope_shoreline_handoff(registry: Optional[Any] = None,
         "boundary": "user-space",
     })
     return report
+
+def landsea_operability_snapshot(
+    registry: Optional[Any] = None,
+    prefer_federated: bool = True,
+    prev: str = GENESIS,
+) -> Dict[str, Any]:
+    """Unified single-pass LandvsSea operability snapshot (Touring x SeaCraft + slot-17 + Sea envelope).
+
+    Avoids duplicate span_receipt() / sea_domain_envelope executions and chains a canonical
+    16-hex obsidian_ledger close from the shoreline handoff close. Read-only, zero actuation.
+    """
+    fed = detect_federation()
+    span = span_receipt(prev=prev)
+    handoff = shoreline_handoff(prev=span["close"], prefer_federated=prefer_federated)
+    sea_env = sea_domain_envelope_shoreline_handoff(registry=registry)
+    try:
+        if str(REPO_ROOT) not in sys.path:
+            sys.path.insert(0, str(REPO_ROOT))
+        from kernel.engines import drive_adapter as _da
+        land_pin = _da.land_pin_envelope_summary()
+    except Exception as exc:
+        land_pin = {"ok": False, "repo": "JuniorDrive", "slot": 17, "domain": "land", "error": type(exc).__name__}
+    coord = handoff.get("coord_handoff", {})
+    pack_bytes = json.dumps(
+        {
+            "span_close": span.get("close"),
+            "handoff_close": handoff.get("close"),
+            "sea_close": sea_env.get("ledger_close") or sea_env.get("close"),
+            "land_pin_hex": land_pin.get("sample_i2s_hex"),
+            "sea_slot_present": sea_env.get("sea_slot_present"),
+        },
+        sort_keys=True,
+    ).encode("utf-8")
+    close_prev = str(handoff.get("close") or GENESIS)
+    op_close = canonical_close(close_prev, pack_bytes, "landsea_operability_snapshot")
+    ok = bool(
+        handoff.get("ok")
+        and sea_env.get("ok")
+        and bool(land_pin.get("canonical_i2s_parity", False))
+        and not bool(sea_env.get("sea_slot_present"))
+    )
+    return {
+        **envelope(),
+        "ok": ok,
+        "read_only": True,
+        "actuation": False,
+        "model_pull": False,
+        "watts_measured": False,
+        "userspace_only": True,
+        "bios_kernel_boot": False,
+        "federation": fed,
+        "mode": handoff.get("mode", "standalone"),
+        "touring_vehicle": coord.get("land_vehicle", "Touring"),
+        "seacraft_vessel": coord.get("sea_vehicle", "SeaCraft"),
+        "terminal_speed_ms": coord.get("terminal_speed_ms"),
+        "span": span,
+        "shoreline_handoff": handoff,
+        "sea_envelope": sea_env,
+        "land_pin_envelope": land_pin,
+        "pin_registry": sea_env.get("pin_registry", {}),
+        "prev": close_prev,
+        "close": op_close,
+    }
 
 def span_check() -> Dict[str, Any]:
     a, b = span_receipt(), span_receipt()

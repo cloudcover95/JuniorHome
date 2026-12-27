@@ -371,6 +371,24 @@
   .tritpack-surface { padding: 8px 10px; border-bottom: 1px solid var(--border); background: var(--bg-elev); flex-shrink: 0; }
   .tritpack-surface .pane-hdr { padding: 0; border: 0; height: auto; background: transparent; }
   body.theme-stonefield .tritpack-surface { background: #0d0d10; border-color: #2a2a2e; }
+  /* 25-Module Pin Registry & LandvsSea Operability (additive, uses existing :root tokens) */
+  .ops-surface { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
+  .bucket-bar { display: flex; flex-wrap: wrap; gap: 4px; }
+  .bucket-btn { background: var(--bg-card); color: var(--muted); border: 1px solid var(--border); border-radius: 4px; padding: 2px 6px; font: 600 10px/1.3 var(--mono); cursor: pointer; }
+  .bucket-btn:hover { border-color: var(--gold); color: var(--text); }
+  .bucket-btn.active { background: var(--maroon-soft); border-color: var(--gold); color: var(--gold-hi); }
+  .ops-mod-list { max-height: 152px; overflow-y: auto; display: flex; flex-direction: column; gap: 3px; padding-right: 2px; }
+  .ops-mod-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; background: var(--bg-card); border: 1px solid var(--border); border-left: 2px solid var(--gold); border-radius: 4px; padding: 3px 6px; font: 500 10px/1.25 var(--mono); }
+  .ops-mod-row.touring { border-left-color: var(--maroon); background: linear-gradient(90deg, var(--maroon-soft), var(--bg-card) 45%); }
+  .ops-mod-name { color: var(--text); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ops-mod-meta { display: flex; align-items: center; gap: 4px; flex-shrink: 0; color: var(--muted); }
+  .ops-pill { padding: 1px 4px; border-radius: 3px; font-size: 9px; border: 1px solid var(--border); color: var(--muted); }
+  .ops-pill.ok { border-color: var(--emerald); color: var(--emerald); background: var(--emerald-soft); }
+  .ops-pill.land { border-color: var(--gold); color: var(--gold-hi); background: var(--gold-soft); }
+  .ops-pill.sea { border-color: var(--sea-violet); color: var(--sea-cyan); background: var(--sea-soft); }
+  .ops-sea-note { background: linear-gradient(90deg, var(--sea-plum), var(--bg-card)); border: 1px solid var(--sea-purple); border-radius: 4px; padding: 4px 6px; font: 500 10px/1.3 var(--mono); color: var(--sea-cyan); }
+  .ops-actions { display: flex; flex-wrap: wrap; gap: 5px; }
+  .ops-out { background: var(--bg-code); border: 1px solid var(--border); border-radius: 4px; padding: 5px 7px; font: 500 10px/1.35 var(--mono); color: var(--muted); word-break: break-word; }
 </style>
 </head>
 <body>
@@ -619,6 +637,29 @@
           <div class="trit-row sea" id="tritpack-env-row"><b>ENVELOPE PLACEMENT</b><span id="tritpack-env-val">land+sea L0 required &middot; L1 optional &middot; trit_inference L3 goldend &middot; no SVD</span></div>
         </div>
         <div class="trit-pins" id="tritpack-lines">Offline static snapshot (not live): trit_score_filter land 33/40 close 8328162180324b3d &middot; sea 33/40 close a310437101d52562 &middot; pin_registry 25 modules &middot; sea_slot_present=false &middot; slot26 not added<br>goldend-osai-omega/1 &middot; rate=0.05 &middot; model_pull=false &middot; 127.0.0.1 &middot; watts unmeasured &middot; no M4 claim</div>
+      </div>
+      <div class="ops-surface" id="landsea-operability-surface" data-source="offline">
+        <div class="pane-hdr" style="padding:0;border:0;height:auto;background:transparent;">
+          <span>25-Module Registry &amp; <span style="color:var(--gold-hi);">Land</span><span style="color:var(--muted);">vs</span><span style="color:var(--sea-violet);">Sea</span> Ops</span>
+          <span id="ops-source-badge" class="badge-gold">offline</span>
+        </div>
+        <div class="bucket-bar" id="ops-bucket-bar" role="tablist" aria-label="Pin registry runtime buckets">
+          <button class="bucket-btn active" type="button" data-bucket="all">all · 25</button>
+          <button class="bucket-btn" type="button" data-bucket="vault">vault · 4</button>
+          <button class="bucket-btn" type="button" data-bucket="media">media · 3</button>
+          <button class="bucket-btn" type="button" data-bucket="notes">notes · 4</button>
+          <button class="bucket-btn" type="button" data-bucket="stock">stock · 3</button>
+          <button class="bucket-btn" type="button" data-bucket="cad">cad · 3</button>
+          <button class="bucket-btn" type="button" data-bucket="os">os · 8</button>
+        </div>
+        <div class="ops-mod-list" id="ops-module-list"></div>
+        <div class="ops-sea-note" id="ops-sea-note">SEA · SeaCraft domain engine · registry_slot=false · L0 default · Touring &harr; SeaCraft mediated via ports/landsea_bridge.py</div>
+        <div class="ops-actions">
+          <button class="mini-btn" id="btn-ops-c11-refresh" type="button">Refresh C11 Parity</button>
+          <button class="mini-btn sea" id="btn-ops-handoff" type="button">Shoreline Handoff</button>
+          <button class="mini-btn" id="btn-ops-mcp" type="button">MCP Readiness</button>
+        </div>
+        <div class="ops-out" id="ops-result-line">Offline static snapshot: 25 modules (vault 4 · media 3 · notes 4 · stock 3 · cad 3 · os 8) · sea_slot_present=false · slot 17 JuniorDrive (Touring / cad) · C11 optional accelerator (goldend owns L3)</div>
       </div>
 
       <div class="hw-box">
@@ -1520,6 +1561,191 @@
   refreshTritpack();
   var btn = document.getElementById("btn-refresh");
   if (btn) btn.addEventListener("click", refreshTritpack);
+})();
+(function() {
+  var OFFLINE_OPS = {
+    ok: true,
+    route: "/api/landsea/operability",
+    touring_vehicle: "Touring",
+    seacraft_vessel: "SeaCraft",
+    terminal_speed_ms: 7.8802,
+    mode: "offline",
+    landsea_c_accelerator: { engine: "python", reference: "python", c_kernel_owner: "goldend", parity_checked: false, max_dev: 0.0, cache_hit: false },
+    land_pin_envelope: { repo: "JuniorDrive", slot: 17, domain: "land", runtime: "cad", canonical_i2s_parity: true, kinematic_safety: "ackermann_bicycle_lidar_ttc" },
+    sea_envelope: { domain: "sea", registry_slot: false, layer_used: "L0", ok: true },
+    mcp_readiness: { ok: true, trinity_count: 8, ap_count: 11, total_tools: 19, trinity_tools: ["trinity_trit_score", "trinity_tritpack_status"], ap_tools: ["ap_flow_tritpack_parity_status"] },
+    pin_registry: {
+      total_modules: 25,
+      sea_slot_present: false,
+      slot26_present: false,
+      runtime_counts: { vault: 4, media: 3, notes: 4, stock: 3, cad: 3, os: 8 },
+      modules: [{"slot":1,"slug":"JuniorHome","runtime":"os","pin_status":"pin:live","in_tree_binding":"kernel/runtimes/orchestrator.py","binding_present":true,"domain":"land","touring_rail":false},{"slot":2,"slug":"BitNet-mlx","runtime":"os","pin_status":"pin:live","in_tree_binding":"kernel/engines/omni_svd_tda.py","binding_present":true,"domain":"land","touring_rail":false},{"slot":3,"slug":"FrameForge2D","runtime":"media","pin_status":"pin:live","in_tree_binding":"ports/scene/fight.py","binding_present":true,"domain":"land","touring_rail":false},{"slot":4,"slug":"JuniorCoach","runtime":"vault","pin_status":"pin:live","in_tree_binding":"kernel/engines/coach_swarm_rail.py","binding_present":true,"domain":"land","touring_rail":false},{"slot":5,"slug":"JuniorMemSys-Suite","runtime":"notes","pin_status":"pin:live","in_tree_binding":"kernel/engines/omni_svd_tda.py","binding_present":true,"domain":"land","touring_rail":false},{"slot":6,"slug":"JuniorFetch","runtime":"notes","pin_status":"pin:live","in_tree_binding":"kernel/engines/fetch_adapter.py","binding_present":true,"domain":"land","touring_rail":false},{"slot":7,"slug":"JuniorOmega","runtime":"cad","pin_status":"pin:live","in_tree_binding":"kernel/engines/omega_spatial_rail.py","binding_present":true,"domain":"land","touring_rail":false},{"slot":8,"slug":"JuniorEngrTools","runtime":"cad","pin_status":"pin:live","in_tree_binding":"ports/osai/catalogue.py","binding_present":true,"domain":"land","touring_rail":false},{"slot":9,"slug":"JuniorClimbs","runtime":"notes","pin_status":"pin:live","in_tree_binding":"native/jhcore/climbs.py","binding_present":true,"domain":"land","touring_rail":false},{"slot":10,"slug":"JuniorStock","runtime":"stock","pin_status":"pin:live","in_tree_binding":"kernel/stock/privilege_split.py","binding_present":true,"domain":"land","touring_rail":false},{"slot":11,"slug":"JuniorQuant","runtime":"stock","pin_status":"pin:live","in_tree_binding":"kernel/stock/ingest_trit.py","binding_present":true,"domain":"land","touring_rail":false},{"slot":12,"slug":"stocksnode","runtime":"stock","pin_status":"pin:live","in_tree_binding":"kernel/stock/consume_research.py","binding_present":true,"domain":"land","touring_rail":false},{"slot":13,"slug":"web3node","runtime":"vault","pin_status":"pin:live","in_tree_binding":"web3node/deck_port.py","binding_present":true,"domain":"land","touring_rail":false},{"slot":14,"slug":"JuniorSOL","runtime":"vault","pin_status":"pin:live","in_tree_binding":"kernel/sol/consensus_vault.py","binding_present":true,"domain":"land","touring_rail":false},{"slot":15,"slug":"AGI_SDK","runtime":"os","pin_status":"pin:live","in_tree_binding":"BitNet-Intel/WorkflowEngine.py","binding_present":true,"domain":"land","touring_rail":false},{"slot":16,"slug":"JuniorAGI_SDK","runtime":"os","pin_status":"pin:live","in_tree_binding":"src/junioragi/container_agent_manager.py","binding_present":true,"domain":"land","touring_rail":false},{"slot":17,"slug":"JuniorDrive","runtime":"cad","pin_status":"pin:live","in_tree_binding":"kernel/engines/fsd_drive_rail.py","binding_present":true,"domain":"land","touring_rail":true},{"slot":18,"slug":"crispy-mouse","runtime":"media","pin_status":"pin:probe-only","in_tree_binding":"ports/osai/catalogue.py","binding_present":true,"domain":"land","touring_rail":false},{"slot":19,"slug":"JuniorPoker","runtime":"notes","pin_status":"pin:live","in_tree_binding":"ports/osai/catalogue.py","binding_present":true,"domain":"land","touring_rail":false},{"slot":20,"slug":"JuniorPython-Suite","runtime":"os","pin_status":"pin:live","in_tree_binding":"kernel/engines/python_adapter.py","binding_present":true,"domain":"land","touring_rail":false},{"slot":21,"slug":"JuniorPiPython","runtime":"os","pin_status":"pin:cooling","in_tree_binding":"ports/osai/catalogue.py","binding_present":true,"domain":"land","touring_rail":false},{"slot":22,"slug":"JuniorPiThon","runtime":"os","pin_status":"pin:cooling","in_tree_binding":"ports/osai/catalogue.py","binding_present":true,"domain":"land","touring_rail":false},{"slot":23,"slug":"FrameForge","runtime":"media","pin_status":"pin:gated","in_tree_binding":"ports/ue5_launch_gate.py","binding_present":true,"domain":"land","touring_rail":false},{"slot":24,"slug":"JuniorCloud","runtime":"os","pin_status":"pin:profile-do-not-build","in_tree_binding":"","binding_present":false,"domain":"land","touring_rail":false},{"slot":25,"slug":"JuniorSolana","runtime":"vault","pin_status":"pin:archived-do-not-build","in_tree_binding":"","binding_present":false,"domain":"land","touring_rail":false}]
+    }
+  };
+  var opsState = OFFLINE_OPS;
+  var activeBucket = "all";
+
+  function setOpsText(id, txt) {
+    var el = document.getElementById(id);
+    if (el) el.textContent = txt;
+  }
+
+  function renderBucketModules() {
+    var list = document.getElementById("ops-module-list");
+    if (!list) return;
+    var reg = (opsState && opsState.pin_registry) || OFFLINE_OPS.pin_registry;
+    var mods = (reg.modules || []).filter(function(m) {
+      return activeBucket === "all" || m.runtime === activeBucket;
+    });
+    list.innerHTML = "";
+    mods.forEach(function(m) {
+      var row = document.createElement("div");
+      row.className = "ops-mod-row" + (m.touring_rail ? " touring" : "");
+      var name = document.createElement("span");
+      name.className = "ops-mod-name";
+      name.textContent = "#" + String(m.slot).padStart(2, "0") + " " + m.slug;
+      name.title = (m.in_tree_binding || m.pin_status);
+      var meta = document.createElement("span");
+      meta.className = "ops-mod-meta";
+      var rt = document.createElement("span");
+      rt.className = "ops-pill land";
+      rt.textContent = m.runtime;
+      var st = document.createElement("span");
+      st.className = "ops-pill" + (m.binding_present ? " ok" : "");
+      st.textContent = m.binding_present ? (m.touring_rail ? "Touring·17" : "bound") : m.pin_status.replace("pin:", "");
+      meta.appendChild(rt);
+      meta.appendChild(st);
+      row.appendChild(name);
+      row.appendChild(meta);
+      list.appendChild(row);
+    });
+  }
+
+  function renderOperability(d, source) {
+    opsState = d || OFFLINE_OPS;
+    var reg = opsState.pin_registry || OFFLINE_OPS.pin_registry;
+    var counts = reg.runtime_counts || OFFLINE_OPS.pin_registry.runtime_counts;
+    document.querySelectorAll("#ops-bucket-bar .bucket-btn").forEach(function(b) {
+      var k = b.getAttribute("data-bucket");
+      if (k === "all") b.textContent = "all · " + (reg.total_modules || 25);
+      else if (counts[k] !== undefined) b.textContent = k + " · " + counts[k];
+      b.classList.toggle("active", k === activeBucket);
+    });
+    renderBucketModules();
+    var c11 = opsState.landsea_c_accelerator || {};
+    var lp = opsState.land_pin_envelope || {};
+    var mcp = opsState.mcp_readiness || {};
+    var live = source.indexOf("live") === 0;
+    var summary = (live ? "Live: " : "Offline static snapshot: ") +
+      (opsState.touring_vehicle || "JuniorLandTouring") + " <-> " + (opsState.seacraft_vessel || "SeaCraft") +
+      " · C11=" + (c11.engine || "python") +
+      (c11.parity_checked ? (" max_dev=" + c11.max_dev + (c11.cache_hit ? " (cached)" : " (fresh)")) : "") +
+      " · slot17 I2_S=" + (lp.canonical_i2s_parity ? "ok" : "check") +
+      " · MCP=" + (mcp.trinity_count || 0) + " trinity + " + (mcp.ap_count || 0) + " ap" +
+      " · sea_slot=" + String(!!reg.sea_slot_present);
+    setOpsText("ops-result-line", summary);
+    setOpsText("ops-source-badge", source);
+    var surf = document.getElementById("landsea-operability-surface");
+    if (surf) surf.setAttribute("data-source", source);
+  }
+
+  async function refreshOperability(refreshC11) {
+    if (location.protocol === "file:") {
+      renderOperability(OFFLINE_OPS, "offline file://");
+      return;
+    }
+    try {
+      var url = "/api/landsea/operability" + (refreshC11 ? "?refresh=1" : "");
+      var res = await fetch(url, { cache: "no-store" });
+      if (!res.ok) throw new Error("status " + res.status);
+      renderOperability(await res.json(), "live /api/landsea/operability");
+    } catch (_err) {
+      renderOperability(OFFLINE_OPS, "offline fallback");
+    }
+  }
+
+  document.querySelectorAll("#ops-bucket-bar .bucket-btn").forEach(function(btn) {
+    btn.addEventListener("click", function() {
+      activeBucket = btn.getAttribute("data-bucket") || "all";
+      document.querySelectorAll("#ops-bucket-bar .bucket-btn").forEach(function(b) {
+        b.classList.toggle("active", b === btn);
+      });
+      renderBucketModules();
+    });
+  });
+
+  var btnC11 = document.getElementById("btn-ops-c11-refresh");
+  if (btnC11) {
+    btnC11.addEventListener("click", async function() {
+      if (location.protocol === "file:") {
+        setOpsText("ops-result-line", "Offline file:// mode: start desktop_server.py on 127.0.0.1 to run live C11 parity probe.");
+        return;
+      }
+      setOpsText("ops-result-line", "Running fresh out-of-repo C11 landsea_kernel parity probe...");
+      try {
+        var res = await fetch("/api/tritpack/status?refresh=1", { cache: "no-store" });
+        if (!res.ok) throw new Error("status " + res.status);
+        var d = await res.json();
+        var a = d.landsea_c_accelerator || {};
+        setOpsText("ops-result-line", "C11 parity refreshed: engine=" + (a.engine || "python") +
+          " · max_dev=" + a.max_dev + " · cache_hit=" + String(!!a.cache_hit) +
+          " · owner=" + (a.c_kernel_owner || "goldend") + " · ok=" + String(!!d.ok));
+      } catch (_err) {
+        setOpsText("ops-result-line", "C11 parity refresh failed (server unreachable); Python sim.py reference remains active.");
+      }
+    });
+  }
+
+  var btnHandoff = document.getElementById("btn-ops-handoff");
+  if (btnHandoff) {
+    btnHandoff.addEventListener("click", async function() {
+      if (location.protocol === "file:") {
+        setOpsText("ops-result-line", "Offline file:// dry-run: JuniorLandTouring <-> SeaCraft shoreline handoff · 7.8802 m/s · sea_registry_slot=false");
+        return;
+      }
+      setOpsText("ops-result-line", "Running read-only Touring <-> SeaCraft shoreline handoff...");
+      try {
+        var res = await fetch("/api/landsea/handoff", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ prefer_federated: true })
+        });
+        if (!res.ok) throw new Error("status " + res.status);
+        var d = await res.json();
+        setOpsText("ops-result-line", "Shoreline handoff ok=" + String(!!d.ok) + " · " +
+          (d.touring_vehicle || "JuniorLandTouring") + " <-> " + (d.seacraft_vessel || "SeaCraft") +
+          " · speed=" + d.terminal_speed_ms + " m/s · close=" + (d.close || "--") +
+          " · sea_close=" + (d.sea_close || "--") + " · sea_slot=false");
+      } catch (_err) {
+        setOpsText("ops-result-line", "Shoreline handoff check unreachable (start desktop_server.py on 127.0.0.1).");
+      }
+    });
+  }
+
+  var btnMcp = document.getElementById("btn-ops-mcp");
+  if (btnMcp) {
+    btnMcp.addEventListener("click", async function() {
+      if (location.protocol === "file:") {
+        var m = OFFLINE_OPS.mcp_readiness;
+        setOpsText("ops-result-line", "Offline MCP snapshot: " + m.trinity_count + " trinity_* + " + m.ap_count + " ap_* tools ready on 127.0.0.1 /api/mcp.");
+        return;
+      }
+      try {
+        var res = await fetch("/api/landsea/operability", { cache: "no-store" });
+        if (!res.ok) throw new Error("status " + res.status);
+        var d = await res.json();
+        var m = d.mcp_readiness || {};
+        setOpsText("ops-result-line", "Live MCP readiness: " + (m.trinity_count || 0) + " trinity_* + " +
+          (m.ap_count || 0) + " ap_* (" + (m.total_tools || 0) + " total) · close=" + (d.close || "--"));
+      } catch (_err) {
+        setOpsText("ops-result-line", "MCP readiness probe unreachable.");
+      }
+    });
+  }
+
+  refreshOperability(false);
+  var btnTopRefresh = document.getElementById("btn-refresh");
+  if (btnTopRefresh) btnTopRefresh.addEventListener("click", function() { refreshOperability(false); });
 })();
 </script>
 </body>

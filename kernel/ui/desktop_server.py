@@ -43,7 +43,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Dict, List, Optional
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 HERE = Path(__file__).resolve()
 REPO_ROOT = HERE.parents[2]
@@ -638,11 +638,14 @@ def run_engine_rail(rail: str = "all") -> Dict[str, Any]:
 
 
 def build_landsea_status() -> Dict[str, Any]:
+    from kernel.engines import drive_adapter
     from ports import landsea_bridge
 
     fed = landsea_bridge.detect_federation()
     handoff = landsea_bridge.shoreline_handoff(prefer_federated=True)
     span = landsea_bridge.span_check()
+    sea_env = landsea_bridge.sea_envelope_summary()
+    land_pin = drive_adapter.land_pin_envelope_summary()
     return {
         **_ecosystem_envelope(),
         "ok": bool(handoff.get("ok", False)) and bool(span.get("ok", False)),
@@ -650,6 +653,8 @@ def build_landsea_status() -> Dict[str, Any]:
         "mode": handoff.get("mode", "standalone"),
         "shoreline_handoff": handoff,
         "span": span,
+        "sea_envelope": sea_env,
+        "land_pin_envelope": land_pin,
     }
 
 
@@ -1193,7 +1198,7 @@ def _ls_py_rollout(sim, kind: str, th, st, current=(0.0, 0.0), y0: float = 0.0, 
             "speed": craft.speed, "vy": getattr(craft, "vy", 0.0), "step_count": craft.step_count}
 
 
-def landsea_c_parity_probe() -> Dict[str, Any]:
+def landsea_c_parity_probe(refresh: bool = False, cache_ttl_s: float = 300.0) -> Dict[str, Any]:
     """Optional C11 landsea_kernel parity vs Python sim.py reference, compiled outside the repo."""
     import platform
     import random
@@ -1222,9 +1227,14 @@ def landsea_c_parity_probe() -> Dict[str, Any]:
         base.update({"engine": "python", "parity_checked": False, "reason": "landsea_kernel.c missing"})
         return base
     key = f"{src.stat().st_mtime_ns}:{hdr.stat().st_mtime_ns if hdr.is_file() else 0}"
-    cached = _TRITPACK_PROBE_CACHE.get(key)
-    if cached is not None:
-        return dict(cached)
+    now_mono = time.monotonic()
+    if not refresh:
+        cached = _TRITPACK_PROBE_CACHE.get(key)
+        if isinstance(cached, dict) and "data" in cached and (now_mono - float(cached.get("ts", 0.0))) <= float(cache_ttl_s):
+            hit = dict(cached["data"])
+            hit["cache_hit"] = True
+            hit["cache_ttl_s"] = float(cache_ttl_s)
+            return hit
     cc = shutil.which("cc") or shutil.which("gcc")
     if cc is None:
         base.update({"engine": "python", "parity_checked": False, "reason": "no C compiler; Python reference only"})
@@ -1293,8 +1303,11 @@ def landsea_c_parity_probe() -> Dict[str, Any]:
     except Exception as exc:  # never fail the route; report and keep Python reference
         base.update({"engine": "python", "parity_checked": False, "reason": f"probe_error:{type(exc).__name__}"})
         return base
+    base["probed_at_utc"] = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    base["cache_hit"] = False
+    base["cache_ttl_s"] = float(cache_ttl_s)
     _TRITPACK_PROBE_CACHE.clear()
-    _TRITPACK_PROBE_CACHE[key] = dict(base)
+    _TRITPACK_PROBE_CACHE[key] = {"ts": time.monotonic(), "data": dict(base)}
     return base
 
 
@@ -1330,13 +1343,13 @@ def _tritpack_interconnect_readiness() -> Dict[str, Any]:
     return out
 
 
-def build_tritpack_status() -> Dict[str, Any]:
+def build_tritpack_status(refresh: bool = False) -> Dict[str, Any]:
     """Read-only Inference & TritPack Interconnect payload for the desktop surface."""
     import tomllib
 
     from kernel.bench import trit_score_filter as _tsf
 
-    probe = landsea_c_parity_probe()
+    probe = landsea_c_parity_probe(refresh=refresh)
     reg = _trit_registry_check()
     reg_path = Path(TRIT_REGISTRY_PATH) if TRIT_REGISTRY_PATH is not None else REPO_ROOT / "config" / "pin_registry.toml"
     slots: List[int] = []
@@ -1403,6 +1416,165 @@ def build_tritpack_status() -> Dict[str, Any]:
                  and (probe.get("ok") is True or (probe.get("parity_checked") is False
                                                    and probe.get("reason") == "no C compiler; Python reference only")))
     return out
+
+def _load_pin_registry_modules(runtime_filter: Optional[str] = None) -> Dict[str, Any]:
+    """Read-only 25-module pin_registry.toml loader with per-module binding presence & bucket counts."""
+    import tomllib
+
+    reg_path = Path(TRIT_REGISTRY_PATH) if TRIT_REGISTRY_PATH is not None else REPO_ROOT / "config" / "pin_registry.toml"
+    buckets = ("vault", "media", "notes", "stock", "cad", "os")
+    counts: Dict[str, int] = {b: 0 for b in buckets}
+    modules: List[Dict[str, Any]] = []
+    sea_slot_present = False
+    slot26_present = False
+    try:
+        data = tomllib.loads(reg_path.read_text(encoding="utf-8"))
+        raw_mods = data.get("modules", []) if isinstance(data, dict) else []
+        for m in raw_mods:
+            if not isinstance(m, dict):
+                continue
+            slot = int(m.get("slot", 0))
+            slug = str(m.get("slug", ""))
+            rt = str(m.get("runtime", ""))
+            binding = str(m.get("in_tree_binding", "") or "")
+            if rt in counts:
+                counts[rt] += 1
+            if slot == 26:
+                slot26_present = True
+            if slug.lower() in ("sea", "juniorsea") or rt.lower() == "sea":
+                sea_slot_present = True
+            entry = {
+                "slot": slot,
+                "slug": slug,
+                "runtime": rt,
+                "pin_status": str(m.get("pin_status", "pin:live")),
+                "interfaces": list(m.get("interfaces", [])) if isinstance(m.get("interfaces"), list) else [],
+                "in_tree_binding": binding,
+                "binding_present": bool(binding and (REPO_ROOT / binding).is_file()),
+                "domain": "land",
+                "touring_rail": slot == 17 or slug == "JuniorDrive",
+            }
+            modules.append(entry)
+    except Exception:
+        pass
+    rf = runtime_filter.strip().lower() if isinstance(runtime_filter, str) and runtime_filter.strip() else None
+    filtered = [m for m in modules if m["runtime"] == rf] if rf in buckets else modules
+    return {
+        "total_modules": len(modules),
+        "filtered_count": len(filtered),
+        "runtime_filter": rf if rf in buckets else None,
+        "runtime_counts": counts,
+        "sea_slot_present": sea_slot_present,
+        "slot26_present": slot26_present,
+        "modules": filtered,
+    }
+
+
+def _mcp_readiness_summary() -> Dict[str, Any]:
+    """Read-only inventory of trinity_* and ap_* MCP tools exposed by JuniorHome."""
+    trinity_names: List[str] = []
+    ap_names: List[str] = []
+    try:
+        from ports import mcp_os_mce_rail
+        trinity_names = [str(t.get("name", "")) for t in mcp_os_mce_rail.as_mcp_tools() if isinstance(t, dict)]
+    except Exception:
+        trinity_names = []
+    try:
+        from ports.workflows.activepieces_trit_flows import ActivepiecesTritHub
+        ap_names = [str(t.get("name", "")) for t in ActivepiecesTritHub().as_mcp_tools() if isinstance(t, dict)]
+    except Exception:
+        ap_names = []
+    return {
+        "ok": bool(trinity_names) and bool(ap_names),
+        "trinity_count": len(trinity_names),
+        "trinity_tools": trinity_names,
+        "ap_count": len(ap_names),
+        "ap_tools": ap_names,
+        "total_tools": len(trinity_names) + len(ap_names),
+    }
+
+
+def build_landsea_operability(refresh: bool = False, runtime_filter: Optional[str] = None) -> Dict[str, Any]:
+    """Unified read-only LandvsSea operability + 25-module pin registry + C11 parity + MCP readiness."""
+    from ports import landsea_bridge
+
+    snap = landsea_bridge.landsea_operability_snapshot(prefer_federated=True)
+    probe = landsea_c_parity_probe(refresh=refresh)
+    pins = _load_pin_registry_modules(runtime_filter=runtime_filter)
+    mcp = _mcp_readiness_summary()
+    ok = bool(
+        snap.get("ok")
+        and pins["total_modules"] == 25
+        and not pins["sea_slot_present"]
+        and not pins["slot26_present"]
+        and (not probe.get("parity_checked") or bool(probe.get("ok")))
+    )
+    return {
+        "ok": ok,
+        "route": "/api/landsea/operability",
+        "read_only": True,
+        "actuation": False,
+        "protocol": PROTOCOL,
+        "rate": RATE,
+        "bind": HOST,
+        "model_pull": False,
+        "watts_measured": False,
+        "userspace_only": True,
+        "bios_kernel_boot": False,
+        "touring_vehicle": snap.get("touring_vehicle", "Touring"),
+        "seacraft_vessel": snap.get("seacraft_vessel", "SeaCraft"),
+        "terminal_speed_ms": snap.get("terminal_speed_ms"),
+        "mode": snap.get("mode", "standalone"),
+        "federation": snap.get("federation", {}),
+        "shoreline_handoff": snap.get("shoreline_handoff", {}),
+        "sea_envelope": snap.get("sea_envelope", {}),
+        "land_pin_envelope": snap.get("land_pin_envelope", {}),
+        "landsea_c_accelerator": probe,
+        "pin_registry": pins,
+        "mcp_readiness": mcp,
+        "prev": snap.get("prev"),
+        "close": snap.get("close"),
+    }
+
+
+def run_landsea_handoff_dryrun(prefer_federated: bool = True, prev: Optional[str] = None) -> Dict[str, Any]:
+    """Read-only dry-run Touring <-> SeaCraft shoreline coordinate handoff + Sea envelope check."""
+    from ports import landsea_bridge
+
+    handoff = landsea_bridge.shoreline_handoff(
+        prev=prev or landsea_bridge.GENESIS,
+        prefer_federated=prefer_federated,
+    )
+    sea_env = landsea_bridge.sea_domain_envelope_shoreline_handoff()
+    coord = handoff.get("coord_handoff", {})
+    return {
+        "ok": bool(handoff.get("ok")) and bool(sea_env.get("ok")),
+        "route": "/api/landsea/handoff",
+        "read_only": True,
+        "actuation": False,
+        "protocol": PROTOCOL,
+        "rate": RATE,
+        "bind": HOST,
+        "model_pull": False,
+        "watts_measured": False,
+        "mode": handoff.get("mode", "standalone"),
+        "touring_vehicle": coord.get("land_vehicle", "Touring"),
+        "seacraft_vessel": coord.get("sea_vehicle", "SeaCraft"),
+        "terminal_speed_ms": coord.get("terminal_speed_ms"),
+        "coord_handoff": coord,
+        "close": handoff.get("close"),
+        "sea_registry_slot": False,
+        "sea_close": sea_env.get("ledger_close") or sea_env.get("close"),
+        "sea_envelope": {
+            "ok": sea_env.get("ok"),
+            "domain": sea_env.get("domain"),
+            "registry_slot": sea_env.get("registry_slot"),
+            "layer_used": sea_env.get("layer_used"),
+            "source_mode": sea_env.get("source_mode"),
+            "close": sea_env.get("close"),
+            "ledger_close": sea_env.get("ledger_close"),
+        },
+    }
 
 def make_handler(bound_port_box: Dict[str, int]):
     class DesktopHandler(BaseHTTPRequestHandler):
@@ -1522,7 +1694,21 @@ def make_handler(bound_port_box: Dict[str, int]):
                 self._send_json(200, build_trit_status())
                 return
             if path == "/api/tritpack/status":
-                self._send_json(200, build_tritpack_status())
+                qs = parse_qs(urlparse(self.path).query)
+                refresh_flag = str((qs.get("refresh") or [""])[0]).lower() in ("1", "true", "yes")
+                self._send_json(200, build_tritpack_status(refresh=refresh_flag))
+                return
+            if path == "/api/landsea/operability":
+                qs = parse_qs(urlparse(self.path).query)
+                refresh_flag = str((qs.get("refresh") or [""])[0]).lower() in ("1", "true", "yes")
+                rt_filter = (qs.get("runtime") or [None])[0]
+                self._send_json(200, build_landsea_operability(refresh=refresh_flag, runtime_filter=rt_filter))
+                return
+            if path == "/api/landsea/handoff":
+                qs = parse_qs(urlparse(self.path).query)
+                prefer_fed = str((qs.get("prefer_federated") or ["1"])[0]).lower() not in ("0", "false", "no")
+                prev_arg = (qs.get("prev") or [None])[0]
+                self._send_json(200, run_landsea_handoff_dryrun(prefer_federated=prefer_fed, prev=prev_arg))
                 return
             self._send_json(404, {"error": "not_found", "path": path})
 
@@ -1678,6 +1864,18 @@ def make_handler(bound_port_box: Dict[str, int]):
                 mode = str(data.get("mode", "all")) if isinstance(data, dict) else "all"
                 prefer_fed = bool(data.get("prefer_federated", True)) if isinstance(data, dict) else True
                 self._send_json(200, run_landsea_workflow(mode=mode, prefer_federated=prefer_fed))
+                return
+            if path == "/api/landsea/handoff":
+                try:
+                    length = min(65536, int(self.headers.get("Content-Length", "0")))
+                    raw = self.rfile.read(length) if length > 0 else b"{}"
+                    data = json.loads(raw.decode("utf-8")) if raw.strip() else {}
+                except (ValueError, json.JSONDecodeError):
+                    self._send_json(400, {"ok": False, "error": "invalid_json"})
+                    return
+                prefer_fed = bool(data.get("prefer_federated", True)) if isinstance(data, dict) else True
+                prev_arg = str(data["prev"]) if isinstance(data, dict) and data.get("prev") else None
+                self._send_json(200, run_landsea_handoff_dryrun(prefer_federated=prefer_fed, prev=prev_arg))
                 return
             if path == "/api/telemetry/recover":
                 try:

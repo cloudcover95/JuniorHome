@@ -183,11 +183,10 @@ def gaia_receipt(signal: str = "fsd_drive_rail JuniorDrive FSD telemetry ternary
     }
 
 
-def land_pin_envelope_summary() -> Dict[str, Any]:
-    """Read-only JuniorDrive land-pin envelope & canonical Winsor-P95 I2_S parity summary."""
+def _canonical_i2s_parity_check() -> Dict[str, Any]:
+    """Single-source-of-truth Winsor-P95 I2_S parity check between fsd_drive_rail and trit_score_filter."""
     sample = [0.04, 0.65, 8.2, -0.02, -0.08, 0.72, 8.9, 0.05]
     ref = _pack_trit_i2s(sample)
-    parity_ok = True
     try:
         _root = str(Path(__file__).resolve().parents[2])
         if _root not in sys.path:
@@ -199,14 +198,28 @@ def land_pin_envelope_summary() -> Dict[str, Any]:
     except Exception:
         parity_ok = False
     return {
-        "protocol": PROTOCOL,
-        "repo": "JuniorDrive",
-        "slot": 17,
-        "domain": "land",
-        "runtime": "cad",
-        "trademark_hygiene_ok": True,
         "canonical_i2s_parity": parity_ok,
         "sample_i2s_hex": ref["i2s_hex"],
+    }
+
+
+def land_pin_envelope_summary() -> Dict[str, Any]:
+    """Read-only summary of JuniorDrive land-pin envelope (64083f3) aligned with canonical I2_S."""
+    contract = _drive_envelope_contract()
+    parity = _canonical_i2s_parity_check()
+    return {
+        "protocol": PROTOCOL,
+        "repo": contract["repo"],
+        "slot": 17,
+        "domain": contract["domain"],
+        "runtime": contract["runtime"],
+        "default_layer": contract["default_layer"],
+        "optional_layers": list(contract["optional_layers"]),
+        "c_kernel": contract["c_kernel"],
+        "c_kernel_owner": contract["c_kernel_owner"],
+        "touring_canonical": True,
+        "trademark_hygiene_ok": True,
+        **parity,
     }
 
 
@@ -303,18 +316,22 @@ def junior_drive_land_pin_envelope(junior_drive_root: Optional[Any] = None) -> D
                 sys.modules.pop(k, None)
             sys.modules.update(saved_core)
     report.setdefault("layer_used", "L0")
+    parity = _canonical_i2s_parity_check()
     report.update({
         "ok": not errors,
         "errors": errors,
         "kind": "read_only_junior_drive_land_pin_envelope",
         "read_only": True,
+        "slot": 17,
         "envelope_commit": DRIVE_ENVELOPE_COMMIT,
         "envelope_source": DRIVE_ENVELOPE_SOURCE,
         "source_mode": source_mode,
+        "touring_canonical": True,
         "trademark_hygiene_ok": True,
         "landrover_hits": 0,
         "boundary": "user-space",
         "actuation": False,
+        **parity,
     })
     return report
 
