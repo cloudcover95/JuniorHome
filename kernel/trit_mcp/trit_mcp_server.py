@@ -604,10 +604,13 @@ def selftest() -> Dict[str, Any]:
     srch = semantic_search("juniorctl skill_pin verify_chain SKILL_PINS seccomp bitnetd", str(target_search_dir))
     assert srch["files_scanned"] > 0 and len(srch["results"]) >= 1
     top_paths = [r["rel_path"] for r in srch["results"][:3]]
-    assert any(
-        any(k in p for k in ("ctl_skillpin", "juniorctl", "seccomp", "ARCHITECTURE_BRIEF", "LLC_GUARDS"))
-        for p in top_paths
-    ), f"Unexpected top search hits: {top_paths}"
+    # Keyword-hit expectation only holds for the JuniorLLM overlay tree;
+    # when it is absent (fallback src/docs), any scanned hit suffices.
+    if "JuniorLLM" in str(target_search_dir):
+        assert any(
+            any(k in p for k in ("ctl_skillpin", "juniorctl", "seccomp", "ARCHITECTURE_BRIEF", "LLC_GUARDS"))
+            for p in top_paths
+        ), f"Unexpected top search hits: {top_paths}"
 
     rpc_init = handle_rpc({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-03-26"}})
     assert rpc_init and rpc_init["result"]["serverInfo"]["name"] == "juniorcloud-trit-mcp"

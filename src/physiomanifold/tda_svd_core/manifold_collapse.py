@@ -12,7 +12,7 @@ class ThermodynamicManifold:
         self.target_rank = target_rank
 
     def calculate_state_entropy(self, singular_values: mx.array) -> mx.array:
-        """
+        r"""
         Calculates the normalized Von Neumann-inspired entropy of the manifold.
         $H = -\sum_{i} p_i \ln p_i$ where $p_i = \sigma_i / \sum \sigma_j$
         """

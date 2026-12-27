@@ -3,7 +3,7 @@
 import mlx.core as mx
 
 def compute_hardware_rsvd(A: mx.array, target_rank: int, n_oversamples: int = 10, n_iter: int = 2) -> tuple:
-    """
+    r"""
     Metal-accelerated Randomized Singular Value Decomposition (RSVD).
     Reduces O(N^3) bottleneck to O(N * rank^2) for interstellar sparse arrays.
     
