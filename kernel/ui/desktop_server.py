@@ -802,6 +802,20 @@ def build_ecosystem_status(port: int) -> Dict[str, Any]:
             "ledgers_registered": ((mce_ov.get("mce") or {}).get("ledgers_registered")),
             "mcp_toolkit_count": ((mce_ov.get("tripack") or {}).get("mcp_toolkit_count")),
         },
+        "compute": (lambda c: {
+            "active_profile": c.get("active_profile"),
+            "available_profiles": c.get("available_profiles", []),
+            "c11_compile_ready": (c.get("native_kernels") or {}).get("c11_compile_ready", False),
+            "fits_4b_tq2_0": (c.get("memory") or {}).get("fits_4b_tq2_0"),
+            "close": c.get("close"),
+        })(build_compute_status()),
+        "mcp_os_mce": (lambda t: {
+            "ok": t.get("ok"),
+            "trinity_mcp_tool_count": (t.get("junior_mcp") or {}).get("trinity_mcp_tool_count", 0),
+            "target_os_profile": (t.get("junior_os") or {}).get("target_os_profile"),
+            "bios_kernel_boot": False,
+            "close": t.get("close"),
+        })(build_mcp_os_mce_status()),
     }
 
 
@@ -830,6 +844,30 @@ def run_workflows_tripack(mode: str = "tripack") -> Dict[str, Any]:
         "close": res.get("close", ""),
         "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 3),
     }
+
+
+def build_compute_status() -> Dict[str, Any]:
+    from ports import compute_env
+
+    return compute_env.probe_compute_env()
+
+
+def run_compute_parity() -> Dict[str, Any]:
+    from ports import compute_env
+
+    return compute_env.run_parity_check()
+
+
+def build_mcp_os_mce_status() -> Dict[str, Any]:
+    from ports import mcp_os_mce_rail
+
+    return mcp_os_mce_rail.trinity_status(prefer_federated=True)
+
+
+def run_mcp_os_mce_cycle(prefer_federated: bool = True) -> Dict[str, Any]:
+    from ports import mcp_os_mce_rail
+
+    return mcp_os_mce_rail.run_trinity_cycle(prefer_federated=prefer_federated)
 
 
 def make_handler(bound_port_box: Dict[str, int]):
@@ -937,6 +975,12 @@ def make_handler(bound_port_box: Dict[str, int]):
             if path == "/api/security/posture":
                 self._send_json(200, build_security_posture())
                 return
+            if path == "/api/compute/status":
+                self._send_json(200, build_compute_status())
+                return
+            if path == "/api/mcp-os-mce/status":
+                self._send_json(200, build_mcp_os_mce_status())
+                return
             self._send_json(404, {"error": "not_found", "path": path})
 
         def do_POST(self) -> None:
@@ -964,9 +1008,32 @@ def make_handler(bound_port_box: Dict[str, int]):
                 req_id = req.get("id")
                 params = req.get("params") or {}
                 hub = ActivepiecesTritHub(write_ledger=False)
+                from ports import mcp_os_mce_rail
+
                 if method == "tools/list":
-                    tools = list(trit_mcp_server.TOOLS_SCHEMA) + hub.as_mcp_tools()
+                    tools = list(trit_mcp_server.TOOLS_SCHEMA) + hub.as_mcp_tools() + mcp_os_mce_rail.as_mcp_tools()
                     self._send_json(200, {"jsonrpc": "2.0", "id": req_id, "result": {"tools": tools}})
+                    return
+                if method == "tools/call" and str(params.get("name", "")).startswith("trinity_"):
+                    try:
+                        out = mcp_os_mce_rail.call_mcp_tool(str(params["name"]), params.get("arguments") or {})
+                        self._send_json(
+                            200,
+                            {
+                                "jsonrpc": "2.0",
+                                "id": req_id,
+                                "result": {"content": [{"type": "text", "text": json.dumps(out, indent=2)}], "isError": False},
+                            },
+                        )
+                    except Exception as exc:
+                        self._send_json(
+                            200,
+                            {
+                                "jsonrpc": "2.0",
+                                "id": req_id,
+                                "result": {"content": [{"type": "text", "text": json.dumps({"error": str(exc)})}], "isError": True},
+                            },
+                        )
                     return
                 if method == "tools/call" and str(params.get("name", "")).startswith("ap_"):
                     try:
@@ -1093,6 +1160,20 @@ def make_handler(bound_port_box: Dict[str, int]):
                     self._send_json(200, run_engine_rail(rail=rail))
                 except ValueError as exc:
                     self._send_json(400, {"ok": False, "error": str(exc)})
+                return
+            if path == "/api/compute/parity":
+                self._send_json(200, run_compute_parity())
+                return
+            if path == "/api/mcp-os-mce/run":
+                try:
+                    length = min(65536, int(self.headers.get("Content-Length", "0")))
+                    raw = self.rfile.read(length) if length > 0 else b"{}"
+                    data = json.loads(raw.decode("utf-8")) if raw.strip() else {}
+                except (ValueError, json.JSONDecodeError):
+                    self._send_json(400, {"ok": False, "error": "invalid_json"})
+                    return
+                prefer_fed = bool(data.get("prefer_federated", True)) if isinstance(data, dict) else True
+                self._send_json(200, run_mcp_os_mce_cycle(prefer_federated=prefer_fed))
                 return
             if path == "/api/workflows/tripack":
                 try:

@@ -258,5 +258,47 @@ class DesktopServerAlignmentTests(unittest.TestCase):
         self.assertTrue(manifest["userspace_only"])
 
 
+    def test_compute_and_mcp_os_mce_endpoints(self) -> None:
+        comp = self._get_json("/api/compute/status")
+        self.assertTrue(comp["ok"])
+        self.assertEqual(comp["protocol"], "goldend-osai-omega/1")
+        self.assertTrue(comp["userspace_only"])
+        self.assertFalse(comp["bios_kernel_boot"])
+        self.assertEqual(len(comp["all_profiles"]), 5)
+
+        parity = self._post_json("/api/compute/parity", {})
+        self.assertTrue(parity["ok"])
+        self.assertTrue(parity["ternary_i2s"]["ok"])
+        self.assertTrue(parity["landsea_kernel"]["ok"])
+
+        trinity = self._get_json("/api/mcp-os-mce/status")
+        self.assertTrue(trinity["ok"])
+        self.assertTrue(trinity["junior_mcp"]["ok"])
+        self.assertTrue(trinity["junior_os"]["ok"])
+        self.assertTrue(trinity["junior_mce"]["ok"])
+        self.assertFalse(trinity["bios_kernel_boot"])
+
+        cyc = self._post_json("/api/mcp-os-mce/run", {"prefer_federated": True})
+        self.assertTrue(cyc["ok"])
+        self.assertTrue(cyc["parity"]["ok"])
+        self.assertEqual(cyc["landsea"]["winner"], "Touring")
+
+        # Verify trinity_* tools are listed and callable via /api/mcp
+        listed = self._post_json("/api/mcp", {"jsonrpc": "2.0", "id": 10, "method": "tools/list", "params": {}})
+        tool_names = [t["name"] for t in listed["result"]["tools"]]
+        self.assertIn("trinity_compute_probe", tool_names)
+        self.assertIn("trinity_junioros_gate", tool_names)
+        self.assertIn("trinity_juniormce_cycle", tool_names)
+
+        called = self._post_json(
+            "/api/mcp",
+            {"jsonrpc": "2.0", "id": 11, "method": "tools/call", "params": {"name": "trinity_compute_probe", "arguments": {}}},
+        )
+        self.assertFalse(called["result"]["isError"])
+        body = json.loads(called["result"]["content"][0]["text"])
+        self.assertTrue(body["ok"])
+        self.assertFalse(body["bios_kernel_boot"])
+
+
 if __name__ == "__main__":
     unittest.main()

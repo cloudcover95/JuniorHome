@@ -171,6 +171,14 @@ def probe_mcp(root: Path = REPO_ROOT, i2sd_port: int = I2SD_PORT) -> Dict[str, A
         "juniorsea": _has("juniorsea.seacraft_sim"),
         "goldend": _has("goldend.muse_bridge"),
     }
+    try:
+        trinity_mod = importlib.import_module("ports.mcp_os_mce_rail")
+        checks["trinity_mcp_tools"] = {
+            "ready": True,
+            "count": len(trinity_mod.as_mcp_tools()),
+        }
+    except Exception:
+        checks["trinity_mcp_tools"] = {"ready": False, "count": 0}
     mcp_toml = root / ".trit" / "mcp.toml"
     toml_ok = False
     if mcp_toml.is_file():
@@ -249,6 +257,18 @@ def probe_image_kernel(root: Path = REPO_ROOT) -> Dict[str, Any]:
     # This process is always a userspace process; booting a kernel image is
     # never claimed. Artifact booleans above come from the filesystem only.
     checks["userspace_only"] = True
+    checks["bios_kernel_boot"] = False
+    try:
+        c_mod = importlib.import_module("ports.compute_env")
+        c_probe = c_mod.probe_compute_env()
+        checks["compute_env"] = {
+            "active_profile": c_probe.get("active_profile"),
+            "available_profiles": c_probe.get("available_profiles", []),
+            "c11_compile_ready": (c_probe.get("native_kernels") or {}).get("c11_compile_ready", False),
+            "simd_flags": c_probe.get("simd_flags", []),
+        }
+    except Exception:
+        checks["compute_env"] = {"active_profile": "portable_python", "c11_compile_ready": False}
     if not kernel_tree:
         reasons.append("kernel_tree_missing")
         status = "critical"
@@ -309,6 +329,11 @@ def probe_goldend_mce(root: Path = REPO_ROOT) -> Dict[str, Any]:
     except Exception as exc:
         checks["mce_contract_import_error"] = type(exc).__name__
     checks["mce_contract_ready"] = mce_ok
+    try:
+        trinity_mod = importlib.import_module("ports.mcp_os_mce_rail")
+        checks["mcp_os_mce_rail_ready"] = callable(getattr(trinity_mod, "trinity_status", None))
+    except Exception:
+        checks["mcp_os_mce_rail_ready"] = False
 
     invariant_fail = []
     for key in ("gaia_proto", "trit_gates"):
