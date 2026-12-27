@@ -123,6 +123,12 @@ def as_mcp_tools() -> List[Dict[str, Any]]:
             "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
             "annotations": {"readOnlyHint": True},
         },
+        {
+            "name": "trinity_tritpack_status",
+            "description": "Read-only Inference & TritPack Interconnect + optional LandvsSea C11 parity probe payload, identical to GET /api/tritpack/status plus canonical obsidian_ledger close. No model pull, no HID, no equity path.",
+            "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+            "annotations": {"readOnlyHint": True},
+        },
     ]
 
 
@@ -144,6 +150,18 @@ def call_mcp_tool(name: str, arguments: Optional[Dict[str, Any]] = None) -> Dict
         from kernel.ui import desktop_server
 
         return desktop_server.build_trit_status()
+    if name == "trinity_tritpack_status":
+        # Same builder as GET /api/tritpack/status plus canonical obsidian_ledger close.
+        from kernel.ui import desktop_server
+
+        payload = desktop_server.build_tritpack_status()
+        probe = payload.get("landsea_c_accelerator") or {}
+        tsf = payload.get("trit_score_filter") or {}
+        land_close = str((tsf.get("land") or {}).get("close", ""))
+        sea_close = str((tsf.get("sea") or {}).get("close", ""))
+        pack = f"trinity_tritpack|engine={probe.get('engine', 'python')}|parity={int(bool(probe.get('rollout_parity_exact')))}"
+        close = canonical_close(GENESIS, pack, f"{land_close}|{sea_close}")
+        return {**payload, "close": close}
     if name == "trinity_goldend_agi_run":
         from ports import goldend_agi_workflow
 

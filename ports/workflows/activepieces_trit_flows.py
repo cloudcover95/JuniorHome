@@ -442,11 +442,35 @@ class ActivepiecesTritHub:
                 "read_only": True,
             }
 
+        def _tritpack_status_act(_args: Dict[str, Any]) -> Dict[str, Any]:
+            from kernel.ui import desktop_server
+
+            st = desktop_server.build_tritpack_status()
+            probe = st.get("landsea_c_accelerator") or {}
+            reg = st.get("pin_registry") or {}
+            tsf = st.get("trit_score_filter") or {}
+            return {
+                "ok": bool(st.get("ok")),
+                "read_only": True,
+                "route": st.get("route"),
+                "engine": probe.get("engine"),
+                "parity_checked": bool(probe.get("parity_checked")),
+                "rollout_parity_exact": bool(probe.get("rollout_parity_exact")),
+                "max_dev": probe.get("max_dev"),
+                "c_kernel_owner": st.get("c_kernel_owner"),
+                "modules": reg.get("modules"),
+                "sea_slot_present": reg.get("sea_slot_present"),
+                "slot26_present": reg.get("slot26_present"),
+                "land_close": (tsf.get("land") or {}).get("close"),
+                "sea_close": (tsf.get("sea") or {}).get("close"),
+            }
+
         self.pieces["piece:pin-registry-envelope"] = {
             "pin_registry_status": _pin_registry_status_act,
             "land_pin_envelope": _land_pin_envelope_act,
             "sea_domain_envelope": _sea_domain_envelope_act,
             "trit_score_filter": _trit_score_filter_act,
+            "tritpack_status": _tritpack_status_act,
         }
 
     def _register_builtin_flows(self) -> None:
@@ -546,6 +570,16 @@ class ActivepiecesTritHub:
                     ("piece:pin-registry-envelope", "pin_registry_status", {}),
                     ("piece:pin-registry-envelope", "trit_score_filter", {"domain": "land"}),
                     ("piece:pin-registry-envelope", "trit_score_filter", {"domain": "sea"}),
+                ],
+            },
+            "tritpack_parity_status": {
+                "description": "Read-only Milestone 70 / Pack 70 Inference & TritPack Interconnect + LandvsSea C11 parity probe flow.",
+                "trigger_type": "mcp_tool_call",
+                "touches_quant": False,
+                "steps": [
+                    ("piece:pin-registry-envelope", "tritpack_status", {}),
+                    ("piece:pin-registry-envelope", "pin_registry_status", {}),
+                    ("piece:pin-registry-envelope", "trit_score_filter", {"domain": "land"}),
                 ],
             },
         }

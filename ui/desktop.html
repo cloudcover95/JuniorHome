@@ -367,6 +367,10 @@
   body.theme-stonefield .trit-pins, body.theme-stonefield .topbar-center { color: #ecece8; }
   body.theme-stonefield .raw-detail { background: rgba(18, 18, 20, 0.96); border-color: #2a3358; }
   body.theme-stonefield #stonefield-toggle { border-color: #e6c35c; color: #e6c35c; }
+  /* --- Inference & TritPack Interconnect panel (additive, read-only) --- */
+  .tritpack-surface { padding: 8px 10px; border-bottom: 1px solid var(--border); background: var(--bg-elev); flex-shrink: 0; }
+  .tritpack-surface .pane-hdr { padding: 0; border: 0; height: auto; background: transparent; }
+  body.theme-stonefield .tritpack-surface { background: #0d0d10; border-color: #2a2a2e; }
 </style>
 </head>
 <body>
@@ -603,6 +607,18 @@
         </div>
         <div class="trit-pins" id="trit-runtime-snapshot">Offline static snapshot (not live): vault 4 · media 3 · notes 4 · stock 3 · cad 3 · os 8</div>
         <div class="trit-pins" id="trit-pins"><b>Land pins:</b> JuniorOmega &middot; JuniorEngrTools &middot; JuniorClimbs &middot; JuniorDrive (cad / fsd_drive_rail, not storage)<br><b>Sea:</b> JuniorSea domain=sea &middot; registry_slot=false &middot; no pin slot<br><b>Envelope:</b> goldend-osai-omega/1 &middot; rate=0.05 &middot; model_pull=false &middot; 127.0.0.1 &middot; c_kernel_owner=goldend &middot; watts unmeasured</div>
+      </div>
+
+      <div class="tritpack-surface trit-surface" id="tritpack-surface" data-source="offline">
+        <div class="pane-hdr">
+          <span>Inference &amp; TritPack Interconnect</span>
+          <span id="tritpack-source-badge" class="badge-gold">offline</span>
+        </div>
+        <div class="trit-rows">
+          <div class="trit-row land" id="tritpack-kernel-row"><b>C11 LANDSEA ACCELERATOR &middot; optional</b><span id="tritpack-kernel-val">reference=python (sim.py) &middot; c_kernel_owner=goldend</span></div>
+          <div class="trit-row sea" id="tritpack-env-row"><b>ENVELOPE PLACEMENT</b><span id="tritpack-env-val">land+sea L0 required &middot; L1 optional &middot; trit_inference L3 goldend &middot; no SVD</span></div>
+        </div>
+        <div class="trit-pins" id="tritpack-lines">Offline static snapshot (not live): trit_score_filter land 33/40 close 8328162180324b3d &middot; sea 33/40 close a310437101d52562 &middot; pin_registry 25 modules &middot; sea_slot_present=false &middot; slot26 not added<br>goldend-osai-omega/1 &middot; rate=0.05 &middot; model_pull=false &middot; 127.0.0.1 &middot; watts unmeasured &middot; no M4 claim</div>
       </div>
 
       <div class="hw-box">
@@ -1448,6 +1464,62 @@
   refreshTritSurface();
   var refreshBtn = document.getElementById("btn-refresh");
   if (refreshBtn) refreshBtn.addEventListener("click", refreshTritSurface);
+})();
+
+/* Inference & TritPack Interconnect panel. Additive, read-only, works on file:// offline. */
+(function () {
+  "use strict";
+  var OFFLINE_TRITPACK = {
+    ok: true,
+    route: "/api/tritpack/status",
+    offline_static_snapshot: true,
+    landsea_c_accelerator: { optional_accelerator: true, reference: "python", c_kernel_owner: "goldend", parity_checked: false },
+    envelope_placement: { land: { required: "L0" }, sea: { required: "L0", registry_slot: false }, trit_inference: { optional: ["L3"], owner: "goldend" }, no_svd: true },
+    tritpack_interconnect: { present: true, ran: false },
+    /* Last verified chained-close trit_score_filter result on JuniorHome main. Not live data. */
+    trit_score_filter: { land: { kept: 33, total: 40, close: "8328162180324b3d" }, sea: { kept: 33, total: 40, close: "a310437101d52562" } },
+    pin_registry: { modules: 25, sea_slot_present: false, slot26_present: false }
+  };
+  function setText(id, text) { var el = document.getElementById(id); if (el) el.textContent = text; }
+  function renderTritpack(data, source) {
+    var d = data && data.trit_score_filter ? data : OFFLINE_TRITPACK;
+    var live = source.indexOf("live") === 0 && d.offline_static_snapshot !== true;
+    var k = d.landsea_c_accelerator || OFFLINE_TRITPACK.landsea_c_accelerator;
+    var ktxt = "optional=" + (k.optional_accelerator !== false) + " reference=" + (k.reference || "python") + " owner=" + (k.c_kernel_owner || "goldend");
+    if (live && k.parity_checked) {
+      ktxt += " parity max_dev=" + k.max_dev + " flat_filter_exact=" + ((k.packed_flat_trit_filter || {}).exact === true) + " host=" + (k.host_arch || "");
+    } else {
+      ktxt += " parity not probed offline";
+    }
+    setText("tritpack-kernel-val", ktxt);
+    var f = d.trit_score_filter || OFFLINE_TRITPACK.trit_score_filter;
+    var ic = d.tritpack_interconnect || {};
+    var reg = d.pin_registry || OFFLINE_TRITPACK.pin_registry;
+    var lines = (live ? "" : "Offline static snapshot (not live): ") +
+      "trit_score_filter land " + f.land.kept + "/" + f.land.total + " close " + f.land.close +
+      " · sea " + f.sea.kept + "/" + f.sea.total + " close " + f.sea.close +
+      " · tritpack_interconnect " + (ic.ran ? (ic.ready ? "ready" : "not ready") : "present, not run") +
+      " · pin_registry " + reg.modules + " modules · sea_slot_present=" + reg.sea_slot_present +
+      " · slot26 " + (reg.slot26_present ? "PRESENT" : "not added") +
+      " · goldend-osai-omega/1 · rate=0.05 · model_pull=false · 127.0.0.1 · watts unmeasured · no M4 claim";
+    setText("tritpack-lines", lines);
+    setText("tritpack-source-badge", source);
+    var surf = document.getElementById("tritpack-surface");
+    if (surf) surf.setAttribute("data-source", source);
+  }
+  async function refreshTritpack() {
+    if (location.protocol === "file:") { renderTritpack(OFFLINE_TRITPACK, "offline file://"); return; }
+    try {
+      var res = await fetch("/api/tritpack/status", { cache: "no-store" });
+      if (!res.ok) throw new Error("status " + res.status);
+      renderTritpack(await res.json(), "live /api/tritpack/status");
+    } catch (_err) {
+      renderTritpack(OFFLINE_TRITPACK, "offline fallback");
+    }
+  }
+  refreshTritpack();
+  var btn = document.getElementById("btn-refresh");
+  if (btn) btn.addEventListener("click", refreshTritpack);
 })();
 </script>
 </body>

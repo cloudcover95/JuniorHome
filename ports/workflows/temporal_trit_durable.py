@@ -869,6 +869,134 @@ def run_pin_registry_durable_envelope(
         eng.close_db()
 
 
+def build_tritpack_durable_steps(mesh_dir: Path, vault_dir: Path) -> List[ActivitySpec]:
+    """Durable Temporal workflow for Milestone 70 / Pack 70 Inference & TritPack + LandvsSea C11 parity probe."""
+
+    def _tritpack_status_step(_ctx: Dict[str, Any]) -> Dict[str, Any]:
+        from kernel.ui import desktop_server
+
+        st = desktop_server.build_tritpack_status()
+        reg = st.get("pin_registry") or {}
+        return {
+            "ok": bool(st.get("ok")),
+            "route": st.get("route"),
+            "modules": reg.get("modules"),
+            "sea_slot_present": reg.get("sea_slot_present"),
+            "slot26_present": reg.get("slot26_present"),
+            "c_kernel_owner": st.get("c_kernel_owner"),
+            "model_pull": bool(st.get("model_pull")),
+            "watts_measured": bool(st.get("watts_measured")),
+        }
+
+    def _landsea_c_parity_step(_ctx: Dict[str, Any]) -> Dict[str, Any]:
+        from kernel.ui import desktop_server
+
+        probe = desktop_server.landsea_c_parity_probe()
+        return {
+            "ok": bool(
+                probe.get("ok") is True
+                or (probe.get("parity_checked") is False and probe.get("reason") == "no C compiler; Python reference only")
+            ),
+            "engine": probe.get("engine"),
+            "parity_checked": bool(probe.get("parity_checked")),
+            "rollout_parity_exact": bool(probe.get("rollout_parity_exact")),
+            "max_dev": probe.get("max_dev"),
+            "c_kernel_owner": probe.get("c_kernel_owner"),
+            "compiled_outside_repo": bool(probe.get("compiled_outside_repo")),
+        }
+
+    def _trit_score_closes_step(_ctx: Dict[str, Any]) -> Dict[str, Any]:
+        from kernel.bench import trit_score_filter
+
+        land = trit_score_filter.execute("land")
+        sea = trit_score_filter.execute("sea")
+        return {
+            "ok": bool(land.get("ok") and sea.get("ok")),
+            "land_kept": land.get("kept"),
+            "sea_kept": sea.get("kept"),
+            "land_close": land.get("close"),
+            "sea_close": sea.get("close"),
+        }
+
+    def _obsidian_tritpack_seal(ctx: Dict[str, Any]) -> Dict[str, Any]:
+        tp = ctx["results"]["tritpack_status_probe"]
+        c_probe = ctx["results"]["landsea_c_parity_probe"]
+        tsf = ctx["results"]["trit_score_closes"]
+        note = (
+            f"receipt: temporal_tritpack_parity | modules={tp['modules']} "
+            f"| engine={c_probe['engine']} | parity={int(bool(c_probe['rollout_parity_exact']))} "
+            f"| land={tsf['land_close']} | sea={tsf['sea_close']} | rate={RATE}"
+        )
+        pk = junior_absmean(text_to_fieldcore_vec(note, N_DIM))
+        close = canonical_close(str(tsf["sea_close"]), pk["i2s_hex"], note)
+        return {
+            "ok": bool(tp["ok"] and c_probe["ok"] and tsf["ok"]),
+            "i2s_hex": pk["i2s_hex"],
+            "note": note,
+            "close": close,
+            "mesh_dir": str(mesh_dir),
+            "vault_dir": str(vault_dir),
+        }
+
+    return [
+        ActivitySpec("tritpack_status_probe", _tritpack_status_step),
+        ActivitySpec("landsea_c_parity_probe", _landsea_c_parity_step),
+        ActivitySpec("trit_score_closes", _trit_score_closes_step),
+        ActivitySpec("obsidian_tritpack_seal", _obsidian_tritpack_seal),
+    ]
+
+
+def run_tritpack_durable_check(
+    db_path: Path,
+    mesh_dir: Optional[Path] = None,
+    vault_dir: Optional[Path] = None,
+    workflow_id: str = "wf-tritpack-parity",
+) -> Dict[str, Any]:
+    """Execute & deterministically replay the pack70/tritpack + LandvsSea C11 parity workflow on SQLite WAL."""
+    md = mesh_dir or (db_path.parent / "mesh")
+    vd = vault_dir or (db_path.parent / "vault")
+    md.mkdir(parents=True, exist_ok=True)
+    vd.mkdir(parents=True, exist_ok=True)
+    eng = TemporalTritEngine(db_path, mesh_dir=md, write_ledger=False)
+    try:
+        wal_mode = str(eng.conn.execute("PRAGMA journal_mode").fetchone()[0]).lower()
+        steps = build_tritpack_durable_steps(md, vd)
+        inp = {"workflow": "tritpack_parity_check", "protocol": PROTOCOL, "rate": RATE}
+        r1 = eng.execute_workflow(workflow_id, "durable_tritpack_parity", inp, steps)
+        r2 = eng.execute_workflow(workflow_id, "durable_tritpack_parity", inp, steps)
+        chain = eng.verify_event_chain(workflow_id)
+        seal = r1["results"]["obsidian_tritpack_seal"]
+        return {
+            "protocol": PROTOCOL,
+            "rate": RATE,
+            "bind": BIND_HOST,
+            "ok": bool(
+                r1["ok"]
+                and r2["ok"]
+                and wal_mode == "wal"
+                and len(r2["replayed_steps"]) == len(steps)
+                and len(r2["executed_steps"]) == 0
+                and int(r1["replay_ham_pq_drift"]) == 0
+                and int(r2["replay_ham_pq_drift"]) == 0
+                and chain["ok"]
+            ),
+            "journal_mode": wal_mode,
+            "workflow_id": workflow_id,
+            "executed_steps": len(r1["executed_steps"]),
+            "replayed_steps": len(r2["replayed_steps"]),
+            "ham_pq_drift": max(int(r1["replay_ham_pq_drift"]), int(r2["replay_ham_pq_drift"])),
+            "event_chain_ok": bool(chain["ok"]),
+            "event_count": int(chain["events_checked"]),
+            "tritpack_status": r1["results"]["tritpack_status_probe"],
+            "landsea_c_parity": r1["results"]["landsea_c_parity_probe"],
+            "trit_score": r1["results"]["trit_score_closes"],
+            "close": seal["close"],
+            "note": seal["note"],
+        }
+    finally:
+        eng.close_db()
+
+
 def selftest() -> Dict[str, Any]:
     probe = probe_temporal_loopback()
     with tempfile.TemporaryDirectory() as td:

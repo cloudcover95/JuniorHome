@@ -513,6 +513,38 @@ def trit_score_span() -> Dict[str, Any]:
         return {**envelope(), "plane": "trit_score", "status": "degraded", "trit": 0, "error": type(exc).__name__}
 
 
+def tritpack_span() -> Dict[str, Any]:
+    """Additive read-only Inference & TritPack Interconnect + LandvsSea C11 parity probe.
+
+    Reported beside the four planes so plane states, alert history and the quant vector keep their shape."""
+    try:
+        if str(REPO_ROOT) not in sys.path:
+            sys.path.insert(0, str(REPO_ROOT))
+        from kernel.ui import desktop_server
+
+        st = desktop_server.build_tritpack_status()
+        probe = st.get("landsea_c_accelerator") or {}
+        tsf = st.get("trit_score_filter") or {}
+        ok = bool(st.get("ok"))
+        return {
+            **envelope(),
+            "plane": "tritpack",
+            "status": "ok" if ok else "degraded",
+            "trit": 1 if ok else 0,
+            "engine": probe.get("engine"),
+            "parity_checked": bool(probe.get("parity_checked")),
+            "rollout_parity_exact": bool(probe.get("rollout_parity_exact")),
+            "max_dev": probe.get("max_dev"),
+            "c_kernel_owner": st.get("c_kernel_owner", "goldend"),
+            "land_close": (tsf.get("land") or {}).get("close"),
+            "sea_close": (tsf.get("sea") or {}).get("close"),
+            "sea_slot_present": (st.get("pin_registry") or {}).get("sea_slot_present"),
+            "slot26_present": (st.get("pin_registry") or {}).get("slot26_present"),
+        }
+    except Exception as exc:
+        return {**envelope(), "plane": "tritpack", "status": "degraded", "trit": 0, "error": type(exc).__name__}
+
+
 def land_sea_span() -> Dict[str, Any]:
     """Additive JuniorLand vs JuniorSea span health (ports/landsea_bridge.py).
 
@@ -861,6 +893,7 @@ class TelemetryEngine:
             "ledger_appended": ledger_entry["seq"] if ledger_entry else None,
             "land_sea": land_sea_span(),
             "trit_score": trit_score_span(),
+            "tritpack": tritpack_span(),
         }
         with self._lock:
             self.ring.append(snap)
@@ -1207,12 +1240,52 @@ def trit_score_receipt() -> Dict[str, Any]:
     }
 
 
+def tritpack_receipt() -> Dict[str, Any]:
+    """Read-only Inference & TritPack Interconnect receipt: the exact payload GET /api/tritpack/status
+    and the trinity_tritpack_status MCP tool return (same build_tritpack_status() builder).
+
+    No daemon, no HID, no equity path, no model pull, no writes inside repo.
+    """
+    if str(REPO_ROOT) not in sys.path:
+        sys.path.insert(0, str(REPO_ROOT))
+    from kernel.ui import desktop_server
+
+    payload = desktop_server.build_tritpack_status()
+    probe = payload.get("landsea_c_accelerator") or {}
+    reg = payload.get("pin_registry") or {}
+    tsf = payload.get("trit_score_filter") or {}
+    return {
+        "ok": bool(payload.get("ok")),
+        **envelope(),
+        "kind": "read_only_tritpack_receipt",
+        "read_only": True,
+        "builder": "kernel/ui/desktop_server.build_tritpack_status",
+        "route": "/api/tritpack/status",
+        "mcp_tool": "trinity_tritpack_status",
+        "engine": probe.get("engine"),
+        "parity_checked": bool(probe.get("parity_checked")),
+        "rollout_parity_exact": bool(probe.get("rollout_parity_exact")),
+        "max_dev": probe.get("max_dev"),
+        "c_kernel_owner": payload.get("c_kernel_owner", "goldend"),
+        "modules": reg.get("modules"),
+        "sea_slot_present": reg.get("sea_slot_present"),
+        "slot26_present": reg.get("slot26_present"),
+        "land_close": (tsf.get("land") or {}).get("close"),
+        "sea_close": (tsf.get("sea") or {}).get("close"),
+        "hid_on_equity": False,
+        "watts_measured": False,
+        "payload": payload,
+    }
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     ap = argparse.ArgumentParser(description="JuniorHome continuous local telemetry rail (127.0.0.1 only)")
     ap.add_argument("--selftest", action="store_true")
     ap.add_argument("--once", action="store_true")
     ap.add_argument("--trit-score", action="store_true",
                     help="print the read-only trit score receipt (same payload as GET /api/trit/status)")
+    ap.add_argument("--tritpack", action="store_true",
+                    help="print the read-only Inference & TritPack receipt (same payload as GET /api/tritpack/status)")
     ap.add_argument("--serve", action="store_true")
     ap.add_argument("--host", default=BIND_HOST)
     ap.add_argument("--port", type=int, default=DEFAULT_PORT)
@@ -1222,6 +1295,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     args = ap.parse_args(argv)
     if args.trit_score:
         print(json.dumps(trit_score_receipt(), indent=1, sort_keys=True))
+        return 0
+    if args.tritpack:
+        print(json.dumps(tritpack_receipt(), indent=1, sort_keys=True))
         return 0
     if args.selftest:
         res = run_selftest()

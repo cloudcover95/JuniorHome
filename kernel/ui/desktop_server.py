@@ -30,6 +30,7 @@ ue5_launch=False, ml_kem=False, rate=0.05.
 from __future__ import annotations
 
 import argparse
+import ctypes
 import datetime
 import hashlib
 import http.client
@@ -1151,6 +1152,258 @@ def build_trit_status() -> Dict[str, Any]:
     return out
 
 
+
+# --- Inference & TritPack Interconnect: read-only GET /api/tritpack/status (additive) ---
+# Reports the optional parity-tested C11 landsea accelerator (Python sim.py stays the
+# reference; goldend owns the L3 trit C kernel), the compute-envelope placement, tritpack
+# interconnect readiness, the chained-close trit_score_filter closes, and the registry check.
+# The C probe compiles into a temporary directory OUTSIDE the repo, so no .so lands in the tree.
+_TRITPACK_PROBE_CACHE: Dict[str, Any] = {}
+
+
+class _LsState(ctypes.Structure):
+    _fields_ = [("x", ctypes.c_double), ("y", ctypes.c_double), ("z", ctypes.c_double),
+                ("yaw", ctypes.c_double), ("speed", ctypes.c_double), ("vy", ctypes.c_double),
+                ("step_count", ctypes.c_int64)]
+
+
+def _ls_load_sim():
+    import importlib.util
+
+    path = REPO_ROOT / "bench" / "landsea" / "sim.py"
+    spec = importlib.util.spec_from_file_location("_landsea_sim_reference", path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod  # dataclasses in sim.py resolve cls.__module__ via sys.modules
+    prev_dont_write = sys.dont_write_bytecode
+    sys.dont_write_bytecode = True
+    try:
+        spec.loader.exec_module(mod)  # type: ignore[union-attr]
+    finally:
+        sys.dont_write_bytecode = prev_dont_write
+    return mod
+
+
+def _ls_py_rollout(sim, kind: str, th, st, current=(0.0, 0.0), y0: float = 0.0, vy0: float = 0.0) -> Dict[str, Any]:
+    craft = sim.JuniorLandTouring() if kind == "land" else sim.SeaCraft(current=tuple(current))
+    if kind == "sea":
+        craft.pose.y, craft.vy = y0, vy0
+    for t, s in zip(th, st):
+        craft.step(int(t), int(s), sim.DT)
+    return {"x": craft.pose.x, "y": craft.pose.y, "z": craft.pose.z, "yaw": craft.pose.yaw,
+            "speed": craft.speed, "vy": getattr(craft, "vy", 0.0), "step_count": craft.step_count}
+
+
+def landsea_c_parity_probe() -> Dict[str, Any]:
+    """Optional C11 landsea_kernel parity vs Python sim.py reference, compiled outside the repo."""
+    import platform
+    import random
+    import shutil
+    import subprocess
+    import tempfile
+
+    src = REPO_ROOT / "bench" / "landsea" / "kernel_c" / "landsea_kernel.c"
+    hdr = REPO_ROOT / "bench" / "landsea" / "kernel_c" / "landsea_kernel.h"
+    base: Dict[str, Any] = {
+        "source": "bench/landsea/kernel_c/landsea_kernel.c",
+        "source_present": src.is_file(),
+        "header_present": hdr.is_file(),
+        "optional_accelerator": True,
+        "reference": "python",
+        "reference_file": "bench/landsea/sim.py",
+        "c_kernel_owner": "goldend",
+        "role": "optional parity-tested C11 accelerator (not the C kernel owner)",
+        "watts_measured": False,
+        "m4_claim_used": False,
+        "host_arch": platform.machine(),
+        "speedup_claimed": False,
+        "compiled_outside_repo": True,
+    }
+    if not src.is_file():
+        base.update({"engine": "python", "parity_checked": False, "reason": "landsea_kernel.c missing"})
+        return base
+    key = f"{src.stat().st_mtime_ns}:{hdr.stat().st_mtime_ns if hdr.is_file() else 0}"
+    cached = _TRITPACK_PROBE_CACHE.get(key)
+    if cached is not None:
+        return dict(cached)
+    cc = shutil.which("cc") or shutil.which("gcc")
+    if cc is None:
+        base.update({"engine": "python", "parity_checked": False, "reason": "no C compiler; Python reference only"})
+        return base
+    try:
+        sim = _ls_load_sim()
+        with tempfile.TemporaryDirectory(prefix="landsea-parity-") as td:
+            so = Path(td) / "liblandsea_kernel.so"
+            cp = subprocess.run([cc, "-O2", "-std=c11", "-Wall", "-shared", "-fPIC", "-o", str(so), str(src), "-lm"],
+                                capture_output=True, text=True, timeout=120)
+            if cp.returncode != 0:
+                base.update({"engine": "python", "parity_checked": False,
+                             "reason": "compile_failed", "compiler_stderr": cp.stderr.strip()[:300]})
+                return base
+            lib = ctypes.CDLL(str(so))
+            lib.ls_rollout.restype = ctypes.c_int64
+            lib.ls_rollout.argtypes = [ctypes.POINTER(_LsState), ctypes.c_int, ctypes.POINTER(ctypes.c_int8),
+                                       ctypes.POINTER(ctypes.c_int8), ctypes.c_int64, ctypes.c_double,
+                                       ctypes.c_double, ctypes.c_double]
+            lib.ls_kernel_identity.restype = ctypes.c_char_p
+            lib.ls_kernel_identity.argtypes = []
+            lib.ls_trit_filter.argtypes = [ctypes.POINTER(ctypes.c_int8), ctypes.POINTER(ctypes.c_int8),
+                                           ctypes.c_int64, ctypes.c_int64, ctypes.POINTER(ctypes.c_int64)]
+            identity = lib.ls_kernel_identity().decode("utf-8", "replace")
+
+            def script(n: int, seed: int):
+                rng = random.Random(seed)
+                return ([rng.choice((-1, 0, 1, 1)) for _ in range(n)], [rng.choice((-1, 0, 1)) for _ in range(n)])
+
+            cases = [("land", 600, 7, (0.0, 0.0), 0.0, 0.0), ("land", 600, 11, (0.0, 0.0), 0.0, 0.0),
+                     ("sea", 600, 7, (0.3, -0.1), 0.8, 2.5), ("sea", 600, 13, (-0.2, 0.4), -0.5, 0.0)]
+            parity: Dict[str, Any] = {}
+            for kind, n, seed, cur, y0, vy0 in cases:
+                th, st = script(n, seed)
+                s = _LsState(0.0, y0, 0.0, 0.0, 0.0, vy0, 0)
+                rc = lib.ls_rollout(ctypes.byref(s), 0 if kind == "land" else 1,
+                                    (ctypes.c_int8 * n)(*th), (ctypes.c_int8 * n)(*st), n, sim.DT, cur[0], cur[1])
+                c = {"x": s.x, "y": s.y, "z": s.z, "yaw": s.yaw, "speed": s.speed, "vy": s.vy,
+                     "step_count": s.step_count}
+                p = _ls_py_rollout(sim, kind, th, st, cur, y0, vy0)
+                dev = max(abs(c[k] - p[k]) for k in ("x", "y", "z", "yaw", "speed", "vy"))
+                parity[f"{kind}{seed}"] = {"ticks": n, "rc": rc, "max_dev": dev,
+                                           "step_count_match": c["step_count"] == p["step_count"]}
+            rng = random.Random(7)
+            dim, m = 64, 384
+            q = [rng.choice((-1, 0, 1)) for _ in range(dim)]
+            recs = [[rng.choice((-1, 0, 1)) for _ in range(dim)] for _ in range(m)]
+            flat = [t for r in recs for t in r]
+            keys = (ctypes.c_int64 * m)()
+            lib.ls_trit_filter((ctypes.c_int8 * dim)(*q), (ctypes.c_int8 * len(flat))(*flat), m, dim, keys)
+            keys_p = [11 * sum(a * b for a, b in zip(q, r)) - 9 * sum(a != b for a, b in zip(q, r)) for r in recs]
+            flat_exact = list(keys) == keys_p
+        max_dev = max(v["max_dev"] for v in parity.values())
+        base.update({
+            "engine": "c11",
+            "parity_checked": True,
+            "cases": parity,
+            "max_dev": max_dev,
+            "rollout_parity_exact": max_dev == 0.0 and all(v["step_count_match"] and v["rc"] == v["ticks"]
+                                                           for v in parity.values()),
+            "packed_flat_trit_filter": {"records": m, "dim": dim, "key": "11*dot-9*ham", "exact": flat_exact},
+            "identity_string": identity,
+            "identity_claims_slot26": "slot26" in identity,
+        })
+        base["ok"] = bool(base["rollout_parity_exact"] and flat_exact)
+    except Exception as exc:  # never fail the route; report and keep Python reference
+        base.update({"engine": "python", "parity_checked": False, "reason": f"probe_error:{type(exc).__name__}"})
+        return base
+    _TRITPACK_PROBE_CACHE.clear()
+    _TRITPACK_PROBE_CACHE[key] = dict(base)
+    return base
+
+
+def _tritpack_interconnect_readiness() -> Dict[str, Any]:
+    """Readiness of bench/landsea/tritpack_interconnect.py; runs it only if goldend is importable."""
+    import importlib
+
+    path = REPO_ROOT / "bench" / "landsea" / "tritpack_interconnect.py"
+    out: Dict[str, Any] = {
+        "module": "bench/landsea/tritpack_interconnect.py",
+        "present": path.is_file(),
+        "declared_desktop_endpoint": "/api/mce/land-sea/tritpack",
+        "tri_pack_bridge": "ports/workflows/tri_pack_bridge.py",
+        "tri_pack_bridge_present": (REPO_ROOT / "ports" / "workflows" / "tri_pack_bridge.py").is_file(),
+        "ran": False,
+    }
+    if not path.is_file():
+        out["ready"] = False
+        return out
+    added: List[str] = []
+    for cand in (REPO_ROOT / "bench" / "landsea", REPO_ROOT.parent / "goldend" / "src", REPO_ROOT.parent / "goldend"):
+        if cand.is_dir() and str(cand) not in sys.path:
+            sys.path.insert(0, str(cand))
+            added.append(str(cand))
+    try:
+        mod = importlib.import_module("tritpack_interconnect")
+        st = mod.selftest()
+        out.update({"ran": True, "ready": bool(st.get("ok")), "ticks": st.get("ticks"),
+                    "samples": st.get("samples"), "layout": st.get("layout"), "tip": st.get("tip")})
+    except Exception as exc:
+        out.update({"ready": None, "reason": f"not_run:{type(exc).__name__}",
+                    "note": "goldend package not importable from this checkout; file present"})
+    return out
+
+
+def build_tritpack_status() -> Dict[str, Any]:
+    """Read-only Inference & TritPack Interconnect payload for the desktop surface."""
+    import tomllib
+
+    from kernel.bench import trit_score_filter as _tsf
+
+    probe = landsea_c_parity_probe()
+    reg = _trit_registry_check()
+    reg_path = Path(TRIT_REGISTRY_PATH) if TRIT_REGISTRY_PATH is not None else REPO_ROOT / "config" / "pin_registry.toml"
+    slots: List[int] = []
+    try:
+        data = tomllib.loads(reg_path.read_text(encoding="utf-8"))
+        slots = [m.get("slot") for m in data.get("modules", []) if isinstance(m, dict) and isinstance(m.get("slot"), int)]
+    except Exception:
+        slots = []
+    slot26 = 26 in slots
+    closes: Dict[str, Any] = {}
+    for domain in ("land", "sea"):
+        run = _tsf.execute(domain)
+        closes[domain] = {"kept": run["kept"], "total": run["total"], "dropped": run["total"] - run["kept"],
+                          "close": run["close"], "layer_used": run["layer_used"]}
+    interconnect = _tritpack_interconnect_readiness()
+    milestone_env = REPO_ROOT / "bench" / "landsea" / "envelope.py"
+    out: Dict[str, Any] = {
+        "ok": False,
+        "route": "/api/tritpack/status",
+        "read_only": True,
+        "protocol": PROTOCOL,
+        "rate": RATE,
+        "model_pull": False,
+        "bind": HOST,
+        "hid_on_equity": False,
+        "home_is_linux_kernel_tree": False,
+        "watts_measured": False,
+        "svd": False,
+        "c_kernel_owner": "goldend",
+        "land_is_c_kernel": False,
+        "sea_is_c_kernel": False,
+        "landsea_c_accelerator": probe,
+        "envelope_placement": {
+            "source": "goldend compute_envelope placement (bench/landsea/envelope.py "
+                      + ("present" if milestone_env.is_file() else "not in JuniorHome") + ")",
+            "milestone_envelope_present": milestone_env.is_file(),
+            "land": {"required": "L0", "optional": ["L1"], "c_kernel": False},
+            "sea": {"required": "L0", "optional": ["L1"], "c_kernel": False, "registry_slot": False},
+            "trit_inference": {"default": "L0", "optional": ["L3"], "owner": "goldend"},
+            "no_svd": True,
+            "flags_all_false": True,
+            "scaling_bounds": "derived-or-unmeasured",
+        },
+        "tritpack_interconnect": interconnect,
+        "trit_score_filter": {"module": "kernel/bench/trit_score_filter.py",
+                              "close_rule": "sha256(prev||pack||note)[:16]", **closes},
+        "pin_registry": {
+            "modules": reg.get("module_count"),
+            "sea_slot_present": reg.get("sea_slot_present"),
+            "slot26_present": slot26,
+            "slots": sorted(slots),
+            "ok": bool(reg.get("ok")) and not slot26,
+        },
+        "identity_note": {
+            "landsea_identity_claims_slot26": bool(probe.get("identity_claims_slot26")),
+            "slot26_added_to_pin_registry": False,
+            "note": "bench/landsea identity (registry_entry.json, ls_kernel_identity) names slot26/media/pin:probe-only "
+                    "with in_25_repo_registry=false; config/pin_registry.toml stays 25 modules with no slot 26 and no sea slot.",
+        },
+    }
+    out["ok"] = (out["pin_registry"]["ok"] and out["pin_registry"]["sea_slot_present"] is False
+                 and closes["land"]["close"] == "8328162180324b3d" and closes["sea"]["close"] == "a310437101d52562"
+                 and closes["land"]["kept"] == 33 and closes["sea"]["kept"] == 33
+                 and (probe.get("ok") is True or (probe.get("parity_checked") is False
+                                                   and probe.get("reason") == "no C compiler; Python reference only")))
+    return out
+
 def make_handler(bound_port_box: Dict[str, int]):
     class DesktopHandler(BaseHTTPRequestHandler):
         def log_message(self, fmt: str, *args: Any) -> None:
@@ -1267,6 +1520,9 @@ def make_handler(bound_port_box: Dict[str, int]):
                 return
             if path in ("/api/trit/status", "/api/trit-score/status"):
                 self._send_json(200, build_trit_status())
+                return
+            if path == "/api/tritpack/status":
+                self._send_json(200, build_tritpack_status())
                 return
             self._send_json(404, {"error": "not_found", "path": path})
 
