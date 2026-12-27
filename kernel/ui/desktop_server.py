@@ -2078,6 +2078,29 @@ def _identity_binding_summary_safe() -> Dict[str, Any]:
         }
 
 
+def _envelope_parity_safe() -> Dict[str, Any]:
+    """Compact read-only cross-repo envelope parity note for /api/protocol/status.
+
+    Compares bench/landsea/envelope.py with an already-present goldend
+    src/goldend/compute_envelope.py (read via ast, never executed). Reports
+    goldend_not_present honestly when goldend is absent. Never syncs, clones,
+    copies goldend code, or repairs drift.
+    """
+    try:
+        from kernel.ui import envelope_parity as _ep
+
+        return _ep.envelope_parity_status()
+    except Exception as exc:  # never break the existing protocol surface
+        return {
+            "field": "envelope_parity",
+            "status": "unavailable",
+            "error": type(exc).__name__,
+            "sync_performed": False,
+            "auto_repair": False,
+            "cloned": False,
+        }
+
+
 def build_protocol_status() -> Dict[str, Any]:
     """Read-only goldend-osai-omega/1 protocol surface: dynamic envelope.py + identity_drift + I2_S close."""
     from brain.gaia_bus import canonical_close as _canonical_close
@@ -2155,6 +2178,7 @@ def build_protocol_status() -> Dict[str, Any]:
         "envelope_placement": env_report,
         "identity_drift": drift,
         "identity_binding": _identity_binding_summary_safe(),
+        "envelope_parity": _envelope_parity_safe(),
         "i2s_hamming_opt": {
             "module": "kernel/bench/i2s_protocol_opt.py",
             "selftest": i2s_selftest.get("selftest"),
