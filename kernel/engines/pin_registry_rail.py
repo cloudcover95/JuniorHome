@@ -607,8 +607,11 @@ def build_pin_registry_control_status() -> dict[str, Any]:
 
     state = build_pin_state()
     rail = run_pin_registry_rail()
+    from goldend.stars.trit_layout_router import stars_phase1_status
+
     pack87 = check_pack87_manifest()
     pack93 = check_pack93_manifest()
+    stars_phase1 = stars_phase1_status()
     nominal = rail_dispatcher.dispatch_rails(thermal_c=55.0)
     hot = rail_dispatcher.dispatch_rails(thermal_c=rail_dispatcher.THERMAL_SHED_C)
     at_threshold = rail_dispatcher.dispatch_rails(thermal_c=84.9)
@@ -646,7 +649,7 @@ def build_pin_registry_control_status() -> dict[str, Any]:
         and set(_harness_view(nominal)["runtime_counts"]) == set(CANONICAL_RUNTIMES)
     )
     inv = state["invariants"]
-    ok = bool(state["ok"] and rail["ok"] and pack87["ok"] and pack93["ok"] and harness_ok)
+    ok = bool(state["ok"] and rail["ok"] and pack87["ok"] and pack93["ok"] and stars_phase1["ok"] and harness_ok)
     core = {
         "registry_digest": state["registry_digest"],
         "rail15_close": rail["close"],
@@ -694,6 +697,7 @@ def build_pin_registry_control_status() -> dict[str, Any]:
         "pack87": pack87,
         "pack87_manifest_ref": dict(PACK87_MANIFEST_REF),
         "pack93": pack93,
+        "stars_phase1": stars_phase1,
         "pack93_manifest_ref": dict(PACK93_MANIFEST_REF),
         "engine_rail_15": {
             "rail_id": rail["rail_id"],
@@ -744,6 +748,8 @@ def build_rail_harness_status() -> dict[str, Any]:
         "engine_rail_15_dual_i2s": st["engine_rail_15"]["dual_i2s_parity"],
         "pack87_close": st["pack87"]["pinned_close"],
         "pack93_close": st["pack93"]["pinned_close"],
+        "stars_phase1_ok": st["stars_phase1"]["ok"],
+        "stars_phase1_close": st["stars_phase1"]["close"],
         "base243_roundtrip_exact": st["pack87"]["base243_roundtrip"]["roundtrip_exact"],
         "invariants": st["invariants"],
         "close": st["close"],

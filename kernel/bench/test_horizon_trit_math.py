@@ -302,7 +302,7 @@ class TestHorizonTritMath(unittest.TestCase):
         self.assertTrue(st84["pack82_i2s_hamming_batch"]["ok"])
         self.assertTrue(st84["pack84_identity_v2"]["ok"])
         self.assertIsNone(st84["pack84_identity_v2"]["slot"])
-        self.assertEqual(st84["pack84_identity_v2"]["registry_modules"], 25)
+        self.assertEqual(st84["pack84_identity_v2"]["registry_modules"], 28)
         self.assertEqual(st84["pack84_identity_v2"]["drift_mask_bytes"], 3)
 
         # Additive hooks all agree on pack84 close
