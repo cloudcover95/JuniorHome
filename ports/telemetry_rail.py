@@ -1171,10 +1171,48 @@ def run_selftest() -> Dict[str, Any]:
             "real_plane_status": {n: real[n]["status"] for n in PLANES}}
 
 
+def trit_score_receipt() -> Dict[str, Any]:
+    """Read-only trit score receipt: the exact payload GET /api/trit/status and the
+    trinity_trit_score MCP tool return (same build_trit_status() builder, no duplicate math).
+
+    Works standalone with or without kernel/bench/trit_desktop_payload.py.
+    No daemon, no HID, no equity path, no writes.
+    """
+    if str(REPO_ROOT) not in sys.path:
+        sys.path.insert(0, str(REPO_ROOT))
+    from kernel.ui import desktop_server
+
+    payload = desktop_server.build_trit_status()
+    lines = list(payload.get("telemetry_lines") or [])
+    runtimes = {
+        str(row.get("runtime")): row.get("module_count")
+        for row in payload.get("runtime_details") or []
+        if isinstance(row, dict)
+    }
+    return {
+        "ok": bool(payload.get("ok")),
+        **envelope(),
+        "kind": "read_only_trit_score_receipt",
+        "read_only": True,
+        "builder": "kernel/ui/desktop_server.build_trit_status",
+        "route": "/api/trit/status",
+        "mcp_tool": "trinity_trit_score",
+        "source": payload.get("source"),
+        "lines": lines,
+        "runtimes": runtimes,
+        "sea_slot_present": payload.get("sea_slot_present"),
+        "hid_on_equity": False,
+        "watts_measured": False,
+        "payload": payload,
+    }
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     ap = argparse.ArgumentParser(description="JuniorHome continuous local telemetry rail (127.0.0.1 only)")
     ap.add_argument("--selftest", action="store_true")
     ap.add_argument("--once", action="store_true")
+    ap.add_argument("--trit-score", action="store_true",
+                    help="print the read-only trit score receipt (same payload as GET /api/trit/status)")
     ap.add_argument("--serve", action="store_true")
     ap.add_argument("--host", default=BIND_HOST)
     ap.add_argument("--port", type=int, default=DEFAULT_PORT)
@@ -1182,6 +1220,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--alerts-jsonl", default=None)
     ap.add_argument("--ledger-jsonl", default=None)
     args = ap.parse_args(argv)
+    if args.trit_score:
+        print(json.dumps(trit_score_receipt(), indent=1, sort_keys=True))
+        return 0
     if args.selftest:
         res = run_selftest()
         print(json.dumps(res, indent=1, sort_keys=True))

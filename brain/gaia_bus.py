@@ -183,34 +183,41 @@ def junior_absmean(values: Iterable[float], winsor_p95: bool = True) -> Dict[str
             "active": 0,
             "n": 0,
         }
+    pad = (4 - (n % 4)) % 4
+    padded = ws + ([0.0] * pad if pad else [])
+    n_pad = len(padded)
     if winsor_p95:
-        abs_sorted = sorted(abs(w) for w in ws)
-        cap = abs_sorted[int((n - 1) * 0.95)]
-        clipped = [max(-cap, min(cap, w)) for w in ws]
+        abs_sorted = sorted(abs(w) for w in padded)
+        cap = abs_sorted[int((n_pad - 1) * 0.95)]
+        clipped = [max(-cap, min(cap, w)) for w in padded]
     else:
-        clipped = ws
-    scale = (sum(abs(w) for w in clipped) / n) if n else 0.0
+        clipped = padded
+    scale = (sum(abs(w) for w in clipped) / n_pad) if n_pad else 0.0
     pos_mask = 0
     neg_mask = 0
-    trits: List[int] = []
+    trits_padded: List[int] = []
     active = 0
-    if scale < 1e-12:
-        trits = [0] * n
+    if scale < 1e-9:
+        scale = 0.0
+        trits_padded = [0] * n_pad
     else:
         thresh = 0.5 * scale
         for i, w in enumerate(clipped):
             if w > thresh:
                 t = 1
-                pos_mask |= 1 << i
-                active += 1
+                if i < n:
+                    pos_mask |= 1 << i
+                    active += 1
             elif w < -thresh:
                 t = -1
-                neg_mask |= 1 << i
-                active += 1
+                if i < n:
+                    neg_mask |= 1 << i
+                    active += 1
             else:
                 t = 0
-            trits.append(t)
-    hx = pack_i2s_hex(trits)
+            trits_padded.append(t)
+    trits = trits_padded[:n]
+    hx = pack_i2s_hex(trits_padded)
     return {
         "protocol": PROTOCOL,
         "rate": RATE,

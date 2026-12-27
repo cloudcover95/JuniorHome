@@ -49,5 +49,41 @@ class TritScoreCanonicalTests(unittest.TestCase):
         self.assertTrue(drive_sum["canonical_i2s_parity"])
 
 
+    def test_winsor_p95_edge_case_parity_across_all_packers(self):
+        from brain import gaia_bus
+        from kernel.trit_mcp.trit_mcp_server import NativeTritBridge
+
+        tk = NativeTritBridge()
+        edge_vectors = [
+            [0.0, 0.0, 0.0, 0.0],
+            [0.0],
+            [0.0, 0.0, 0.0],
+            [1e-11, -2e-11, 5e-12, 0.0],
+            [0.5],
+            [0.5, -0.5],
+            [0.5, -0.5, 0.1],
+            [0.1, -0.2, 0.9, -0.4, 0.3],
+            [1.0, -2.0, 0.5, 0.0, -0.7, 3.5, 0.2],
+            [0.04, 0.65, 8.2, -0.02, -0.08, 0.72, 8.9, 0.05, -1.3, 0.4, 2.1, -0.6, 0.9],
+        ]
+        for vec in edge_vectors:
+            a = tsf.score(vec)
+            b = fsd_drive_rail._pack_trit_i2s(vec)
+            c = gaia_bus.junior_absmean(vec, winsor_p95=True)
+            d = tk.winsor_p95_pack(vec)
+            self.assertEqual(a["trits"], b["trits"], f"tsf vs fsd trits: {vec}")
+            self.assertEqual(a["trits"], c["trits"], f"tsf vs gaia trits: {vec}")
+            self.assertEqual(a["i2s_hex"], b["i2s_hex"], f"tsf vs fsd hex: {vec}")
+            self.assertEqual(a["i2s_hex"], c["i2s_hex"], f"tsf vs gaia hex: {vec}")
+            self.assertEqual(a["i2s_hex"], d["i2s_hex"], f"tsf vs trit_mcp hex: {vec}")
+        zero_a = tsf.score([0.0, 0.0, 0.0, 0.0])
+        zero_b = fsd_drive_rail._pack_trit_i2s([0.0, 0.0, 0.0, 0.0])
+        zero_c = gaia_bus.junior_absmean([0.0, 0.0, 0.0, 0.0], winsor_p95=True)
+        self.assertEqual(zero_a["gamma"], 0.0)
+        self.assertEqual(zero_b["scale"], 0.0)
+        self.assertEqual(zero_c["scale"], 0.0)
+        self.assertEqual(zero_a["i2s_hex"], "00")
+
+
 if __name__ == "__main__":
     unittest.main()

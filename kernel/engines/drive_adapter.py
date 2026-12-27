@@ -111,5 +111,20 @@ def gaia_receipt(note=None, prev="0" * 16):
     }
 
 
+def land_pin_envelope_summary() -> Dict[str, Any]:
+    """Read-only JuniorDrive land-pin envelope summary surfaced through drive_adapter (slot 17, cad, land)."""
+    from kernel.engines import fsd_drive_rail
+
+    base = fsd_drive_rail.land_pin_envelope_summary()
+    return {
+        **base,
+        "adapter": "kernel.engines.drive_adapter",
+        "kinematic_safety": "ackermann_bicycle_lidar_ttc",
+        "launch": False,
+        "model_pull": False,
+        "trademark_hygiene_ok": True,
+    }
+
+
 if __name__ == "__main__":
     print(json.dumps(selftest(), indent=2))

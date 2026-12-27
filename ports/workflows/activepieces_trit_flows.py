@@ -379,6 +379,76 @@ class ActivepiecesTritHub:
             "doctor_readiness": _doctor_act,
         }
 
+        # 9. piece:pin-registry-envelope (25-module pin_registry + land_pin_envelope + sea_domain_envelope + trit_score_filter)
+        def _pin_registry_status_act(_args: Dict[str, Any]) -> Dict[str, Any]:
+            from kernel.ui import desktop_server
+
+            st = desktop_server.build_trit_status()
+            runtimes = {
+                str(r.get("runtime")): int(r.get("module_count", 0))
+                for r in (st.get("runtime_details") or [])
+                if isinstance(r, dict)
+            }
+            return {
+                "ok": bool(st.get("ok")) and sum(runtimes.values()) == 25 and st.get("sea_slot_present") is False,
+                "module_count": sum(runtimes.values()),
+                "runtimes": runtimes,
+                "sea_slot_present": bool(st.get("sea_slot_present")),
+                "read_only": True,
+            }
+
+        def _land_pin_envelope_act(_args: Dict[str, Any]) -> Dict[str, Any]:
+            from kernel.engines import drive_adapter
+
+            env = drive_adapter.land_pin_envelope_summary()
+            return {
+                "ok": bool(env.get("canonical_i2s_parity") and bool(env.get("trademark_hygiene_ok"))),
+                "repo": env.get("repo"),
+                "slot": env.get("slot"),
+                "domain": env.get("domain"),
+                "runtime": env.get("runtime"),
+                "canonical_i2s_parity": bool(env.get("canonical_i2s_parity")),
+                "sample_i2s_hex": env.get("sample_i2s_hex"),
+                "trademark_hygiene_ok": bool(env.get("trademark_hygiene_ok")),
+                "read_only": True,
+            }
+
+        def _sea_domain_envelope_act(_args: Dict[str, Any]) -> Dict[str, Any]:
+            from kernel.bench import sea_domain_envelope
+
+            env = sea_domain_envelope.execute()
+            return {
+                "ok": bool(env.get("ok") and env.get("registry_slot") is False),
+                "domain": env.get("domain"),
+                "registry_slot": env.get("registry_slot"),
+                "layer_used": env.get("layer_used"),
+                "close": env.get("close"),
+                "ledger_close": env.get("ledger_close"),
+                "read_only": True,
+            }
+
+        def _trit_score_filter_act(args: Dict[str, Any]) -> Dict[str, Any]:
+            from kernel.bench import trit_score_filter
+
+            domain = str(args.get("domain", "land"))
+            res = trit_score_filter.execute(domain)
+            return {
+                "ok": bool(res.get("ok") and res.get("parity_vs_l0", {}).get("exact")),
+                "domain": domain,
+                "kept": res.get("kept"),
+                "total": res.get("total"),
+                "dropped": res.get("dropped"),
+                "close": res.get("close"),
+                "read_only": True,
+            }
+
+        self.pieces["piece:pin-registry-envelope"] = {
+            "pin_registry_status": _pin_registry_status_act,
+            "land_pin_envelope": _land_pin_envelope_act,
+            "sea_domain_envelope": _sea_domain_envelope_act,
+            "trit_score_filter": _trit_score_filter_act,
+        }
+
     def _register_builtin_flows(self) -> None:
         self.flows = {
             "4b_trit_automation": {
@@ -455,6 +525,27 @@ class ActivepiecesTritHub:
                     ("piece:touring-sea-federation", "calendar_et_slot", {"slot": "Audit", "et_hhmm": "16:45"}),
                     ("piece:touring-sea-federation", "envelope_worker_check", {"head_id": "i2sd_packer", "governor_state": "NOMINAL"}),
                     ("piece:touring-sea-federation", "doctor_readiness", {}),
+                ],
+            },
+            "pin_registry_land_sea_envelope": {
+                "description": "Read-only 25-module pin_registry, JuniorDrive land_pin_envelope, sea_domain_envelope, and canonical Winsor-P95 trit_score_filter check.",
+                "trigger_type": "mcp_tool_call",
+                "touches_quant": False,
+                "steps": [
+                    ("piece:pin-registry-envelope", "pin_registry_status", {}),
+                    ("piece:pin-registry-envelope", "land_pin_envelope", {}),
+                    ("piece:pin-registry-envelope", "sea_domain_envelope", {}),
+                    ("piece:pin-registry-envelope", "trit_score_filter", {"domain": "land"}),
+                ],
+            },
+            "pin_registry_quant_guarded_score": {
+                "description": "Quant-window guarded (07:05-09:05 ET) pin_registry + canonical Winsor-P95 trit_score_filter flow.",
+                "trigger_type": "mcp_tool_call",
+                "touches_quant": True,
+                "steps": [
+                    ("piece:pin-registry-envelope", "pin_registry_status", {}),
+                    ("piece:pin-registry-envelope", "trit_score_filter", {"domain": "land"}),
+                    ("piece:pin-registry-envelope", "trit_score_filter", {"domain": "sea"}),
                 ],
             },
         }
@@ -588,6 +679,16 @@ class ActivepiecesTritHub:
                 },
             }
         )
+        tools.append(
+            {
+                "name": "ap_piece_pin_registry_envelope",
+                "description": "Activepieces piece:pin-registry-envelope read-only 25-module pin_registry + land_pin + sea_domain + trit_score summary.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {"domain": {"type": "string"}},
+                },
+            }
+        )
         return tools
 
     def call_mcp_tool(self, tool_name: str, arguments: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
@@ -608,6 +709,15 @@ class ActivepiecesTritHub:
             return self.pieces["piece:touring-sea-federation"]["touring_sea_cycle"](args)
         if tool_name == "ap_piece_calendar_et_slot":
             return self.pieces["piece:touring-sea-federation"]["calendar_et_slot"](args)
+        if tool_name == "ap_piece_pin_registry_envelope":
+            return {
+                "ok": True,
+                "read_only": True,
+                "pin_registry": self.pieces["piece:pin-registry-envelope"]["pin_registry_status"](args),
+                "land_pin": self.pieces["piece:pin-registry-envelope"]["land_pin_envelope"](args),
+                "sea_domain": self.pieces["piece:pin-registry-envelope"]["sea_domain_envelope"](args),
+                "trit_score": self.pieces["piece:pin-registry-envelope"]["trit_score_filter"](args),
+            }
         raise ValueError(f"Unknown Activepieces MCP tool: {tool_name}")
 
 
@@ -620,7 +730,7 @@ def selftest() -> Dict[str, Any]:
         md.mkdir(parents=True)
         vd.mkdir(parents=True)
         hub = ActivepiecesTritHub(mesh_dir=md, vault_dir=vd, write_ledger=True)
-        assert len(hub.pieces) == 8
+        assert len(hub.pieces) == 9
 
         # 1. Non-quant flow runs even inside 07:30 ET window
         r_calc = hub.run_flow("calc_vault_sync", trigger_type="schedule_et", et_hhmm="07:30")

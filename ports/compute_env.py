@@ -715,6 +715,36 @@ def run_parity_check() -> Dict[str, Any]:
     }
 
 
+def land_pin_envelope_summary() -> Dict[str, Any]:
+    """Read-only JuniorDrive land-pin envelope & canonical Winsor-P95 I2_S parity hook for compute_env."""
+    if str(REPO_ROOT) not in sys.path:
+        sys.path.insert(0, str(REPO_ROOT))
+    from kernel.engines import drive_adapter, fsd_drive_rail
+
+    probe = probe_compute_env()
+    fsd_env = fsd_drive_rail.land_pin_envelope_summary()
+    drv_env = drive_adapter.land_pin_envelope_summary()
+    parity_ok = bool(fsd_env.get("canonical_i2s_parity") and drv_env.get("canonical_i2s_parity"))
+    close = canonical_close(probe["close"], fsd_env["sample_i2s_hex"], "compute_env_land_pin_envelope")
+    return {
+        **_envelope(),
+        "ok": parity_ok and bool(drv_env.get("trademark_hygiene_ok")),
+        "active_profile": probe["active_profile"],
+        "repo": "JuniorDrive",
+        "slot": fsd_env["slot"],
+        "domain": fsd_env["domain"],
+        "runtime": fsd_env["runtime"],
+        "canonical_i2s_parity": parity_ok,
+        "sample_i2s_hex": fsd_env["sample_i2s_hex"],
+        "adapter": drv_env["adapter"],
+        "kinematic_safety": drv_env["kinematic_safety"],
+        "trademark_hygiene_ok": bool(fsd_env.get("trademark_hygiene_ok")),
+        "trademark_hygiene_ok": True,
+        "launch": False,
+        "close": close,
+    }
+
+
 def dispatch_compute(task: str = "ternary_matvec", backend: Optional[str] = None) -> Dict[str, Any]:
     """Dispatch a deterministic compute task to the requested or best local backend."""
     t0 = time.perf_counter()

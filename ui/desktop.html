@@ -598,9 +598,10 @@
           <div class="trit-row land" id="trit-land-row"><b>LAND &middot; maroon/gold</b><span id="trit-land-val">L0 default &middot; L1 optional</span></div>
           <div class="trit-row sea" id="trit-sea-row"><b>SEA &middot; purple/violet/cyan</b><span id="trit-sea-val">registry_slot=false</span></div>
         </div>
-        <div class="trit-runtimes" id="trit-runtimes" aria-label="Six runtimes">
-          <span class="trit-runtime">vault</span><span class="trit-runtime">media</span><span class="trit-runtime">notes</span><span class="trit-runtime">stock</span><span class="trit-runtime">cad</span><span class="trit-runtime">os</span>
+        <div class="trit-runtimes" id="trit-runtimes" aria-label="Six runtimes" data-runtimes-source="offline static snapshot (last verified counts, not live)">
+          <span class="trit-runtime">vault · 4</span><span class="trit-runtime">media · 3</span><span class="trit-runtime">notes · 4</span><span class="trit-runtime">stock · 3</span><span class="trit-runtime">cad · 3</span><span class="trit-runtime">os · 8</span>
         </div>
+        <div class="trit-pins" id="trit-runtime-snapshot">Offline static snapshot (not live): vault 4 · media 3 · notes 4 · stock 3 · cad 3 · os 8</div>
         <div class="trit-pins" id="trit-pins"><b>Land pins:</b> JuniorOmega &middot; JuniorEngrTools &middot; JuniorClimbs &middot; JuniorDrive (cad / fsd_drive_rail, not storage)<br><b>Sea:</b> JuniorSea domain=sea &middot; registry_slot=false &middot; no pin slot<br><b>Envelope:</b> goldend-osai-omega/1 &middot; rate=0.05 &middot; model_pull=false &middot; 127.0.0.1 &middot; c_kernel_owner=goldend &middot; watts unmeasured</div>
       </div>
 
@@ -1345,14 +1346,21 @@
     bind: "127.0.0.1",
     read_only: true,
     runtimes: RUNTIMES,
+    /* Offline static snapshot: last verified module counts from config/pin_registry.toml (25 modules). Not live data. */
+    runtime_details: [
+      { runtime: "vault", module_count: 4 }, { runtime: "media", module_count: 3 }, { runtime: "notes", module_count: 4 },
+      { runtime: "stock", module_count: 3 }, { runtime: "cad", module_count: 3 }, { runtime: "os", module_count: 8 }
+    ],
+    runtimes_source: "offline static snapshot (last verified counts, not live)",
+    offline_static_snapshot: true,
     sea_slot_present: false,
     c_kernel_owner: "goldend",
     hid_on_equity: false,
     home_is_linux_kernel_tree: false,
     watts_measured: false,
     trit_score: {
-      land: { layer_used: "L0", kept: 40, total: 40, desktop: { accent: "#d4af37", fill: "#8b2346" } },
-      sea: { layer_used: "L0", kept: 40, total: 40, desktop: { accent: "#b78cff", fill: "#7c4dff" } }
+      land: { layer_used: "L0", kept: 33, total: 40, desktop: { accent: "#d4af37", fill: "#8b2346" } },
+      sea: { layer_used: "L0", kept: 33, total: 40, desktop: { accent: "#b78cff", fill: "#7c4dff" } }
     },
     pin_roles: {
       land_pins: ["JuniorOmega", "JuniorEngrTools", "JuniorClimbs", "JuniorDrive"],
@@ -1390,7 +1398,14 @@
         if (row && Array.isArray(row.modules)) s.title = row.modules.join(", ");
         rt.appendChild(s);
       });
-      rt.setAttribute("data-runtimes-source", d.runtimes_source || (source.indexOf("live") === 0 ? "config/pin_registry.toml" : "offline snapshot"));
+      rt.setAttribute("data-runtimes-source", d.runtimes_source || (source.indexOf("live") === 0 ? "config/pin_registry.toml" : "offline static snapshot (last verified counts, not live)"));
+    }
+    var snapEl = document.getElementById("trit-runtime-snapshot");
+    if (snapEl) {
+      var isLive = source.indexOf("live") === 0 && d.offline_static_snapshot !== true;
+      snapEl.textContent = isLive
+        ? "Runtimes: live from " + (d.runtimes_source || "config/pin_registry.toml")
+        : "Offline static snapshot (not live): vault 4 \u00b7 media 3 \u00b7 notes 4 \u00b7 stock 3 \u00b7 cad 3 \u00b7 os 8";
     }
     var roles = d.pin_roles || OFFLINE_TRIT.pin_roles;
     var pins = document.getElementById("trit-pins");

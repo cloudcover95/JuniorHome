@@ -739,6 +739,136 @@ def build_durable_autonomy_maintenance_steps(mesh_dir: Path, vault_dir: Path) ->
     ]
 
 
+def build_pin_registry_trit_envelope_steps(mesh_dir: Path, vault_dir: Path) -> List[ActivitySpec]:
+    """Durable Temporal workflow for 25-module pin_registry + trit_score_filter + sea_domain_envelope."""
+
+    def _pin_registry_health(_ctx: Dict[str, Any]) -> Dict[str, Any]:
+        from kernel.ui import desktop_server
+
+        st = desktop_server.build_trit_status()
+        runtimes = {
+            str(r.get("runtime")): int(r.get("module_count", 0))
+            for r in (st.get("runtime_details") or [])
+            if isinstance(r, dict)
+        }
+        total_modules = sum(runtimes.values())
+        return {
+            "ok": bool(st.get("ok")) and total_modules == 25 and st.get("sea_slot_present") is False,
+            "module_count": total_modules,
+            "runtimes": runtimes,
+            "sea_slot_present": bool(st.get("sea_slot_present")),
+            "source": st.get("source"),
+        }
+
+    def _trit_score_filter_step(_ctx: Dict[str, Any]) -> Dict[str, Any]:
+        from kernel.bench import trit_score_filter
+
+        land = trit_score_filter.execute("land")
+        sea = trit_score_filter.execute("sea")
+        return {
+            "ok": bool(land.get("ok") and sea.get("ok") and land.get("parity_vs_l0", {}).get("exact")),
+            "kept": land.get("kept"),
+            "total": land.get("total"),
+            "dropped": land.get("dropped"),
+            "land_close": land.get("close"),
+            "sea_close": sea.get("close"),
+            "layer_used": land.get("layer_used"),
+        }
+
+    def _sea_domain_envelope_step(_ctx: Dict[str, Any]) -> Dict[str, Any]:
+        from kernel.bench import sea_domain_envelope
+
+        env = sea_domain_envelope.execute()
+        return {
+            "ok": bool(env.get("ok") and env.get("registry_slot") is False),
+            "domain": env.get("domain"),
+            "registry_slot": env.get("registry_slot"),
+            "layer_used": env.get("layer_used"),
+            "close": env.get("close"),
+            "ledger_close": env.get("ledger_close"),
+        }
+
+    def _obsidian_pin_envelope_seal(ctx: Dict[str, Any]) -> Dict[str, Any]:
+        reg = ctx["results"]["pin_registry_health"]
+        tsf = ctx["results"]["trit_score_filter_land_sea"]
+        sea = ctx["results"]["sea_domain_envelope_probe"]
+        prev = str(tsf.get("sea_close") or ("0" * 16))
+        note = (
+            f"receipt: temporal_pin_registry_envelope | modules={reg['module_count']} "
+            f"| sea_slot={reg['sea_slot_present']} | trit={tsf['kept']}/{tsf['total']} "
+            f"| land={tsf['land_close']} | sea={sea['ledger_close']} | rate={RATE}"
+        )
+        pk = junior_absmean(text_to_fieldcore_vec(note, N_DIM))
+        close = canonical_close(prev, pk["i2s_hex"], note)
+        return {
+            "ok": bool(reg["ok"] and tsf["ok"] and sea["ok"]),
+            "prev": prev,
+            "i2s_hex": pk["i2s_hex"],
+            "note": note,
+            "close": close,
+            "mesh_dir": str(mesh_dir),
+            "vault_dir": str(vault_dir),
+        }
+
+    return [
+        ActivitySpec("pin_registry_health", _pin_registry_health),
+        ActivitySpec("trit_score_filter_land_sea", _trit_score_filter_step),
+        ActivitySpec("sea_domain_envelope_probe", _sea_domain_envelope_step),
+        ActivitySpec("obsidian_pin_envelope_seal", _obsidian_pin_envelope_seal),
+    ]
+
+
+def run_pin_registry_durable_envelope(
+    db_path: Path,
+    mesh_dir: Optional[Path] = None,
+    vault_dir: Optional[Path] = None,
+    workflow_id: str = "wf-pin-registry-envelope",
+) -> Dict[str, Any]:
+    """Execute & deterministically replay the 25-module pin_registry + trit_score + sea_domain_envelope workflow on SQLite WAL."""
+    md = mesh_dir or (db_path.parent / "mesh")
+    vd = vault_dir or (db_path.parent / "vault")
+    md.mkdir(parents=True, exist_ok=True)
+    vd.mkdir(parents=True, exist_ok=True)
+    eng = TemporalTritEngine(db_path, mesh_dir=md, write_ledger=False)
+    try:
+        wal_mode = str(eng.conn.execute("PRAGMA journal_mode").fetchone()[0]).lower()
+        steps = build_pin_registry_trit_envelope_steps(md, vd)
+        inp = {"workflow": "pin_registry_trit_envelope", "protocol": PROTOCOL, "rate": RATE}
+        r1 = eng.execute_workflow(workflow_id, "durable_pin_registry_trit_envelope", inp, steps)
+        r2 = eng.execute_workflow(workflow_id, "durable_pin_registry_trit_envelope", inp, steps)
+        chain = eng.verify_event_chain(workflow_id)
+        seal = r1["results"]["obsidian_pin_envelope_seal"]
+        return {
+            "protocol": PROTOCOL,
+            "rate": RATE,
+            "bind": BIND_HOST,
+            "ok": bool(
+                r1["ok"]
+                and r2["ok"]
+                and wal_mode == "wal"
+                and len(r2["replayed_steps"]) == len(steps)
+                and len(r2["executed_steps"]) == 0
+                and int(r1["replay_ham_pq_drift"]) == 0
+                and int(r2["replay_ham_pq_drift"]) == 0
+                and chain["ok"]
+            ),
+            "journal_mode": wal_mode,
+            "workflow_id": workflow_id,
+            "executed_steps": len(r1["executed_steps"]),
+            "replayed_steps": len(r2["replayed_steps"]),
+            "ham_pq_drift": max(int(r1["replay_ham_pq_drift"]), int(r2["replay_ham_pq_drift"])),
+            "event_chain_ok": bool(chain["ok"]),
+            "event_count": int(chain["events_checked"]),
+            "pin_registry": r1["results"]["pin_registry_health"],
+            "trit_score": r1["results"]["trit_score_filter_land_sea"],
+            "sea_envelope": r1["results"]["sea_domain_envelope_probe"],
+            "close": seal["close"],
+            "note": seal["note"],
+        }
+    finally:
+        eng.close_db()
+
+
 def selftest() -> Dict[str, Any]:
     probe = probe_temporal_loopback()
     with tempfile.TemporaryDirectory() as td:

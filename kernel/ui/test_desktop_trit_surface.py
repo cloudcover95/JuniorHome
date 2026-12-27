@@ -156,9 +156,20 @@ class DesktopTritSurfaceTests(unittest.TestCase):
         self.assertIn('location.protocol === "file:"', self.html)
         self.assertIn("OFFLINE_TRIT", self.html)
         for rt in RUNTIMES:
-            self.assertIn(f'<span class="trit-runtime">{rt}</span>', self.html)
+            self.assertRegex(self.html, rf'<span class="trit-runtime">{rt}(?: · \d+)?</span>')
         self.assertIn("not storage", self.html)
         self.assertIn("registry_slot=false", self.html)
+
+    def test_offline_static_runtime_snapshot(self):
+        counts = {"vault": 4, "media": 3, "notes": 4, "stock": 3, "cad": 3, "os": 8}
+        for rt, n in counts.items():
+            self.assertIn(f'<span class="trit-runtime">{rt} · {n}</span>', self.html)
+            self.assertIn(f'{{ runtime: "{rt}", module_count: {n} }}', self.html)
+        self.assertIn('id="trit-runtime-snapshot"', self.html)
+        self.assertIn("Offline static snapshot (not live): vault 4 · media 3 · notes 4 · stock 3 · cad 3 · os 8", self.html)
+        self.assertIn("offline static snapshot (last verified counts, not live)", self.html)
+        self.assertIn("offline_static_snapshot: true", self.html)
+        self.assertIn("kept: 33, total: 40", self.html)
 
     def test_existing_ids_preserved(self):
         for req_id in ('id="svd-canvas"', 'id="eff-canvas"', 'id="pwr-canvas"', 'id="calendar-table"',

@@ -43,7 +43,8 @@ Next on this track (after the order above, not instead of it):
 ## Trit score / filter / compile (2026-12-27)
 
 See `docs/ROBOTICS_OPEN_SOURCE_REPORT_20261227.md` and `docs/TRIT_SCORE_ROADMAP.md`.
-Module: `kernel/bench/trit_score_filter.py`. Selftest PASS. Land close `0e01ba92eb980189`, sea close `7e8c290d8e34323d`.
+Module: `kernel/bench/trit_score_filter.py`. Selftest PASS (canonical Winsor-P95 I2_S, 33/40 kept, 7 dropped, chained `obsidian_ledger` closes). Land close `8328162180324b3d`, sea close `a310437101d52562`.
+Pin-registry production integration (25 modules, 6 runtimes, `sea_slot_present=false`): wired across `GET /api/trit/status` / `/api/trit-score/status`, `ui/desktop.html` (live + offline `file://` static snapshot), `ports/mcp_os_mce_rail.py` (`trinity_trit_score`), `ports/telemetry_rail.py` (`trit_score_span` + `trit_score_receipt --trit-score`), `ports/workflows/temporal_trit_durable.py` (SQLite WAL + zero-drift replay), `ports/workflows/activepieces_trit_flows.py` (`piece:pin-registry-envelope` + `ap_*` MCP tools + 07:05–09:05 ET quant-window guard), `ports/landsea_bridge.py` (`sea_envelope_summary`), and `kernel/engines/fsd_drive_rail.py` / `drive_adapter.py` / `ports/compute_env.py` (`land_pin_envelope_summary`, slot 17).
 Desktop tokens from `ui/desktop.html`: land maroon/gold, sea purple/violet/cyan. No Gemini weight pull.
 
 ## Facets x Engine Architecture (2026-12-27)
@@ -82,4 +83,4 @@ Next:
 1. SceneForge P3: read-only `GET /api/sceneforge/scene` + console preview, keeping legacy panels.
 2. SceneForge federation parity against FrameForge / JuniorLand / JuniorSea when co-checked-out.
 3. SceneForge P4 after the JuniorGOOS package profiles settle.
-4. Trit score phase 1: read-only desktop payload from `kernel/bench/trit_score_filter.py`. No HTML rewrite.
+4. Trit score & pin-registry phase 1-2: complete (read-only desktop payload + offline `file://` snapshot, `trinity_trit_score` MCP, `telemetry_rail --trit-score`, Temporal SQLite WAL durable replay, Activepieces `ap_*` MCP + quant-window guard, and `LandvsSea` / `JuniorDrive` slot 17 parity).

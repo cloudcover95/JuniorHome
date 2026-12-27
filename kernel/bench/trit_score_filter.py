@@ -49,17 +49,22 @@ def score(xs: list[float]) -> dict[str, Any]:
     pad = (4 - (n_orig % 4)) % 4
     padded = vals + ([0.0] * pad if pad else [])
     abs_sorted = sorted(abs(v) for v in padded)
-    tau = abs_sorted[max(0, int(0.95 * (len(abs_sorted) - 1)))] or 1.0
+    tau = abs_sorted[max(0, int(0.95 * (len(abs_sorted) - 1)))]
     clipped = [max(-tau, min(tau, v)) for v in padded]
-    gamma = (sum(abs(v) for v in clipped) / len(clipped)) or 1.0
-    thresh = 0.5 * gamma
-    trits_padded = [1 if v > thresh else (-1 if v < -thresh else 0) for v in clipped]
-    packed = bytearray(len(trits_padded) // 4)
-    for b in range(len(packed)):
-        acc = 0
-        for k in range(4):
-            acc |= _I2S_ENC[trits_padded[(b << 2) + k]] << (k << 1)
-        packed[b] = acc
+    gamma = sum(abs(v) for v in clipped) / len(clipped)
+    if gamma < 1e-9:
+        gamma = 0.0
+        trits_padded = [0] * len(clipped)
+        packed = bytearray(len(trits_padded) // 4)
+    else:
+        thresh = 0.5 * gamma
+        trits_padded = [1 if v > thresh else (-1 if v < -thresh else 0) for v in clipped]
+        packed = bytearray(len(trits_padded) // 4)
+        for b in range(len(packed)):
+            acc = 0
+            for k in range(4):
+                acc |= _I2S_ENC[trits_padded[(b << 2) + k]] << (k << 1)
+            packed[b] = acc
     trits = trits_padded[:n_orig]
     nz = sum(t != 0 for t in trits)
     energy = nz / n_orig

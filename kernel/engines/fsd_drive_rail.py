@@ -34,21 +34,28 @@ DEFAULT_SYNTHETIC_ROWS = [
 
 def _pack_trit_i2s(values: List[float]) -> Dict[str, Any]:
     vals = [float(v) for v in values]
+    if not vals:
+        return {"scale": 0.0, "trits": [], "i2s_hex": ""}
     pad = (4 - (len(vals) % 4)) % 4
     if pad:
         vals.extend([0.0] * pad)
     abs_sorted = sorted(abs(x) for x in vals)
-    cap = abs_sorted[int(0.95 * (len(abs_sorted) - 1))] or 1.0
+    cap = abs_sorted[int(0.95 * (len(abs_sorted) - 1))]
     clipped = [max(-cap, min(cap, x)) for x in vals]
-    scale = (sum(abs(x) for x in clipped) / len(clipped)) or 1.0
-    thresh = 0.5 * scale
-    trits = [1 if x > thresh else (-1 if x < -thresh else 0) for x in clipped]
-    packed = bytearray(len(trits) // 4)
-    for b in range(len(packed)):
-        acc = 0
-        for k in range(4):
-            acc |= _I2S_ENC[trits[(b << 2) + k]] << (k << 1)
-        packed[b] = acc
+    scale = sum(abs(x) for x in clipped) / len(clipped)
+    if scale < 1e-9:
+        scale = 0.0
+        trits = [0] * len(clipped)
+        packed = bytearray(len(trits) // 4)
+    else:
+        thresh = 0.5 * scale
+        trits = [1 if x > thresh else (-1 if x < -thresh else 0) for x in clipped]
+        packed = bytearray(len(trits) // 4)
+        for b in range(len(packed)):
+            acc = 0
+            for k in range(4):
+                acc |= _I2S_ENC[trits[(b << 2) + k]] << (k << 1)
+            packed[b] = acc
     return {"scale": round(scale, 6), "trits": trits[: len(values)], "i2s_hex": bytes(packed).hex()}
 
 

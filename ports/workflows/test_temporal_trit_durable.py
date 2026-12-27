@@ -81,5 +81,23 @@ class TestPack4bFallback(unittest.TestCase):
         self.assertEqual(r["probe"]["host"], "127.0.0.1")
 
 
+    def test_pin_registry_durable_envelope_wal_and_zero_drift_replay(self):
+        import tempfile
+        from ports.workflows.temporal_trit_durable import run_pin_registry_durable_envelope
+
+        with tempfile.TemporaryDirectory() as td:
+            res = run_pin_registry_durable_envelope(Path(td) / "pin_envelope.sqlite3")
+            self.assertIs(res["ok"], True)
+            self.assertEqual(res["journal_mode"], "wal")
+            self.assertEqual(res["executed_steps"], 4)
+            self.assertEqual(res["replayed_steps"], 4)
+            self.assertEqual(res["ham_pq_drift"], 0)
+            self.assertIs(res["event_chain_ok"], True)
+            self.assertEqual(res["pin_registry"]["module_count"], 25)
+            self.assertIs(res["pin_registry"]["sea_slot_present"], False)
+            self.assertIs(res["sea_envelope"]["registry_slot"], False)
+            self.assertEqual(len(res["close"]), 16)
+
+
 if __name__ == "__main__":
     unittest.main()
