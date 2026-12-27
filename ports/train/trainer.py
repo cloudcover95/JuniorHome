@@ -380,13 +380,29 @@ def train_loop(
     ckpt_every: int = 50,
     seed: int = 42,
     weights: dict | None = None,
+    schedule_steps: int | None = None,
+    step_offset: int = 0,
+    opt: AdamW | None = None,
 ) -> dict:
-    """Run ternary-aware training with wall-clock cap and regular checkpointing."""
+    """Run ternary-aware training with wall-clock cap and regular checkpointing.
+
+    Cosine denominator is schedule_steps (default max_steps). When the wall
+    cap binds first (max_seconds with max_steps huge), the denominator is
+    recalibrated from measured step time so LR actually decays to min_lr
+    instead of staying at max_lr for the whole run.
+
+    Continuous schedule across chunked calls (e.g. alternating STE/JEPA
+    phases): pass step_offset=steps already done and schedule_steps=total
+    planned, plus the same opt object to persist AdamW moments/step_num.
+    LR then follows one cosine over the whole run instead of restarting
+    warmup+cosine per chunk. Defaults preserve prior behaviour exactly.
+    """
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     if weights is None:
         weights = init_latent_weights(cfg, seed=seed)
-    opt = AdamW(weights, lr=max_lr, weight_decay=0.01)
+    if opt is None:
+        opt = AdamW(weights, lr=max_lr, weight_decay=0.01)
     rng = np.random.default_rng(seed + 1)
 
     t_start = time.perf_counter()
@@ -399,12 +415,19 @@ def train_loop(
     history.append({"step": 0, "tokens": 0, "train_loss": None, "val_loss": round(val0, 4), "val_ppl": round(math.exp(min(val0, 50.0)), 2), "elapsed_s": 0.0})
     best_val = val0
 
+    sched = schedule_steps if schedule_steps is not None else max_steps
     step = 0
     for step in range(1, max_steps + 1):
-        if (time.perf_counter() - t_start) >= max_seconds:
+        elapsed_pre = time.perf_counter() - t_start
+        if elapsed_pre >= max_seconds:
             step -= 1
             break
-        lr = cosine_lr(step - 1, max_steps, max_lr, min_lr, warmup_steps)
+        if schedule_steps is None and step > warmup_steps and elapsed_pre > 0:
+            # Wall-cap recalibration: steps achievable inside max_seconds.
+            est_total = int((step - 1) * max_seconds / elapsed_pre)
+            if warmup_steps < est_total < sched:
+                sched = est_total
+        lr = cosine_lr(step_offset + step - 1, sched, max_lr, min_lr, warmup_steps)
         xb, yb = sample_batch(train_tokens, batch_size, seq_len, rng)
         t_loss, grads = loss_and_grads(cfg, weights, xb, yb, quantize=True)
         gnorm = opt.step(weights, grads, lr=lr, max_grad_norm=1.0)
@@ -442,6 +465,9 @@ def train_loop(
         "protocol": PROTOCOL,
         "param_count": cfg.param_count(),
         "steps_completed": step,
+        "step_offset": step_offset,
+        "opt_step_num": opt.step_num,
+        "schedule_steps": sched,
         "tokens_seen": tokens_seen,
         "elapsed_s": round(total_elapsed, 2),
         "train_tok_per_s": round(tokens_seen / max(total_elapsed, 1e-9), 2),
@@ -451,3 +477,53 @@ def train_loop(
     }
     (out / "train_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     return summary
+
+
+# --- Additive canonical bridge (goldend-osai-omega/1) -----------------------
+# Hash-seal receipt only: mint/socket/fetch/model_pull/ue5_launch stay False,
+# rate 0.05, loopback doctrine unchanged, no network, no ledger write.
+
+def gaia_receipt(note=None, prev="0" * 16):
+    """Deterministic Goldend receipt for this module via brain.gaia_bus.
+
+    text_to_fieldcore_vec -> junior_absmean (Winsor-P95 I2_S pack) ->
+    canonical_close(prev, pack_hex, structured note). prev defaults to the
+    genesis tip "0" * 16; the structured note is always >= 12 chars.
+    """
+    import sys
+    from pathlib import Path as _Path
+
+    try:
+        from brain.gaia_bus import (
+            BIND_HOST, FLAGS, PROTOCOL as _PROTOCOL, RATE,
+            canonical_close, junior_absmean, text_to_fieldcore_vec,
+        )
+    except ImportError:  # direct-script use: repo root not yet on sys.path
+        _root = str(_Path(__file__).resolve().parents[2])
+        if _root not in sys.path:
+            sys.path.insert(0, _root)
+        from brain.gaia_bus import (
+            BIND_HOST, FLAGS, PROTOCOL as _PROTOCOL, RATE,
+            canonical_close, junior_absmean, text_to_fieldcore_vec,
+        )
+    _signal = "ports.train.trainer ternary-aware STE trainer protocol=goldend-osai-omega/1 rate=0.05"
+    _pack = junior_absmean(text_to_fieldcore_vec(_signal))
+    _note = "ports.train.trainer gaia_receipt i2s=" + _pack["i2s_hex"]
+    if note:
+        _note = _note + " " + str(note)
+    assert len(_note) >= 12
+    return {
+        "protocol": _PROTOCOL,
+        "module": "ports.train.trainer",
+        "rate": RATE,
+        "bind_host": BIND_HOST,
+        "flags": {k: FLAGS[k] for k in
+                  ("mint", "socket", "fetch", "model_pull", "ue5_launch")},
+        "prev": prev,
+        "note": _note,
+        "pack": {"i2s_hex": _pack["i2s_hex"], "scale": _pack["scale"],
+                 "energy": _pack["energy"], "active": _pack["active"],
+                 "n": _pack["n"], "tier": _pack["tier"]},
+        "pack_hex": _pack["i2s_hex"],
+        "close": canonical_close(prev, _pack["i2s_hex"], _note),
+    }

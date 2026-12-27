@@ -87,3 +87,23 @@ def test_ste_quantized_training_reduces_loss_and_checkpoints():
         assert cfg2 == cfg
         assert meta2["step"] == 25
         assert np.allclose(w2["tok_emb"], weights["tok_emb"])
+
+
+def test_cosine_lr_wall_cap_decays():
+    """Regression: max_steps=100000 + wall cap left LR at max_lr (2026-12-26
+    train run). Denominator must recalibrate so final LR approaches min_lr."""
+    from ports.train import cosine_lr, train_loop
+    assert cosine_lr(0, 300, 3e-3, 3e-4, 20) < 3e-3
+    assert abs(cosine_lr(300, 300, 3e-3, 3e-4, 20) - 3e-4) < 1e-12
+    cfg = ModelConfig(vocab_size=64, dim=32, n_layers=2, n_heads=2,
+                      n_kv_heads=1, ffn_dim=64, max_seq_len=32,
+                      tie_embeddings=True)
+    rng = np.random.default_rng(3)
+    toks = rng.integers(0, 64, size=8192, dtype=np.int64)
+    with tempfile.TemporaryDirectory() as td:
+        s = train_loop(cfg, toks, toks, td, max_steps=100000, max_seconds=3.0,
+                       batch_size=2, seq_len=32, warmup_steps=5, eval_every=10)
+    assert s["steps_completed"] < 100000
+    assert s["schedule_steps"] < 100000, s["schedule_steps"]
+    lrs = [h["lr"] for h in s["history"] if h.get("lr") is not None]
+    assert lrs and lrs[-1] < 0.5 * 3e-3, lrs

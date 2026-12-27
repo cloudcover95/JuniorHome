@@ -77,9 +77,14 @@ def probe_activepieces_loopback(host: str = BIND_HOST, port: int = ACTIVEPIECES_
 
 def is_in_quant_window_et(hhmm: Optional[str] = None) -> bool:
     """Return True if supplied (or current ET) HH:MM falls inside 07:05-09:05 ET quant lock."""
-    if hhmm:
+    if hhmm is not None:
         parts = hhmm.strip().split(":")
-        mins = int(parts[0]) * 60 + int(parts[1])
+        if len(parts) != 2 or not all(p.isdigit() and len(p) == 2 for p in parts):
+            raise ValueError(f"invalid hhmm (want HH:MM): {hhmm!r}")
+        hh, mm = int(parts[0]), int(parts[1])
+        if hh > 23 or mm > 59:
+            raise ValueError(f"invalid hhmm (want HH:MM): {hhmm!r}")
+        mins = hh * 60 + mm
     else:
         try:
             from zoneinfo import ZoneInfo
@@ -470,7 +475,9 @@ class ActivepiecesTritHub:
         if eff_trigger not in TRIGGER_TYPES:
             return {"ok": False, "error": f"unsupported_trigger: {eff_trigger}"}
 
-        if eff_trigger == "schedule_et" and flow.get("touches_quant") and is_in_quant_window_et(et_hhmm):
+        # Lock keys on touches_quant, not trigger type: any trigger
+        # (mcp/webhook/ledger/schedule) must respect the quant window.
+        if flow.get("touches_quant") and is_in_quant_window_et(et_hhmm):
             return {
                 "ok": False,
                 "protocol": PROTOCOL,

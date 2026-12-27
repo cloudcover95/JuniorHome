@@ -189,3 +189,53 @@ class CForwardEngine:
 
     def __del__(self):
         self.close()
+
+
+# --- Additive canonical bridge (goldend-osai-omega/1) -----------------------
+# Hash-seal receipt only: mint/socket/fetch/model_pull/ue5_launch stay False,
+# rate 0.05, loopback doctrine unchanged, no network, no ledger write.
+
+def gaia_receipt(note=None, prev="0" * 16):
+    """Deterministic Goldend receipt for this module via brain.gaia_bus.
+
+    text_to_fieldcore_vec -> junior_absmean (Winsor-P95 I2_S pack) ->
+    canonical_close(prev, pack_hex, structured note). prev defaults to the
+    genesis tip "0" * 16; the structured note is always >= 12 chars.
+    """
+    import sys
+    from pathlib import Path as _Path
+
+    try:
+        from brain.gaia_bus import (
+            BIND_HOST, FLAGS, PROTOCOL as _PROTOCOL, RATE,
+            canonical_close, junior_absmean, text_to_fieldcore_vec,
+        )
+    except ImportError:  # direct-script use: repo root not yet on sys.path
+        _root = str(_Path(__file__).resolve().parents[2])
+        if _root not in sys.path:
+            sys.path.insert(0, _root)
+        from brain.gaia_bus import (
+            BIND_HOST, FLAGS, PROTOCOL as _PROTOCOL, RATE,
+            canonical_close, junior_absmean, text_to_fieldcore_vec,
+        )
+    _signal = "ports.fwd.engine C99 ternary forward ctypes wrapper protocol=goldend-osai-omega/1 rate=0.05"
+    _pack = junior_absmean(text_to_fieldcore_vec(_signal))
+    _note = "ports.fwd.engine gaia_receipt i2s=" + _pack["i2s_hex"]
+    if note:
+        _note = _note + " " + str(note)
+    assert len(_note) >= 12
+    return {
+        "protocol": _PROTOCOL,
+        "module": "ports.fwd.engine",
+        "rate": RATE,
+        "bind_host": BIND_HOST,
+        "flags": {k: FLAGS[k] for k in
+                  ("mint", "socket", "fetch", "model_pull", "ue5_launch")},
+        "prev": prev,
+        "note": _note,
+        "pack": {"i2s_hex": _pack["i2s_hex"], "scale": _pack["scale"],
+                 "energy": _pack["energy"], "active": _pack["active"],
+                 "n": _pack["n"], "tier": _pack["tier"]},
+        "pack_hex": _pack["i2s_hex"],
+        "close": canonical_close(prev, _pack["i2s_hex"], _note),
+    }

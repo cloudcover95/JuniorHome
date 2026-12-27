@@ -287,6 +287,56 @@ def selftest() -> Dict[str, Any]:
     return run_end_to_end_brain_test()
 
 
+def gaia_receipt(signal: str = "brain_4b local compute brain architecture budget harness",
+                 prev: str = "0" * 16) -> Dict[str, Any]:
+    """Canonical Gaia bridge receipt (additive; no existing behavior changed).
+
+    Deterministic pass per ports/workflows/tri_pack_bridge.py:
+    text_to_fieldcore_vec -> Winsor-P95 junior_absmean I2_S pack ->
+    canonical_close(prev, pack_hex, structured note). Protocol
+    goldend-osai-omega/1, rate 0.05, loopback only; flags
+    mint/socket/fetch/model_pull/ue5_launch stay False (hash-seal only,
+    no network, no model pull, no UE5 launch).
+    """
+    from pathlib import Path as _Path
+
+    _root = str(_Path(__file__).resolve().parents[2])
+    if _root not in sys.path:
+        sys.path.insert(0, _root)
+    from brain.gaia_bus import (  # noqa: E402
+        BIND_HOST as _BIND_HOST,
+        FLAGS as _FLAGS,
+        PROTOCOL as _PROTOCOL,
+        RATE as _RATE,
+        canonical_close,
+        junior_absmean,
+        text_to_fieldcore_vec,
+    )
+
+    assert _PROTOCOL == "goldend-osai-omega/1" and _RATE == 0.05
+    assert _BIND_HOST == "127.0.0.1"
+    pack = junior_absmean(text_to_fieldcore_vec(signal))
+    note = (f"gaia_receipt brain_4b i2s={pack['i2s_hex']} "
+            f"active={pack['active']}/{pack['n']} rate={_RATE}")
+    assert len(note) >= 12
+    flags = {k: _FLAGS[k] for k in
+             ("mint", "socket", "fetch", "model_pull", "ue5_launch")}
+    assert all(v is False for v in flags.values())
+    return {
+        "protocol": _PROTOCOL,
+        "module": "brain_4b",
+        "rate": _RATE,
+        "bind_host": _BIND_HOST,
+        "flags": flags,
+        "pack": {"i2s_hex": pack["i2s_hex"], "scale": pack["scale"],
+                 "energy": pack["energy"], "active": pack["active"],
+                 "n": pack["n"], "tier": pack["tier"]},
+        "prev": prev,
+        "note": note,
+        "close": canonical_close(prev, pack["i2s_hex"], note),
+    }
+
+
 if __name__ == "__main__":
     if "--budget" in sys.argv:
         print(json.dumps(overview(), indent=2))

@@ -2,8 +2,10 @@
 
 Advances JuniorHome docs/ROADMAP.md item 4 (Asahi MLX). Pure in-process
 handshake + port map between Home, OSai, FieldCore, Flagstaff and JuniorLLM.
-The probe is declarative: it reads a facts dict handed in by the caller
-(default: static, all-absent) and never imports mlx, never pulls a model,
+The probe is honest: by default it measures this host (platform, device-tree
+model, DRM driver names, mlx find_spec) and reports absent on non-Asahi /
+non-MLX hosts; callers may inject facts instead. It never imports mlx,
+never pulls a model,
 never opens a socket, never fetches, never runs a subprocess, never boots UE.
 A probe only counts when origin == "automation" and the operator opted in.
 
@@ -16,6 +18,9 @@ Close rule: sha256(prev || pack || text)[:16], balanced trits packed as
 from __future__ import annotations
 
 import hashlib
+import importlib.util
+import os
+import platform
 import sys
 
 RATE = 0.05
@@ -50,8 +55,8 @@ TRIT_PACK = (1, 0, -1, 1, 0, -1, 1, 1)
 _ENC = {0: 0, 1: 1, -1: 2}
 _DEC = {0: 0, 1: 1, 2: -1}
 
-# Static default facts: nothing detected, nothing run. Callers may inject
-# their own dict (e.g. an automation's probe record); we never collect live.
+# Injected-facts fallback shape. probe() with no argument measures live
+# via live_facts() instead of trusting this all-absent dict.
 DEFAULT_FACTS = {
     "origin": PROBE_ORIGIN,
     "asahi": False,
@@ -59,6 +64,44 @@ DEFAULT_FACTS = {
     "gpu_driver": False,
     "mlx_present": False,
 }
+
+
+def live_facts() -> dict:
+    """Measure this host honestly; absent stays absent. No mlx import."""
+    system, machine = platform.system(), platform.machine()
+    model = ""
+    for path in ("/proc/device-tree/model", "/sys/firmware/devicetree/base/model"):
+        try:
+            with open(path, "rb") as fh:
+                model = fh.read().decode("utf-8", "replace").strip("\x00 ").strip()
+            if model:
+                break
+        except OSError:
+            pass
+    drivers = []
+    try:
+        for card in sorted(os.listdir("/sys/class/drm")):
+            try:
+                drivers.append(os.path.basename(os.readlink(f"/sys/class/drm/{card}/device/driver")))
+            except OSError:
+                pass
+    except OSError:
+        pass
+    apple_silicon = machine in ("arm64", "aarch64") and ("Apple" in model or system == "Darwin")
+    asahi = bool(system == "Linux" and machine == "aarch64" and "Apple" in model)
+    return {
+        "origin": PROBE_ORIGIN,
+        "measured": True,
+        "system": system,
+        "machine": machine,
+        "model": model or "unknown",
+        "asahi": asahi,
+        "apple_silicon": bool(apple_silicon),
+        "soc": model or machine or "unknown",
+        "gpu_driver": any(d in ("asahi", "apple", "agx") for d in drivers),
+        "drm_drivers": drivers,
+        "mlx_present": importlib.util.find_spec("mlx") is not None,
+    }
 
 
 def pack(trits) -> bytes:
@@ -112,8 +155,8 @@ def anticon(facts: dict) -> dict:
 
 
 def probe(facts: dict | None = None) -> dict:
-    """Declarative Asahi MLX probe. Reads injected facts only; runs nothing."""
-    f = dict(DEFAULT_FACTS if facts is None else facts)
+    """Asahi MLX probe: live-measured by default, injected facts if given."""
+    f = live_facts() if facts is None else dict(facts)
     ac = anticon(f)
     ready = bool(f.get("asahi") and f.get("gpu_driver") and f.get("mlx_present"))
     return {
@@ -124,6 +167,13 @@ def probe(facts: dict | None = None) -> dict:
         "asahi": bool(f.get("asahi")),
         "soc": f.get("soc", "unknown"),
         "mlx_ready": ready and ac["ok"],
+        "measured": bool(f.get("measured")),
+        "system": f.get("system", "unknown"),
+        "machine": f.get("machine", "unknown"),
+        "model": f.get("model", "unknown"),
+        "apple_silicon": bool(f.get("apple_silicon")),
+        "gpu_driver": bool(f.get("gpu_driver")),
+        "mlx_present": bool(f.get("mlx_present")),
         "model_pull": MODEL_PULL,
         "mlx_import": MLX_IMPORT,
     }
@@ -200,6 +250,12 @@ def self_check() -> dict:
     assert all(f"bind={BIND}" in r["text"] for r in hs["chain"])
     assert all("pool_held=True" in r["text"] for r in hs["chain"])
     assert len(hs["tip"]) == 16
+    live = probe()
+    assert live["measured"] is True and live["counted"] is True
+    assert live["system"] == platform.system() and live["machine"] == platform.machine()
+    if live["system"] != "Linux" or live["machine"] != "aarch64":
+        assert live["asahi"] is False and live["mlx_ready"] is False
+    assert live["mlx_present"] == (importlib.util.find_spec("mlx") is not None)
     # manual (non-automation) probe is not counted
     assert probe({"origin": "manual"})["counted"] is False
     # AntiCon rejects widening attempts
