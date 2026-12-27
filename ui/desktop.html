@@ -662,6 +662,21 @@
         <div class="ops-out" id="ops-result-line">Offline static snapshot: 25 modules (vault 4 · media 3 · notes 4 · stock 3 · cad 3 · os 8) · sea_slot_present=false · slot 17 JuniorDrive (Touring / cad) · C11 optional accelerator (goldend owns L3)</div>
       </div>
 
+      <div class="ops-box" id="protocol-surfaces-panel">
+        <div class="pane-hdr">
+          <span>Protocol &amp; End-User Surfaces</span>
+          <span class="pill" id="surfaces-source-badge">Offline static snapshot (not live)</span>
+        </div>
+        <div class="ops-actions">
+          <button class="mini-btn" id="btn-surfaces-refresh" type="button">Refresh Surfaces</button>
+        </div>
+        <div class="ops-out" id="card-drive-status"><b>/api/drive/status</b> · Offline static snapshot (not live): JuniorDrive slot 17 · 64083f3 · domain=land · runtime=cad · trademark_hygiene_ok=true · actuation=false</div>
+        <div class="ops-out" id="card-protocol-status"><b>/api/protocol/status</b> · Offline static snapshot (not live): goldend-osai-omega/1 · L0/L1/L3 dynamic envelope.py · identity_drift=false · I2_S parity exact · no_svd=true</div>
+        <div class="ops-out" id="card-memsys-status"><b>/api/memsys/status</b> · Offline static snapshot (not live): JuniorMemSys slot 5 · memsys_palace MSIS ready · memory_backend=stub_unconnected · model_pull=false</div>
+        <div class="ops-out" id="card-adjacency-status"><b>/api/adjacency/status</b> · Offline static snapshot (not live): JuniorFetch slot 6 offline-RAG · JuniorLLM private companion thin pointer (cloned=false)</div>
+        <div class="ops-out" id="card-llm-status"><b>/api/llm/status</b> · Offline static snapshot (not live): phase-0 / small-phase-1 local data (trit_score_filter 33/40) · weight_downloads=false · daemon_started=false</div>
+      </div>
+
       <div class="hw-box">
         <div class="pane-hdr"><span>Hardware Integration</span><span style="color:var(--emerald);">LOCAL</span></div>
         <div class="hw-list" id="hw-list">
@@ -1482,8 +1497,7 @@
         pins.appendChild(document.createTextNode(pair[1]));
       });
     }
-    var surf = document.getElementById("trit-surface");
-    if (surf) surf.setAttribute("data-source", source);
+    var surf = document.getElementById("trit-surface");    if (surf) surf.setAttribute("data-source", source);
     setText("trit-source-badge", source);
   }
 
@@ -1743,9 +1757,91 @@
     });
   }
 
+  var OFFLINE_SURFACES = {
+    drive: "/api/drive/status · Offline static snapshot (not live): JuniorDrive slot 17 · 64083f3 · domain=land · runtime=cad · trademark_hygiene_ok=true · actuation=false",
+    protocol: "/api/protocol/status · Offline static snapshot (not live): goldend-osai-omega/1 · envelope.py close=4d3f31d7f80c700e · identity_drift=false · I2_S close=d67cfd6206ee7d67",
+    memsys: "/api/memsys/status · Offline static snapshot (not live): JuniorMemSys slot 5 · memsys_palace MSIS · memory_backend=stub_unconnected · model_pull=false",
+    adjacency: "/api/adjacency/status · Offline static snapshot (not live): JuniorFetch slot 6 offline-RAG · JuniorLLM private companion thin pointer (cloned=false)",
+    llm: "/api/llm/status · Offline static snapshot (not live): phase-0 / small-phase-1 local data (trit_score_filter 33/40) · memory_backend=stub_unconnected · weight_downloads=false"
+  };
+
+  function setSurfText(id, text) {
+    var el = document.getElementById(id);
+    if (el) el.textContent = text;
+  }
+
+  function renderOfflineSurfaces() {
+    setSurfText("surfaces-source-badge", "Offline static snapshot (not live)");
+    setSurfText("card-drive-status", OFFLINE_SURFACES.drive);
+    setSurfText("card-protocol-status", OFFLINE_SURFACES.protocol);
+    setSurfText("card-memsys-status", OFFLINE_SURFACES.memsys);
+    setSurfText("card-adjacency-status", OFFLINE_SURFACES.adjacency);
+    setSurfText("card-llm-status", OFFLINE_SURFACES.llm);
+  }
+
+  async function refreshProtocolSurfaces() {
+    if (location.protocol === "file:") {
+      renderOfflineSurfaces();
+      return;
+    }
+    var routes = [
+      ["/api/drive/status", "card-drive-status", function(d) {
+        var env = d.land_pin_envelope || {};
+        return "/api/drive/status · ok=" + String(!!d.ok) + " · slot=" + (env.slot || 17) +
+          " · " + (env.commit || "64083f3") + " · domain=" + (env.domain || "land") +
+          " · trademark_hygiene_ok=" + String(env.trademark_hygiene_ok !== false) + " · close=" + (d.close || "--");
+      }],
+      ["/api/protocol/status", "card-protocol-status", function(d) {
+        var es = d.envelope_source || {};
+        var dr = d.identity_drift || {};
+        var i2 = d.i2s_hamming_opt || {};
+        return "/api/protocol/status · ok=" + String(!!d.ok) + " · dyn_env=" + String(!!es.dynamic_import) +
+          " (" + (es.close || "--") + ") · drift=" + String(!!dr.flagged) +
+          " · i2s=" + (i2.close || "--") + " · close=" + (d.close || "--");
+      }],
+      ["/api/memsys/status", "card-memsys-status", function(d) {
+        var ms = d.memsys || {};
+        return "/api/memsys/status · ok=" + String(!!d.ok) + " · slot=" + (ms.slot || 5) +
+          " (" + (ms.slug || "JuniorMemSys") + ") · model_pull=" + String(!!d.model_pull) +
+          " · close=" + (d.close || "--");
+      }],
+      ["/api/adjacency/status", "card-adjacency-status", function(d) {
+        var jf = d.junior_fetch || {};
+        var jl = d.junior_llm || {};
+        return "/api/adjacency/status · ok=" + String(!!d.ok) + " · fetch_slot=" + (jf.slot || 6) +
+          " · llm_cloned=" + String(!!jl.cloned) + " · close=" + (d.close || "--");
+      }],
+      ["/api/llm/status", "card-llm-status", function(d) {
+        var jl = d.junior_llm || {};
+        var td = d.local_training_data || {};
+        var mb = jl.memory_backend || {};
+        return "/api/llm/status · ok=" + String(!!d.ok) + " · phases=" + ((td.phase_allowed || []).join(",")) +
+          " · mem=" + (mb.status || "stub_unconnected") + " · cloned=" + String(!!jl.cloned) +
+          " · close=" + (d.close || "--");
+      }]
+    ];
+    var liveCount = 0;
+    await Promise.all(routes.map(async function(item) {
+      try {
+        var res = await fetch(item[0], { cache: "no-store" });
+        if (!res.ok) throw new Error("status " + res.status);
+        var data = await res.json();
+        setSurfText(item[1], item[2](data));
+        liveCount += 1;
+      } catch (_err) {
+        setSurfText(item[1], item[0] + " · unreachable on 127.0.0.1");
+      }
+    }));
+    setSurfText("surfaces-source-badge", liveCount === routes.length ? "live 127.0.0.1 (5/5)" : "partial (" + liveCount + "/5)");
+  }
+
+  var btnSurfRefresh = document.getElementById("btn-surfaces-refresh");
+  if (btnSurfRefresh) btnSurfRefresh.addEventListener("click", function() { refreshProtocolSurfaces(); });
+
   refreshOperability(false);
+  refreshProtocolSurfaces();
   var btnTopRefresh = document.getElementById("btn-refresh");
-  if (btnTopRefresh) btnTopRefresh.addEventListener("click", function() { refreshOperability(false); });
+  if (btnTopRefresh) btnTopRefresh.addEventListener("click", function() { refreshOperability(false); refreshProtocolSurfaces(); });
 })();
 </script>
 </body>

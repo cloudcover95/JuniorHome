@@ -14,8 +14,9 @@ class McpOsMceRailTests(unittest.TestCase):
     def test_mcp_tools_schema_and_dispatch(self) -> None:
         tools = mcp_os_mce_rail.as_mcp_tools()
         names = [t["name"] for t in tools]
-        self.assertEqual(len(tools), 8)  # + trinity_trit_score + trinity_tritpack_status
+        self.assertEqual(len(tools), 9)  # + trinity_trit_score + trinity_tritpack_status + trinity_protocol_status
         self.assertIn("trinity_tritpack_status", names)
+        self.assertIn("trinity_protocol_status", names)
         self.assertIn("trinity_compute_probe", names)
         self.assertIn("trinity_compute_parity", names)
         self.assertIn("trinity_junioros_gate", names)
@@ -39,7 +40,7 @@ class McpOsMceRailTests(unittest.TestCase):
         self.assertEqual(res["pillar"], "junior_mcp")
         self.assertGreater(res["trit_mcp_tools"], 0)
         self.assertGreater(res["activepieces_mcp_tools"], 0)
-        self.assertEqual(res["trinity_mcp_tool_count"], 8)  # + trinity_trit_score + trinity_tritpack_status
+        self.assertEqual(res["trinity_mcp_tool_count"], 9)  # + trinity_trit_score + trinity_tritpack_status + trinity_protocol_status
         self.assertEqual(len(res["close"]), 16)
 
     def test_junior_os_pillar_honest_boundary(self) -> None:
@@ -75,6 +76,21 @@ class McpOsMceRailTests(unittest.TestCase):
         self.assertEqual(c1["bind"], "127.0.0.1")
         self.assertTrue(c1["parity"]["ok"])
         self.assertTrue(all(c1["pillars"].values()))
+
+    def test_trinity_protocol_status_tool(self) -> None:
+        from kernel.ui import desktop_server
+
+        res = mcp_os_mce_rail.call_mcp_tool("trinity_protocol_status")
+        expected = desktop_server.build_protocol_status()
+        self.assertTrue(res["ok"])
+        self.assertEqual(res["route"], "/api/protocol/status")
+        self.assertEqual(res["protocol"], "goldend-osai-omega/1")
+        self.assertIs(res["read_only"], True)
+        self.assertIs(res["model_pull"], False)
+        self.assertIs(res["no_svd"], True)
+        self.assertIs(res["envelope_source"]["dynamic_import"], True)
+        self.assertIs(res["identity_drift"]["flagged"], False)
+        self.assertEqual(res["close"], expected["close"])
 
     def test_selftest(self) -> None:
         st = mcp_os_mce_rail.run_selftest()

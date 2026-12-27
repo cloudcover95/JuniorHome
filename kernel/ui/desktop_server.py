@@ -1497,8 +1497,7 @@ def build_mce_land_sea_identity() -> Dict[str, Any]:
     drift = _detect_slot26_identity_drift(probe)
     canon: Dict[str, Any] = {}
     identity_seal = ""
-    id_path = REPO_ROOT / "bench" / "landsea" / "identity.py"
-    prev_dont_write = sys.dont_write_bytecode
+    id_path = REPO_ROOT / "bench" / "landsea" / "identity.py"    prev_dont_write = sys.dont_write_bytecode
     sys.dont_write_bytecode = True
     try:
         if id_path.is_file():
@@ -2086,6 +2085,148 @@ def build_protocol_status() -> Dict[str, Any]:
         "close": close,
     }
 
+
+def build_llm_status() -> Dict[str, Any]:
+    """Read-only JuniorLLM workflow & local training-data inference status (phase-0 / small phase-1 only).
+
+    Never clones JuniorLLM, never pulls weights/models, never starts daemons.
+    """
+    from brain.gaia_bus import canonical_close as _canonical_close
+    _GENESIS = "0" * 16
+    from kernel.bench import i2s_protocol_opt as _i2s_opt
+    from kernel.bench import trit_score_filter as _tsf
+    from kernel.engines import fetch_adapter as _fetch_adapter
+    from ports import pointers as _pointers
+    from ports.brain import memsys_palace as _memsys_palace
+
+    proto, mods = _load_pin_registry_toml()
+    reg = _trit_registry_check()
+    slots = sorted(m["slot"] for m in mods if isinstance(m.get("slot"), int))
+    llm_in_public_slots = any(str(m.get("slug", "")).lower() == "juniorllm" for m in mods)
+
+    ptr_info = _pointers.list_pointers()
+    land_run = _tsf.execute("land")
+    sea_run = _tsf.execute("sea")
+    fetch_receipt = _fetch_adapter.gaia_receipt()
+    memsys_receipt = _memsys_palace.gaia_receipt()
+    i2s_st = _i2s_opt.selftest()
+    i2s_parity = i2s_st.get("parity") or {}
+    i2s_close = str(i2s_st.get("close", ""))
+
+    mem_backend_rel = "src/juniorllm/memory/memory_backend.py"
+    junior_llm = {
+        "slug": "JuniorLLM",
+        "visibility": "private_companion",
+        "companion_overlay_declared": proto.get("companion_overlay") == "JuniorLLM",
+        "in_25_public_registry": llm_in_public_slots,
+        "cloned": False,
+        "clone_attempted": False,
+        "model_pull": False,
+        "weight_downloads": False,
+        "daemon_started": False,
+        "reachable_via": "thin_pointer_only",
+        "pointers_module": {
+            "path": "ports/pointers.py",
+            "present": (REPO_ROOT / "ports" / "pointers.py").is_file(),
+            "handshake": ptr_info.get("handshake"),
+            "runtime_active": bool(ptr_info.get("runtime_active", False)),
+        },
+        "memory_backend": {
+            "path": mem_backend_rel,
+            "present": (REPO_ROOT / mem_backend_rel).is_file(),
+            "status": "stub_unconnected",
+        },
+    }
+
+    local_training_data = {
+        "phase_allowed": ["phase-0", "small-phase-1"],
+        "large_external_datasets_blocked": True,
+        "blocked_external_note": "Open X-Embodiment / large VLA weights require explicit phase-4 operator approval; never auto-pulled.",
+        "weight_downloads": False,
+        "model_pull": False,
+        "sources": {
+            "trit_score_filter": {
+                "path": "kernel/bench/trit_score_filter.py",
+                "present": (REPO_ROOT / "kernel" / "bench" / "trit_score_filter.py").is_file(),
+                "fixture_rows": land_run["total"],
+                "kept_rows": land_run["kept"],
+                "land_close": land_run["close"],
+                "sea_close": sea_run["close"],
+            },
+            "fetch_adapter": {
+                "path": "kernel/engines/fetch_adapter.py",
+                "present": (REPO_ROOT / "kernel" / "engines" / "fetch_adapter.py").is_file(),
+                "offline_rag": True,
+                "close": str(fetch_receipt.get("close", "")),
+            },
+            "memsys_palace": {
+                "path": "ports/brain/memsys_palace.py",
+                "present": (REPO_ROOT / "ports" / "brain" / "memsys_palace.py").is_file(),
+                "local_palace_msis": True,
+                "close": str(memsys_receipt.get("close", "")),
+            },
+            "i2s_protocol_opt": {
+                "path": "kernel/bench/i2s_protocol_opt.py",
+                "present": (REPO_ROOT / "kernel" / "bench" / "i2s_protocol_opt.py").is_file(),
+                "selftest": i2s_st.get("selftest"),
+                "close": i2s_close,
+                "mismatches": i2s_parity.get("mismatches"),
+            },
+        },
+    }
+
+    note = (
+        f"llm_status cloned=false model_pull=false phases=phase-0,small-phase-1 "
+        f"tsf={land_run['kept']}/{land_run['total']} i2s_close={i2s_close} rate={RATE}"
+    )
+    close = _canonical_close(_GENESIS, f"{land_run['close']}:{i2s_close}", note)
+
+    ok = (
+        bool(reg.get("ok"))
+        and reg.get("sea_slot_present") is False
+        and 26 not in slots
+        and junior_llm["companion_overlay_declared"]
+        and not llm_in_public_slots
+        and junior_llm["cloned"] is False
+        and junior_llm["memory_backend"]["status"] == "stub_unconnected"
+        and land_run["kept"] == 33
+        and land_run["close"] == "8328162180324b3d"
+        and sea_run["close"] == "a310437101d52562"
+        and i2s_st.get("selftest") == "PASS"
+        and i2s_parity.get("mismatches") == 0
+    )
+    return {
+        "ok": ok,
+        "route": "/api/llm/status",
+        "read_only": True,
+        "protocol": PROTOCOL,
+        "rate": RATE,
+        "bind": HOST,
+        "model_pull": False,
+        "daemon_started": False,
+        "watts_measured": False,
+        "m4_claimed": False,
+        "home_is_linux_kernel_tree": False,
+        "land_is_c_kernel": False,
+        "sea_is_c_kernel": False,
+        "c_kernel_owner": "goldend",
+        "sea_registry_slot": False,
+        "hid_on_equity": False,
+        "svd": False,
+        "no_svd": True,
+        "pin_registry": {
+            "modules": reg.get("module_count"),
+            "sea_slot_present": reg.get("sea_slot_present"),
+            "slot26_present": 26 in slots,
+            "ok": bool(reg.get("ok")) and 26 not in slots,
+        },
+        "junior_llm": junior_llm,
+        "local_training_data": local_training_data,
+        "note": note,
+        "close": close,
+    }
+
+
 def build_tritpack_status(refresh: bool = False) -> Dict[str, Any]:
     """Read-only Inference & TritPack Interconnect payload for the desktop surface."""
     import tomllib
@@ -2108,7 +2249,10 @@ def build_tritpack_status(refresh: bool = False) -> Dict[str, Any]:
         closes[domain] = {"kept": run["kept"], "total": run["total"], "dropped": run["total"] - run["kept"],
                           "close": run["close"], "layer_used": run["layer_used"]}
     interconnect = _tritpack_interconnect_readiness()
-    milestone_env = REPO_ROOT / "bench" / "landsea" / "envelope.py"
+    env_loaded = _load_bench_landsea_envelope()
+    env_report = env_loaded.get("report") or {}
+    env_placement = env_report.get("placement") or {}
+    milestone_env_present = bool(env_loaded.get("ok")) and (REPO_ROOT / "bench" / "landsea" / "envelope.py").is_file()
     out: Dict[str, Any] = {
         "ok": False,
         "route": "/api/tritpack/status",
@@ -2126,15 +2270,29 @@ def build_tritpack_status(refresh: bool = False) -> Dict[str, Any]:
         "sea_is_c_kernel": False,
         "landsea_c_accelerator": probe,
         "envelope_placement": {
-            "source": "goldend compute_envelope placement (bench/landsea/envelope.py "
-                      + ("present" if milestone_env.is_file() else "not in JuniorHome") + ")",
-            "milestone_envelope_present": milestone_env.is_file(),
-            "land": {"required": "L0", "optional": ["L1"], "c_kernel": False},
-            "sea": {"required": "L0", "optional": ["L1"], "c_kernel": False, "registry_slot": False},
-            "trit_inference": {"default": "L0", "optional": ["L3"], "owner": "goldend"},
-            "no_svd": True,
-            "flags_all_false": True,
-            "scaling_bounds": "derived-or-unmeasured",
+            "source": (
+                str(env_loaded.get("source_path", "bench/landsea/envelope.py"))
+                if env_loaded.get("dynamic_import")
+                else "goldend compute_envelope placement (bench/landsea/envelope.py "
+                     + ("present" if milestone_env_present else "not in JuniorHome") + ")"
+            ),
+            "dynamic_import": bool(env_loaded.get("dynamic_import")),
+            "milestone_envelope_present": milestone_env_present,
+            "envelope_close": str(env_report.get("close", "")),
+            "c_kernel_owner": str(env_report.get("c_kernel_owner", "goldend")),
+            "sea_registry_slot": bool((env_placement.get("sea") or {}).get("registry_slot", False)),
+            "L0": {"required_for": ["land", "sea"], "default_for": ["trit_inference"]},
+            "L1": {"optional_for": ["land", "sea"], "sea_registry_slot": False},
+            "L3": {
+                "optional_for": ["trit_inference"],
+                "owner": str((env_placement.get("trit_inference") or {}).get("owner", "goldend")),
+            },
+            "land": dict(env_placement.get("land") or {"required": "L0", "optional": ["L1"], "c_kernel": False}),
+            "sea": dict(env_placement.get("sea") or {"required": "L0", "optional": ["L1"], "c_kernel": False, "registry_slot": False}),
+            "trit_inference": dict(env_placement.get("trit_inference") or {"default": "L0", "optional": ["L3"], "owner": "goldend"}),
+            "no_svd": bool(env_report.get("no_svd", True)),
+            "flags_all_false": bool(env_report.get("flags_all_false", True)),
+            "scaling_bounds": str(env_report.get("scaling_bounds", "derived-or-unmeasured")),
         },
         "tritpack_interconnect": interconnect,
         "trit_score_filter": {"module": "kernel/bench/trit_score_filter.py",
@@ -2474,6 +2632,9 @@ def make_handler(bound_port_box: Dict[str, int]):
                 return
             if path == "/api/protocol/status":
                 self._send_json(200, build_protocol_status())
+                return
+            if path == "/api/llm/status":
+                self._send_json(200, build_llm_status())
                 return
             self._send_json(404, {"error": "not_found", "path": path})
 
@@ -2835,8 +2996,7 @@ def run_selftest() -> Dict[str, Any]:
 
                 mcp_call_body = json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "trit_mce_evaluate", "arguments": {}}})
                 conn.request("POST", "/api/mcp", body=mcp_call_body, headers={"Content-Type": "application/json"})
-                r = conn.getresponse()
-                s_mc, mcp_call = r.status, json.loads(r.read().decode("utf-8"))
+                r = conn.getresponse()                s_mc, mcp_call = r.status, json.loads(r.read().decode("utf-8"))
 
                 conn.request("POST", "/api/mcp", body=mcp_list_body, headers={"Content-Type": "application/json", "Origin": "https://evil.example"})
                 r = conn.getresponse()

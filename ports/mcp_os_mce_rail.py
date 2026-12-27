@@ -129,6 +129,12 @@ def as_mcp_tools() -> List[Dict[str, Any]]:
             "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
             "annotations": {"readOnlyHint": True},
         },
+        {
+            "name": "trinity_protocol_status",
+            "description": "Read-only goldend-osai-omega/1 protocol status: dynamic bench/landsea/envelope.py placement (L0/L1/L3 goldend), identity_drift=false, and I2_S Hamming optimization parity close (no mutation, no model pull, no SVD).",
+            "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+            "annotations": {"readOnlyHint": True},
+        },
     ]
 
 
@@ -162,6 +168,9 @@ def call_mcp_tool(name: str, arguments: Optional[Dict[str, Any]] = None) -> Dict
         pack = f"trinity_tritpack|engine={probe.get('engine', 'python')}|parity={int(bool(probe.get('rollout_parity_exact')))}"
         close = canonical_close(GENESIS, pack, f"{land_close}|{sea_close}")
         return {**payload, "close": close}
+    if name == "trinity_protocol_status":
+        from kernel.ui import desktop_server
+        return desktop_server.build_protocol_status()
     if name == "trinity_goldend_agi_run":
         from ports import goldend_agi_workflow
 
