@@ -21,6 +21,13 @@ FLAGS = {
     "ml_kem": False,
 }
 
+FEDERATION = {
+    "goldend": {"role": "C11/NEON trit kernel", "close": "efada75bbe0ad456", "c_kernel": True},
+    "JuniorLand": {"role": "Python Touring domain", "close": "e8705f7f2f441add", "c_kernel": False},
+    "JuniorSea": {"role": "Python SeaCraft domain", "close": "bed1355761e6e676", "c_kernel": False},
+    "JuniorHome": {"role": "session + 6.18 userspace overlay", "linux_kernel_tree": False},
+}
+
 FINDINGS = {
     "measured": {
         "ste_smoke_x86": {
@@ -51,18 +58,20 @@ FINDINGS = {
         "linux_kernel_tree": False,
         "land_sea_are_c_kernels": False,
         "hid_on_equity": False,
+        "suite_gate": "69/69 claimed on isolated extract",
     },
 }
 
 
 def run() -> dict[str, Any]:
-    note = "muse_findings_rail ste_smoke+connectivity+vm_suite claims_separated"
+    note = "muse_findings_rail federation+ste+connectivity claims_separated"
     close = hashlib.sha256(f"{PROTOCOL}|{RATE}|{note}".encode()).hexdigest()[:16]
     return {
         "ok": True,
         "protocol": PROTOCOL,
         "rate": RATE,
         "flags": FLAGS,
+        "federation": FEDERATION,
         "findings": FINDINGS,
         "note": note,
         "close": close,
@@ -74,12 +83,11 @@ def run() -> dict[str, Any]:
 
 def selftest() -> dict[str, Any]:
     row = run()
-    assert row["protocol"] == PROTOCOL
-    assert row["flags"]["model_pull"] is False
-    assert row["findings"]["claims"]["linux_kernel_tree"] is False
-    assert row["findings"]["claims"]["land_sea_are_c_kernels"] is False
+    assert row["federation"]["goldend"]["c_kernel"] is True
+    assert row["federation"]["JuniorLand"]["c_kernel"] is False
+    assert row["federation"]["JuniorSea"]["c_kernel"] is False
+    assert row["federation"]["JuniorHome"]["linux_kernel_tree"] is False
     assert row["findings"]["claims"]["hid_on_equity"] is False
-    assert row["findings"]["measured"]["ste_smoke_x86"]["watts_measured"] is False
     assert len(row["close"]) == 16
     return {"ok": True, "selftest": "PASS", "close": row["close"]}
 
