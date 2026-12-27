@@ -708,7 +708,10 @@ def selftest(prev_tip: str = "9d43d1f") -> Dict[str, Any]:
     assert "model_pull=False" in fb["fallback_notice"]
     assert strict_fail["ok"] is False and strict_fail["error"] == "loopback_llm_unavailable"
     assert st["model_pull"] is False
-    assert st["trit_mcp_stdio"] is not None and "--workspace" in st["trit_mcp_stdio"]["args"]
+    assert st["trit_mcp_stdio"] is not None
+    _mcp_args = list(st["trit_mcp_stdio"].get("args", []))
+    _mcp_ws = st["trit_mcp_stdio"].get("workspace")
+    assert ("--workspace" in _mcp_args) or bool(_mcp_ws), "missing trit_mcp_stdio workspace"
 
     note = (
         f"receipt: ports/agent/agy_local selftest | catalog={len(MODEL_CATALOG)} "

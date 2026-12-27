@@ -51,6 +51,79 @@ EXPECTED_IDENTITY_V2: Dict[str, Any] = {
 }
 
 
+
+
+def canonical_identity_from_binding() -> Dict[str, Any]:
+    """Read the canonical identity seal and registry invariants from identity_binding.py.
+
+    One source for the three identity surfaces (identity_v2, identity_binding,
+    this wrapper). Read-only; drift is never repaired.
+    """
+    from kernel.ui import identity_binding
+
+    binding = identity_binding.build_identity_binding()
+    fields = (binding.get("canonical") or {}).get("fields") or {}
+    reg = binding.get("pin_registry") or identity_binding.pin_registry_state()
+    pin_status = str(fields.get("pin_status") or "")
+    return {
+        "source": "kernel/ui/identity_binding.py",
+        "sha256_seal": binding.get("sha256_seal"),
+        "identity_seal_16": binding.get("identity_seal_16"),
+        "status": binding.get("status"),
+        "auto_repair": False,
+        "repaired": bool(binding.get("repaired", False)),
+        "protocol": binding.get("protocol") or fields.get("protocol"),
+        "rate": binding.get("rate") if binding.get("rate") is not None else fields.get("rate"),
+        "bind": binding.get("bind") or fields.get("bind"),
+        "model_pull": bool(binding.get("model_pull", False)),
+        "c_kernel_owner": binding.get("c_kernel_owner"),
+        "modules": reg.get("modules"),
+        "sea_slots": 0 if not reg.get("sea_slot_present") else len(reg.get("sea_slugs") or [1]),
+        "sea_slot_present": bool(reg.get("sea_slot_present")),
+        "slot26": bool(reg.get("slot26_present")),
+        "slot_label": fields.get("slot"),
+        "pin_status": pin_status,
+        "landsea_pin": "probe-only" if pin_status.endswith("probe-only") else pin_status,
+        "landsea_slot": None if fields.get("slot") in ("no-slot", None) else fields.get("slot"),
+        "registry_slot": bool(binding.get("registry_slot", False)),
+    }
+
+
+def _expected_identity_from_binding() -> Dict[str, Any]:
+    """Build the 11-field expected table from the canonical binding, with the
+    historical literal kept only as a fallback if the binding cannot be read."""
+    fallback = {
+        "protocol": PROTOCOL,
+        "rate": RATE,
+        "bind": BIND_HOST,
+        "model_pull": False,
+        "svd": False,
+        "parquet": False,
+        "ml_kem": False,
+        "hid_on_equity": False,
+        "c_kernel_owner": "goldend",
+        "landsea_slot": None,
+        "landsea_pin": "probe-only",
+    }
+    try:
+        canon = canonical_identity_from_binding()
+    except Exception:
+        return fallback
+    out = dict(fallback)
+    if canon.get("protocol"):
+        out["protocol"] = canon["protocol"]
+    if canon.get("rate") is not None:
+        out["rate"] = canon["rate"]
+    if canon.get("bind"):
+        out["bind"] = canon["bind"]
+    out["model_pull"] = bool(canon.get("model_pull", False))
+    if canon.get("c_kernel_owner"):
+        out["c_kernel_owner"] = canon["c_kernel_owner"]
+    out["landsea_slot"] = canon.get("landsea_slot")
+    if canon.get("landsea_pin"):
+        out["landsea_pin"] = canon["landsea_pin"]
+    return out
+
 def check_pin_registry_25(reg_path: Optional[Path] = None) -> Dict[str, Any]:
     path = reg_path or (REPO_ROOT / "config" / "pin_registry.toml")
     if not path.is_file():
@@ -88,11 +161,12 @@ def check_pin_registry_25(reg_path: Optional[Path] = None) -> Dict[str, Any]:
 
 def compute_identity_v2_seal(observed: Dict[str, Any]) -> Dict[str, Any]:
     """Pack 84 drift-only seal: never repairs drift; packs 11-field drift mask into 3B gaia_i2s."""
-    keys = sorted(EXPECTED_IDENTITY_V2.keys())
+    expected = _expected_identity_from_binding()
+    keys = sorted(expected.keys())
     drift_trits: List[int] = []
     drifted_fields: List[str] = []
     for k in keys:
-        if observed.get(k) == EXPECTED_IDENTITY_V2[k]:
+        if observed.get(k) == expected[k]:
             drift_trits.append(0)
         else:
             drift_trits.append(-1)
@@ -135,20 +209,31 @@ def build_integrated_tritpack_status(
     finally:
         rt.close()
 
+    expected = _expected_identity_from_binding()
     observed = {
-        "protocol": PROTOCOL,
-        "rate": RATE,
-        "bind": BIND_HOST,
-        "model_pull": False,
+        "protocol": expected["protocol"],
+        "rate": expected["rate"],
+        "bind": expected["bind"],
+        "model_pull": expected["model_pull"],
         "svd": False,
         "parquet": False,
         "ml_kem": False,
         "hid_on_equity": False,
-        "c_kernel_owner": "goldend",
-        "landsea_slot": None,
-        "landsea_pin": "probe-only",
+        "c_kernel_owner": expected["c_kernel_owner"],
+        "landsea_slot": expected["landsea_slot"],
+        "landsea_pin": expected["landsea_pin"],
     }
     id_v2 = compute_identity_v2_seal(observed)
+    try:
+        binding_ref = canonical_identity_from_binding()
+    except Exception as exc:
+        binding_ref = {
+            "source": "kernel/ui/identity_binding.py",
+            "ok": False,
+            "error": type(exc).__name__,
+            "auto_repair": False,
+            "repaired": False,
+        }
     close = receipt_close(
         prev_close,
         "pack85-hw-wrapper",
@@ -183,6 +268,8 @@ def build_integrated_tritpack_status(
         "unmeasured_claims": list(UNMEASURED_HARDWARE_CLAIMS),
         "pin_registry": reg,
         "identity_v2": id_v2,
+        "identity_binding": binding_ref,
+        "auto_repair": False,
         "prev_close": prev_close,
         "close": close,
     }

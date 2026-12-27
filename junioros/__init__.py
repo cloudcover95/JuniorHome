@@ -10,7 +10,7 @@ __vmlinuz__ = False
 __iso__ = False
 
 # Additive: bind repo-root brain/ before junioros submodules import brain.*
-# (reuses ports/osai/mce.py _ensure_top_level_brain).
-from ports.osai.mce import _ensure_top_level_brain  # noqa: E402
+# (reuses kernel/_brain_guard.py _ensure_top_level_brain).
+from kernel._brain_guard import _ensure_top_level_brain  # noqa: E402
 
 _ensure_top_level_brain()
