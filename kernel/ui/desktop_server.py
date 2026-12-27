@@ -1881,6 +1881,211 @@ def build_adjacency_status() -> Dict[str, Any]:
         "close": close,
     }
 
+
+def _load_bench_landsea_envelope() -> Dict[str, Any]:
+    """Dynamically import bench/landsea/envelope.py (no static copy) and run build_placement_envelope()."""
+    import importlib.util
+
+    env_path = REPO_ROOT / "bench" / "landsea" / "envelope.py"
+    if not env_path.is_file():
+        return {
+            "ok": False,
+            "dynamic_import": False,
+            "source_path": "bench/landsea/envelope.py",
+            "error": "bench/landsea/envelope.py missing",
+        }
+    spec = importlib.util.spec_from_file_location("juniorhome_bench_landsea_envelope", env_path)
+    if spec is None or spec.loader is None:
+        return {
+            "ok": False,
+            "dynamic_import": False,
+            "source_path": "bench/landsea/envelope.py",
+            "error": "spec_from_file_location failed",
+        }
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    report = mod.build_placement_envelope()
+    return {
+        "ok": bool(report.get("ok")),
+        "dynamic_import": True,
+        "source_path": "bench/landsea/envelope.py",
+        "module_name": spec.name,
+        "report": report,
+    }
+
+
+def build_drive_status() -> Dict[str, Any]:
+    """Read-only JuniorDrive land_pin_envelope (64083f3) surface over goldend-osai-omega/1."""
+    from brain.gaia_bus import canonical_close as _canonical_close
+    _GENESIS = "0" * 16
+    from kernel.engines import drive_adapter as _drive_adapter
+    from kernel.engines import fsd_drive_rail as _fsd_drive_rail
+    from ports import compute_env as _compute_env
+
+    _proto, mods = _load_pin_registry_toml()
+    reg = _trit_registry_check()
+    slots = sorted(m["slot"] for m in mods if isinstance(m.get("slot"), int))
+    slot17 = next((m for m in mods if m.get("slot") == 17 or m.get("slug") == "JuniorDrive"), None)
+
+    drive_summary = _fsd_drive_rail.land_pin_envelope_summary()
+    drive_env = _fsd_drive_rail.junior_drive_land_pin_envelope()
+    adapter_report = _drive_adapter.land_pin_envelope_report()
+    compute_env_summary = _compute_env.land_pin_envelope_summary()
+
+    sample_hex = str(drive_env.get("sample_i2s_hex") or drive_summary.get("sample_i2s_hex") or "1010")
+    note = (
+        f"drive_status slot={drive_env.get('slot', 17)} "
+        f"commit={drive_env.get('envelope_commit', '64083f3')} "
+        f"domain={drive_env.get('domain', 'land')} "
+        f"runtime={drive_env.get('runtime', 'cad')} "
+        f"trademark_hygiene={str(bool(drive_env.get('trademark_hygiene_ok'))).lower()} "
+        f"rate={RATE}"
+    )
+    close = _canonical_close(_GENESIS, sample_hex, note)
+
+    ok = (
+        bool(reg.get("ok"))
+        and reg.get("sea_slot_present") is False
+        and 26 not in slots
+        and slot17 is not None
+        and bool(drive_env.get("ok"))
+        and drive_env.get("envelope_commit") == "64083f3"
+        and drive_env.get("domain") == "land"
+        and drive_env.get("runtime") == "cad"
+        and drive_env.get("c_kernel") is False
+        and drive_env.get("c_kernel_owner") == "goldend"
+        and drive_env.get("actuation") is False
+        and drive_env.get("hid_on_equity") is False
+        and bool(drive_env.get("trademark_hygiene_ok"))
+        and bool(adapter_report.get("ok"))
+        and bool(compute_env_summary.get("ok"))
+    )
+    return {
+        "ok": ok,
+        "route": "/api/drive/status",
+        "read_only": True,
+        "protocol": PROTOCOL,
+        "rate": RATE,
+        "bind": HOST,
+        "model_pull": False,
+        "daemon_started": False,
+        "watts_measured": False,
+        "m4_claimed": False,
+        "svd": False,
+        "no_svd": True,
+        "hid_on_equity": False,
+        "equity_path": False,
+        "actuation": False,
+        "home_is_linux_kernel_tree": False,
+        "c_kernel_owner": "goldend",
+        "land_is_c_kernel": False,
+        "sea_is_c_kernel": False,
+        "sea_registry_slot": False,
+        "pin_registry": {
+            "modules": reg.get("module_count"),
+            "sea_slot_present": reg.get("sea_slot_present"),
+            "slot26_present": 26 in slots,
+            "ok": bool(reg.get("ok")) and 26 not in slots,
+        },
+        "registry_module": slot17,
+        "land_pin_envelope": drive_env,
+        "drive_summary": drive_summary,
+        "drive_adapter_report": adapter_report,
+        "compute_env_summary": compute_env_summary,
+        "note": note,
+        "close": close,
+    }
+
+
+def build_protocol_status() -> Dict[str, Any]:
+    """Read-only goldend-osai-omega/1 protocol surface: dynamic envelope.py + identity_drift + I2_S close."""
+    from brain.gaia_bus import canonical_close as _canonical_close
+    _GENESIS = "0" * 16
+    from kernel.bench import i2s_protocol_opt as _i2s_opt
+
+    _proto, mods = _load_pin_registry_toml()
+    reg = _trit_registry_check()
+    slots = sorted(m["slot"] for m in mods if isinstance(m.get("slot"), int))
+
+    env_loaded = _load_bench_landsea_envelope()
+    env_report = env_loaded.get("report") or {}
+    drift = _detect_slot26_identity_drift()
+    i2s_selftest = _i2s_opt.selftest()
+    i2s_parity = i2s_selftest.get("parity") or {}
+    i2s_close = str(i2s_selftest.get("close", ""))
+    env_close = str(env_report.get("close", ""))
+
+    note = (
+        f"protocol_status proto={PROTOCOL} env_close={env_close} "
+        f"drift_flagged={str(bool(drift.get('flagged'))).lower()} "
+        f"i2s_close={i2s_close} rate={RATE}"
+    )
+    close = _canonical_close(_GENESIS, f"{env_close}:{i2s_close}", note)
+
+    placement = env_report.get("placement") or {}
+    ok = (
+        bool(reg.get("ok"))
+        and reg.get("sea_slot_present") is False
+        and 26 not in slots
+        and bool(env_loaded.get("dynamic_import"))
+        and bool(env_report.get("ok"))
+        and env_report.get("no_svd") is True
+        and env_report.get("flags_all_false") is True
+        and (placement.get("land") or {}).get("required") == "L0"
+        and (placement.get("sea") or {}).get("required") == "L0"
+        and (placement.get("sea") or {}).get("registry_slot") is False
+        and (placement.get("trit_inference") or {}).get("owner") == "goldend"
+        and drift.get("flagged") is False
+        and drift.get("has_drift") is False
+        and i2s_selftest.get("selftest") == "PASS"
+        and i2s_parity.get("mismatches") == 0
+    )
+    return {
+        "ok": ok,
+        "route": "/api/protocol/status",
+        "read_only": True,
+        "protocol": PROTOCOL,
+        "rate": RATE,
+        "bind": HOST,
+        "model_pull": False,
+        "daemon_started": False,
+        "watts_measured": False,
+        "m4_claimed": False,
+        "svd": False,
+        "no_svd": True,
+        "hid_on_equity": False,
+        "home_is_linux_kernel_tree": False,
+        "land_is_c_kernel": False,
+        "sea_is_c_kernel": False,
+        "c_kernel_owner": "goldend",
+        "sea_registry_slot": False,
+        "pin_registry": {
+            "modules": reg.get("module_count"),
+            "sea_slot_present": reg.get("sea_slot_present"),
+            "slot26_present": 26 in slots,
+            "ok": bool(reg.get("ok")) and 26 not in slots,
+        },
+        "envelope_source": {
+            "dynamic_import": bool(env_loaded.get("dynamic_import")),
+            "source_path": env_loaded.get("source_path"),
+            "module_name": env_loaded.get("module_name"),
+            "close": env_close,
+        },
+        "envelope_placement": env_report,
+        "identity_drift": drift,
+        "i2s_hamming_opt": {
+            "module": "kernel/bench/i2s_protocol_opt.py",
+            "selftest": i2s_selftest.get("selftest"),
+            "close": i2s_close,
+            "parity": i2s_parity,
+            "watts_measured": False,
+            "m4_claimed": False,
+            "svd": False,
+        },
+        "note": note,
+        "close": close,
+    }
+
 def build_tritpack_status(refresh: bool = False) -> Dict[str, Any]:
     """Read-only Inference & TritPack Interconnect payload for the desktop surface."""
     import tomllib
@@ -2263,6 +2468,12 @@ def make_handler(bound_port_box: Dict[str, int]):
                 return
             if path == "/api/adjacency/status":
                 self._send_json(200, build_adjacency_status())
+                return
+            if path == "/api/drive/status":
+                self._send_json(200, build_drive_status())
+                return
+            if path == "/api/protocol/status":
+                self._send_json(200, build_protocol_status())
                 return
             self._send_json(404, {"error": "not_found", "path": path})
 
