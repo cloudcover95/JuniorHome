@@ -2702,6 +2702,11 @@ def make_handler(bound_port_box: Dict[str, int]):
 
                 self._send_json(200, _ps.build_pin_state())
                 return
+            if path == "/api/harness/rails":
+                from kernel.engines import pin_registry_rail as _prr
+
+                self._send_json(200, _prr.build_rail_harness_status())
+                return
             if path == "/api/llm/status":
                 self._send_json(200, build_llm_status())
                 return

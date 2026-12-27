@@ -812,6 +812,36 @@ def tritpack_hardware_layer_summary(force_l0: bool = False) -> Dict[str, Any]:
     }
 
 
+def pin_registry_rail_summary() -> Dict[str, Any]:
+    """Read-only Engine Rail #15, 6-runtime rail harness & Pack 87 base243 summary for compute_env."""
+    if str(REPO_ROOT) not in sys.path:
+        sys.path.insert(0, str(REPO_ROOT))
+    from kernel.engines import pin_registry_rail
+
+    probe = probe_compute_env()
+    st = pin_registry_rail.build_pin_registry_control_status()
+    hot = st["rail_harness"]["at_threshold_85_0c"]
+    return {
+        **_envelope(),
+        "ok": bool(st.get("ok")),
+        "active_profile": probe["active_profile"],
+        "module_count": st["pin_state"]["module_count"],
+        "registry_digest": st["pin_state"]["registry_digest"],
+        "engine_rail_15_dual_i2s": st["engine_rail_15"]["dual_i2s_parity"],
+        "rail_harness_runtimes": st["rail_harness"]["runtimes"],
+        "thermal_shed_c": st["rail_harness"]["thermal_shed_c"],
+        "hot_shed_count": hot["shed_count"],
+        "hot_essential_os_governance_admitted": hot["essential_os_governance_admitted"],
+        "pack87_close": st["pack87"]["pinned_close"],
+        "base243_roundtrip_exact": st["pack87"]["base243_roundtrip"]["roundtrip_exact"],
+        "base243_noncanonical_rejected": st["pack87"]["base243_roundtrip"]["noncanonical_243_255_all_rejected"],
+        "base243_theoretical_bpw": st["pack87"]["theoretical_bpw"],
+        "pack87_manifest_actual_bpw": st["pack87"]["manifest_actual_bpw"],
+        "unmeasured_claims": st["unmeasured_claims"],
+        "close": st["close"],
+    }
+
+
 def dispatch_compute(task: str = "ternary_matvec", backend: Optional[str] = None) -> Dict[str, Any]:
     """Dispatch a deterministic compute task to the requested or best local backend."""
     t0 = time.perf_counter()
@@ -840,6 +870,9 @@ def dispatch_compute(task: str = "ternary_matvec", backend: Optional[str] = None
         result_close = res["close"]
     elif task == "tritpack_hardware_layer":
         res = tritpack_hardware_layer_summary(force_l0=(backend == "portable_python"))
+        result_close = res["close"]
+    elif task == "pin_registry_rail":
+        res = pin_registry_rail_summary()
         result_close = res["close"]
     else:
         raise ValueError(f"unsupported compute task: {task!r}")
@@ -892,7 +925,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--probe", action="store_true", help="Print host compute environment probe")
     ap.add_argument("--parity", action="store_true", help="Run C11 vs Python cross-backend parity")
     ap.add_argument("--dispatch", action="store_true", help="Dispatch a deterministic compute task")
-    ap.add_argument("--task", default="ternary_matvec", choices=("ternary_matvec", "landsea_rollout", "bitlinear_inference", "profile_probe", "horizon_pack80", "horizon_pack84", "tritpack_hardware_layer"))
+    ap.add_argument("--task", default="ternary_matvec", choices=("ternary_matvec", "landsea_rollout", "bitlinear_inference", "profile_probe", "horizon_pack80", "horizon_pack84", "tritpack_hardware_layer", "pin_registry_rail"))
     ap.add_argument("--backend", default=None, help="Optional backend profile override")
     ap.add_argument("--selftest", action="store_true", help="Run offline selftest")
     args = ap.parse_args(argv)

@@ -127,5 +127,179 @@ class TestPinStateAndRails(unittest.TestCase):
         self.assertIn("JuniorMemSys", raw)
 
 
+class TestBase243AndControlSurfaces(unittest.TestCase):
+    def test_base243_lossless_roundtrip_and_range_rejection(self) -> None:
+        golden = [0, 1, -1, 0, 1]
+        packed = rail15.pack_base243(golden)
+        self.assertEqual(len(packed), 1)
+        self.assertLessEqual(packed[0], 242)
+        self.assertEqual(rail15.unpack_base243(packed, n_trits=5), golden)
+        for n in (0, 1, 4, 6, 9, 17, 353):
+            vec = [((i * 5 + n) % 3) - 1 for i in range(n)]
+            self.assertEqual(rail15.unpack_base243(rail15.pack_base243(vec), n_trits=n), vec)
+            self.assertEqual(rail15.unpack_base243_frame(rail15.pack_base243_frame(vec)), vec)
+        for bad in range(243, 256):
+            with self.assertRaises(ValueError):
+                rail15.unpack_base243(bytes([bad]), n_trits=5)
+            with self.assertRaises(ValueError):
+                rail15.unpack_base243(bytes([0, bad]).hex(), n_trits=10)
+        with self.assertRaises(ValueError):
+            rail15.pack_base243([0, 1, 2])
+        chk = rail15.base243_roundtrip_check()
+        self.assertTrue(chk["roundtrip_exact"])
+        self.assertTrue(chk["exhaustive_243_bytes_roundtrip_exact"])
+        self.assertTrue(chk["noncanonical_243_255_all_rejected"])
+        self.assertEqual(chk["theoretical_bpw"], 1.6)
+
+    def test_pack87_manifest_pin_check(self) -> None:
+        chk = rail15.check_pack87_manifest()
+        self.assertTrue(chk["ok"])
+        self.assertEqual(chk["pinned_close"], "56a47c33ff43e6de")
+        self.assertEqual(chk["pinned_files"], 353)
+        self.assertEqual(chk["trit_layout_format"], "base243")
+        self.assertTrue(chk["manifest_matches_pin"])
+        self.assertEqual(chk["manifest_actual_bpw"], 1.6002)
+        drifted = dict(pin_state.PACK87_MANIFEST_REF)
+        drifted["close"] = "0000000000000000"
+        bad = rail15.check_pack87_manifest(drifted)
+        self.assertFalse(bad["ok"])
+        self.assertEqual(bad["mismatched_fields"], ["close"])
+
+    def test_control_status_aggregates_pin_rail_pack87_and_harness(self) -> None:
+        st = rail15.build_pin_registry_control_status()
+        self.assertTrue(st["ok"])
+        self.assertTrue(st["read_only"])
+        ps = st["pin_state"]
+        self.assertEqual(ps["module_count"], 25)
+        self.assertEqual(ps["slot5_slug"], "JuniorMemSys")
+        self.assertEqual(ps["slot17_slug"], "JuniorDrive")
+        self.assertEqual(ps["slot25_slug"], "JuniorSolana")
+        self.assertEqual(ps["slot25_state"], "ARCHIVED_BLOCKED")
+        self.assertFalse(ps["sea_slot_present"])
+        self.assertFalse(ps["slot26"])
+        self.assertEqual(st["engine_rail_15"]["dual_i2s_parity"]["gaia_i2s_hex"], "24")
+        self.assertEqual(st["engine_rail_15"]["dual_i2s_parity"]["ms_i2s_hex"], "49")
+        self.assertEqual(st["pack87"]["pinned_close"], "56a47c33ff43e6de")
+        h = st["rail_harness"]
+        self.assertEqual(h["runtimes"], ["vault", "media", "notes", "stock", "cad", "os"])
+        self.assertFalse(h["nominal"]["thermal_shedding_active"])
+        self.assertFalse(h["below_threshold_84_9c"]["thermal_shedding_active"])
+        self.assertTrue(h["at_threshold_85_0c"]["thermal_shedding_active"])
+        self.assertEqual(
+            h["at_threshold_85_0c"]["essential_os_governance_admitted"],
+            ["rail_01_sovereign_bus", "rail_15_pin_registry_i2s"],
+        )
+        inv = st["invariants"]
+        self.assertEqual(st["bind"], "127.0.0.1")
+        self.assertTrue(inv["userspace_only"])
+        self.assertFalse(inv["bios_kernel_boot"])
+        self.assertFalse(inv["bios_kernel_v00_ready"])
+        self.assertFalse(inv["watts_measured"])
+        self.assertFalse(inv["model_pull"])
+        self.assertTrue(inv["svd_removed"])
+        self.assertEqual(len(st["close"]), 16)
+        self.assertEqual(st["close"], rail15.build_pin_registry_control_status()["close"])
+
+    def test_mcp_trinity_pin_registry_status_tool(self) -> None:
+        from ports import mcp_os_mce_rail
+
+        tools = {t["name"]: t for t in mcp_os_mce_rail.as_mcp_tools()}
+        self.assertIn("trinity_pin_registry_status", tools)
+        self.assertTrue(tools["trinity_pin_registry_status"]["annotations"]["readOnlyHint"])
+        for existing in (
+            "trinity_compute_probe",
+            "trinity_compute_parity",
+            "trinity_junioros_gate",
+            "trinity_juniormce_cycle",
+            "trinity_status",
+            "trinity_goldend_agi_run",
+            "trinity_trit_score",
+            "trinity_tritpack_status",
+            "trinity_protocol_status",
+            "trinity_horizon_pack80_status",
+            "trinity_pack84_status",
+            "trinity_hardware_layer_status",
+        ):
+            self.assertIn(existing, tools)
+        res = mcp_os_mce_rail.call_mcp_tool("trinity_pin_registry_status")
+        self.assertTrue(res["ok"])
+        self.assertEqual(res["protocol"], "goldend-osai-omega/1")
+        self.assertEqual(res["pin_state"]["module_count"], 25)
+        self.assertEqual(res["pack87"]["pinned_close"], "56a47c33ff43e6de")
+        self.assertTrue(res["pack87"]["base243_roundtrip"]["roundtrip_exact"])
+
+    def test_telemetry_and_compute_env_pin_registry_rail_cli(self) -> None:
+        import subprocess
+        import sys
+
+        repo_root = Path(__file__).resolve().parents[2]
+        tel = subprocess.run(
+            [sys.executable, "ports/telemetry_rail.py", "--pin-registry-rail"],
+            cwd=repo_root, capture_output=True, text=True, timeout=120,
+        )
+        self.assertEqual(tel.returncode, 0, tel.stderr)
+        tj = json.loads(tel.stdout)
+        self.assertTrue(tj["ok"])
+        self.assertEqual(tj["kind"], "read_only_pin_registry_rail_receipt")
+        self.assertEqual(tj["mcp_tool"], "trinity_pin_registry_status")
+        self.assertEqual(tj["pack87_close"], "56a47c33ff43e6de")
+        self.assertTrue(tj["base243_roundtrip_exact"])
+        self.assertFalse(tj["watts_measured"])
+
+        ce = subprocess.run(
+            [sys.executable, "ports/compute_env.py", "--dispatch", "--task", "pin_registry_rail"],
+            cwd=repo_root, capture_output=True, text=True, timeout=120,
+        )
+        self.assertEqual(ce.returncode, 0, ce.stderr)
+        cj = json.loads(ce.stdout)
+        self.assertTrue(cj["ok"])
+        self.assertEqual(cj["task"], "pin_registry_rail")
+        self.assertEqual(cj["result"]["pack87_close"], "56a47c33ff43e6de")
+        self.assertTrue(cj["result"]["base243_roundtrip_exact"])
+        self.assertTrue(cj["result"]["base243_noncanonical_rejected"])
+        self.assertIn("rail_15_pin_registry_i2s", cj["result"]["hot_essential_os_governance_admitted"])
+        # Existing task choices still dispatch.
+        old = subprocess.run(
+            [sys.executable, "ports/compute_env.py", "--dispatch", "--task", "tritpack_hardware_layer"],
+            cwd=repo_root, capture_output=True, text=True, timeout=120,
+        )
+        self.assertEqual(old.returncode, 0, old.stderr)
+
+    def test_desktop_get_harness_rails_live(self) -> None:
+        import threading
+        import urllib.request
+        from http.server import ThreadingHTTPServer
+
+        from kernel.ui import desktop_server
+
+        port_box = {"port": 0}
+        httpd = ThreadingHTTPServer(("127.0.0.1", 0), desktop_server.make_handler(port_box))
+        port_box["port"] = httpd.server_address[1]
+        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+        thread.start()
+        try:
+            base = f"http://127.0.0.1:{httpd.server_address[1]}"
+            with urllib.request.urlopen(base + "/api/harness/rails", timeout=15) as resp:
+                self.assertEqual(resp.status, 200)
+                body = json.loads(resp.read().decode("utf-8"))
+            with urllib.request.urlopen(base + "/api/registry/pin-state", timeout=15) as resp:
+                self.assertEqual(resp.status, 200)
+                pin = json.loads(resp.read().decode("utf-8"))
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
+            thread.join(timeout=2)
+        self.assertTrue(body["ok"])
+        self.assertEqual(body["route"], "/api/harness/rails")
+        self.assertTrue(body["read_only"])
+        h = body["rail_harness"]
+        self.assertEqual(len(h["runtimes"]), 6)
+        self.assertFalse(h["nominal"]["thermal_shedding_active"])
+        self.assertTrue(h["at_threshold_85_0c"]["thermal_shedding_active"])
+        self.assertIn("rail_01_sovereign_bus", h["at_threshold_85_0c"]["essential_os_governance_admitted"])
+        self.assertEqual(body["pack87_close"], "56a47c33ff43e6de")
+        self.assertEqual(pin["invariants"]["module_count"], 25)
+
+
 if __name__ == "__main__":
     unittest.main()

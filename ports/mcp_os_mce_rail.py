@@ -153,6 +153,12 @@ def as_mcp_tools() -> List[Dict[str, Any]]:
             "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
             "annotations": {"readOnlyHint": True},
         },
+        {
+            "name": "trinity_pin_registry_status",
+            "description": "Read-only live pin-driven registry control status: 25-slot pin_state from config/pin_registry.toml (slot 5 JuniorMemSys, slot 25 JuniorSolana ARCHIVED_BLOCKED, 0 sea slots, slot26=false), Pack 87 manifest pin 56a47c33ff43e6de + base243 5-trit/byte lossless roundtrip self-check (bytes 243..255 rejected), Engine Rail #15 dual I2_S parity (24/49), and 6-runtime rail_dispatcher thermal-shedding probe (nominal vs >= 85.0 C, essential os governance rails kept). No model pull, no SVD, no HID.",
+            "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+            "annotations": {"readOnlyHint": True},
+        },
     ]
 
 
@@ -181,6 +187,10 @@ def call_mcp_tool(name: str, arguments: Optional[Dict[str, Any]] = None) -> Dict
         from kernel.ui import juniorhome_tritpack_wrapper
 
         return juniorhome_tritpack_wrapper.build_integrated_tritpack_status()
+    if name == "trinity_pin_registry_status":
+        from kernel.engines import pin_registry_rail
+
+        return pin_registry_rail.build_pin_registry_control_status()
     if name == "trinity_trit_score":
         # Same builder as GET /api/trit/status (standalone fallback; no trit_desktop_payload needed).
         from kernel.ui import desktop_server

@@ -1374,6 +1374,33 @@ def tritpack_hardware_layer_receipt(force_l0: bool = False) -> Dict[str, Any]:
     }
 
 
+def pin_registry_rail_receipt() -> Dict[str, Any]:
+    """Read-only pin-registry control receipt: Engine Rail #15, 6-runtime harness, Pack 87 base243 (same payload as trinity_pin_registry_status and GET /api/harness/rails source)."""
+    if str(REPO_ROOT) not in sys.path:
+        sys.path.insert(0, str(REPO_ROOT))
+    from kernel.engines import pin_registry_rail
+
+    payload = pin_registry_rail.build_pin_registry_control_status()
+    return {
+        "ok": bool(payload.get("ok")),
+        **envelope(),
+        "kind": "read_only_pin_registry_rail_receipt",
+        "read_only": True,
+        "builder": "kernel/engines/pin_registry_rail.build_pin_registry_control_status",
+        "route": "/api/harness/rails",
+        "mcp_tool": "trinity_pin_registry_status",
+        "pack87_close": (payload.get("pack87") or {}).get("pinned_close"),
+        "base243_roundtrip_exact": ((payload.get("pack87") or {}).get("base243_roundtrip") or {}).get("roundtrip_exact"),
+        "userspace_only": True,
+        "bios_kernel_boot": False,
+        "bios_kernel_v00_ready": False,
+        "close": payload.get("close"),
+        "watts_measured": False,
+        "model_pull": False,
+        "payload": payload,
+    }
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     ap = argparse.ArgumentParser(description="JuniorHome continuous local telemetry rail (127.0.0.1 only)")
     ap.add_argument("--selftest", action="store_true")
@@ -1388,6 +1415,8 @@ def main(argv: Optional[List[str]] = None) -> int:
                     help="print the read-only Pack 81-84 continuation receipt (same payload as GET /api/trit/pack84)")
     ap.add_argument("--tritpack-hardware-layer", action="store_true",
                     help="print the read-only full-stack x hardware layer receipt (same payload as GET /api/tritpack/hardware-layer)")
+    ap.add_argument("--pin-registry-rail", action="store_true",
+                    help="print the read-only pin-registry control receipt (Engine Rail #15, 6-runtime harness, Pack 87 base243)")
     ap.add_argument("--serve", action="store_true")
     ap.add_argument("--host", default=BIND_HOST)
     ap.add_argument("--port", type=int, default=DEFAULT_PORT)
@@ -1410,6 +1439,10 @@ def main(argv: Optional[List[str]] = None) -> int:
     if args.tritpack_hardware_layer:
         print(json.dumps(tritpack_hardware_layer_receipt(), indent=1, sort_keys=True))
         return 0
+    if args.pin_registry_rail:
+        receipt = pin_registry_rail_receipt()
+        print(json.dumps(receipt, indent=1, sort_keys=True))
+        return 0 if receipt["ok"] else 1
     if args.selftest:
         res = run_selftest()
         print(json.dumps(res, indent=1, sort_keys=True))
