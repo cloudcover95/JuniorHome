@@ -117,6 +117,12 @@ def as_mcp_tools() -> List[Dict[str, Any]]:
                 "additionalProperties": False,
             },
         },
+        {
+            "name": "trinity_trit_score",
+            "description": "Read-only trit score & envelope payload, identical to GET /api/trit/status on the 127.0.0.1 desktop server (runtimes derived from config/pin_registry.toml; Sea registry_slot=false). No HID, no equity path.",
+            "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+            "annotations": {"readOnlyHint": True},
+        },
     ]
 
 
@@ -133,6 +139,11 @@ def call_mcp_tool(name: str, arguments: Optional[Dict[str, Any]] = None) -> Dict
         return run_trinity_cycle(prefer_federated=bool(args.get("prefer_federated", True)))
     if name == "trinity_status":
         return trinity_status()
+    if name == "trinity_trit_score":
+        # Same builder as GET /api/trit/status (standalone fallback; no trit_desktop_payload needed).
+        from kernel.ui import desktop_server
+
+        return desktop_server.build_trit_status()
     if name == "trinity_goldend_agi_run":
         from ports import goldend_agi_workflow
 

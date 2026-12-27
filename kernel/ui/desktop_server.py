@@ -903,6 +903,254 @@ def run_agi_workflow(
     )
 
 
+# --- Trit Score & Envelope: read-only GET /api/trit/status (additive) -------
+TRIT_RUNTIMES = ["vault", "media", "notes", "stock", "cad", "os"]  # display order only; membership is read from config/pin_registry.toml
+TRIT_REGISTRY_PATH: Optional[Path] = None  # None -> REPO_ROOT/config/pin_registry.toml (tests may point elsewhere)
+TRIT_LAND_PINS = {
+    "JuniorOmega": "bf1a634",
+    "JuniorEngrTools": "816ff2c",
+    "JuniorClimbs": "204d6c9",
+    "JuniorDrive": "64083f3",
+}
+TRIT_TOKEN_VARS = {
+    "--bg": "bg", "--text": "text", "--cyan": "cyan",
+    "--maroon": "maroon", "--gold": "gold",
+    "--sea-purple": "sea_purple", "--sea-violet": "sea_violet", "--sea-cyan": "sea_cyan",
+    "--emerald": "emerald", "--amber": "amber",
+}
+
+
+def _trit_registry_check() -> Dict[str, Any]:
+    """Read-only check that config/pin_registry.toml still has 25 modules and no sea slot."""
+    import tomllib
+
+    path = Path(TRIT_REGISTRY_PATH) if TRIT_REGISTRY_PATH is not None else REPO_ROOT / "config" / "pin_registry.toml"
+    if not path.is_file():
+        return {"ok": False, "exists": False, "sea_slot_present": None, "error": "pin_registry.toml not found"}
+    try:
+        data = tomllib.loads(path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        return {"ok": False, "exists": True, "sea_slot_present": None, "error": f"parse_error:{type(exc).__name__}"}
+
+    def _sea(v: Any) -> bool:
+        if not isinstance(v, str):
+            return False
+        n = v.strip().lower().replace("_", "").replace("-", "").replace(" ", "")
+        return n in {"sea", "juniorsea", "seadomain", "domainsea"} or n.startswith("juniorsea")
+
+    hits: List[str] = []
+
+    def _walk(node: Any, where: str) -> None:
+        if isinstance(node, dict):
+            for k, v in node.items():
+                here = f"{where}.{k}" if where else str(k)
+                if _sea(k):
+                    hits.append(f"{here} (key)")
+                _walk(v, here)
+        elif isinstance(node, list):
+            for i, v in enumerate(node):
+                _walk(v, f"{where}[{i}]")
+        elif _sea(node) and not where.startswith("protocol.federation_triad"):
+            hits.append(f"{where}={node!r}")
+
+    _walk(data, "")
+    mods = [m for m in data.get("modules", []) if isinstance(m, dict)]
+    slugs = [m.get("slug") for m in mods]
+    return {
+        "ok": not hits and len(slugs) == 25,
+        "exists": True,
+        "sea_slot_present": bool(hits),
+        "sea_hits": hits,
+        "module_count": len(slugs),
+        "expected_module_count": 25,
+        "land_pins_found": [s for s in TRIT_LAND_PINS if s in slugs],
+        "drive_runtime": next((m.get("runtime") for m in mods if m.get("slug") == "JuniorDrive"), None),
+        "drive_binding": next((m.get("in_tree_binding") for m in mods if m.get("slug") == "JuniorDrive"), None),
+    }
+
+
+def _trit_registry_runtimes() -> Dict[str, Any]:
+    """Derive the runtime list from the runtime field of each [[modules]] row in config/pin_registry.toml.
+
+    Membership comes from the registry (so the desktop card cannot drift from it); TRIT_RUNTIMES only
+    fixes the display order of the known six, and any other runtime found is appended in first-seen order.
+    """
+    import tomllib
+
+    path = Path(TRIT_REGISTRY_PATH) if TRIT_REGISTRY_PATH is not None else REPO_ROOT / "config" / "pin_registry.toml"
+    try:
+        rel = str(path.resolve().relative_to(REPO_ROOT.resolve()))
+    except ValueError:
+        rel = str(path)
+    out: Dict[str, Any] = {"source": rel, "derived_from": "[[modules]].runtime", "ok": False,
+                           "runtimes": [], "runtime_details": [], "modules_with_runtime": 0}
+    if not path.is_file():
+        out["error"] = "pin_registry.toml not found"
+        return out
+    try:
+        data = tomllib.loads(path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        out["error"] = f"parse_error:{type(exc).__name__}"
+        return out
+    groups: Dict[str, List[str]] = {}
+    seen: List[str] = []
+    for m in data.get("modules", []):
+        if not isinstance(m, dict):
+            continue
+        rt = m.get("runtime")
+        if not isinstance(rt, str) or not rt.strip():
+            continue
+        rt = rt.strip()
+        if rt not in groups:
+            groups[rt] = []
+            seen.append(rt)
+        groups[rt].append(str(m.get("slug", "")))
+    names = [r for r in TRIT_RUNTIMES if r in groups] + [r for r in seen if r not in TRIT_RUNTIMES]
+    out.update({
+        "ok": bool(names),
+        "runtimes": names,
+        "runtime_details": [{"runtime": r, "module_count": len(groups[r]), "modules": list(groups[r])} for r in names],
+        "modules_with_runtime": sum(len(v) for v in groups.values()),
+        "known_six_present": [r for r in TRIT_RUNTIMES if r in groups],
+    })
+    return out
+
+
+def _trit_token_gate() -> Dict[str, Any]:
+    """Every trit_score_filter DESKTOP hex must equal the :root value in ui/desktop.html."""
+    import re as _re
+
+    from kernel.bench import trit_score_filter as _tsf
+
+    text = UI_PATH.read_text(encoding="utf-8") if UI_PATH.is_file() else ""
+    m = _re.search(r":root\s*\{(.*?)\}", text, _re.S)
+    root = {k: v.lower() for k, v in _re.findall(r"(--[a-z0-9-]+)\s*:\s*(#[0-9a-fA-F]{3,8})\s*;", m.group(1) if m else "")}
+    rows, bad = {}, []
+    for var, key in TRIT_TOKEN_VARS.items():
+        want = str(_tsf.DESKTOP[key]).lower()
+        got = root.get(var)
+        rows[key] = {"css_var": var, "module": want, "desktop_root": got, "match": got == want}
+        if got != want:
+            bad.append(key)
+    return {"source": "ui/desktop.html :root", "ok": not bad and bool(root), "mismatches": bad, "tokens": rows}
+
+
+def _trit_status_fallback() -> Dict[str, Any]:
+    """Phase-1 payload built directly from trit_score_filter + pin_registry (used when trit_desktop_payload is absent)."""
+    from kernel.bench import trit_score_filter as _tsf
+
+    rows: Dict[str, Any] = {}
+    for domain in ("land", "sea"):
+        run = _tsf.execute(domain)
+        rows[domain] = {
+            "domain": domain,
+            "layer_used": run["layer_used"],
+            "fallback_reason": run["fallback_reason"],
+            "parity_vs_l0": run["parity_vs_l0"],
+            "kept": run["kept"],
+            "total": run["total"],
+            "c_kernel": False,
+            "close": run["close"],
+            "desktop": run["desktop"],
+        }
+    reg = _trit_registry_check()
+    found = set(reg.get("land_pins_found", []))
+    wiring = REPO_ROOT / "kernel" / "bench" / "sea_domain_envelope.py"
+    return {
+        "ok": bool(reg.get("ok")),
+        "schema": "trit_desktop_payload/1",
+        "phase": 1,
+        "kind": "read_only_desktop_payload",
+        "tokens": _trit_token_gate(),
+        "trit_score": {"module": "kernel/bench/trit_score_filter.py", **rows},
+        "telemetry_lines": [
+            f"trit_score {d} layer={rows[d]['layer_used']} kept={rows[d]['kept']}/{rows[d]['total']}"
+            f" accent={rows[d]['desktop']['accent']} fill={rows[d]['desktop']['fill']}"
+            for d in ("land", "sea")
+        ],
+        "ecosystem": {
+            "land_pins": [{
+                "repo": repo, "landed_commit": sha, "domain": "land", "registry_side": "land",
+                "default_layer": "L0", "optional_layers": ["L1"], "c_kernel": False,
+                "in_pin_registry": repo in found,
+            } for repo, sha in TRIT_LAND_PINS.items()],
+            "sea": {
+                "repo": "JuniorSea", "domain": "sea", "registry_slot": False,
+                "domain_envelope_commit": "65c87eb",
+                "home_wiring": "kernel/bench/sea_domain_envelope.py",
+                "home_wiring_present": wiring.is_file(),
+                "default_layer": "L0", "optional_layers": ["L1"], "c_kernel": False,
+            },
+            "goldend_trit_infer": {
+                "peer": "trit_infer", "owner": "goldend", "c_kernel_owner": "goldend",
+                "default_layer": "L0", "optional_layers": ["L3"],
+            },
+        },
+        "pin_registry": reg,
+    }
+
+
+def build_trit_status() -> Dict[str, Any]:
+    """Read-only trit payload for the desktop surface. Delegates to trit_desktop_payload when present."""
+    source = "kernel/bench/trit_score_filter.py (fallback)"
+    base: Dict[str, Any]
+    try:
+        if not (REPO_ROOT / "kernel" / "bench" / "trit_desktop_payload.py").is_file():
+            raise ImportError("trit_desktop_payload absent; use standalone fallback")
+        from kernel.bench import trit_desktop_payload as _tdp
+
+        base = dict(_tdp.build_payload())
+        source = "kernel/bench/trit_desktop_payload.py"
+    except Exception:
+        base = _trit_status_fallback()
+    reg = base.get("pin_registry") or {}
+    if TRIT_REGISTRY_PATH is not None:
+        # An explicitly selected registry is authoritative for the sea-slot check on both paths.
+        reg = _trit_registry_check()
+        base = dict(base)
+        base["pin_registry"] = reg
+    drive_rt = reg.get("drive_runtime")
+    drive_bind = reg.get("drive_binding")
+    if drive_rt is None or drive_bind is None:
+        chk = _trit_registry_check()
+        drive_rt = drive_rt or chk.get("drive_runtime")
+        drive_bind = drive_bind or chk.get("drive_binding")
+    rt_reg = _trit_registry_runtimes()
+    out = dict(base)
+    out.update({
+        "route": "/api/trit/status",
+        "source": source,
+        "protocol": PROTOCOL,
+        "rate": RATE,
+        "model_pull": False,
+        "bind": HOST,
+        "read_only": True,
+        "runtimes": list(rt_reg["runtimes"]),
+        "runtime_details": rt_reg["runtime_details"],
+        "runtimes_source": rt_reg["source"],
+        "runtimes_registry": {k: v for k, v in rt_reg.items() if k not in ("runtimes", "runtime_details")},
+        "sea_slot_present": reg.get("sea_slot_present"),
+        "c_kernel_owner": "goldend",
+        "land_is_c_kernel": False,
+        "sea_is_c_kernel": False,
+        "hid_on_equity": False,
+        "home_is_linux_kernel_tree": False,
+        "watts_measured": False,
+        "pin_roles": {
+            "land_pins": list(TRIT_LAND_PINS),
+            "JuniorDrive": {
+                "runtime": drive_rt or "cad",
+                "binding": drive_bind or "kernel/engines/fsd_drive_rail.py",
+                "role": "land pin, FSD drive rail",
+                "storage": False,
+            },
+            "JuniorSea": {"domain": "sea", "registry_slot": False},
+        },
+    })
+    out["ok"] = bool(base.get("ok")) and out["sea_slot_present"] is False and bool(rt_reg.get("ok"))
+    return out
+
+
 def make_handler(bound_port_box: Dict[str, int]):
     class DesktopHandler(BaseHTTPRequestHandler):
         def log_message(self, fmt: str, *args: Any) -> None:
@@ -1016,6 +1264,9 @@ def make_handler(bound_port_box: Dict[str, int]):
                 return
             if path == "/api/agi/status":
                 self._send_json(200, build_agi_status(prefer_federated=True))
+                return
+            if path in ("/api/trit/status", "/api/trit-score/status"):
+                self._send_json(200, build_trit_status())
                 return
             self._send_json(404, {"error": "not_found", "path": path})
 

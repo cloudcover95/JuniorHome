@@ -315,6 +315,58 @@
   .mini-btn.sea { color: var(--sea-violet); border-color: rgba(183,140,255,0.45); }
   .mini-btn:hover { filter: brightness(1.15); }
   .right-scroll { overflow-y: auto; display: flex; flex-direction: column; height: 100%; }
+
+  /* --- desktop end-user additions: iPad safe-area, 44px tap targets, StoneField heritage theme, Trit Score surface (additive) --- */
+  .shell {
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    padding-left: env(safe-area-inset-left, 0px);
+    height: 100dvh;
+  }
+  .trit-surface { padding: 8px 10px; border-bottom: 1px solid var(--border); background: var(--bg-elev); flex-shrink: 0; }
+  .trit-surface .pane-hdr { padding: 0; border: 0; height: auto; background: transparent; }
+  .trit-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; margin-top: 6px; }
+  .trit-row {
+    display: flex; flex-direction: column; gap: 2px; border-radius: 4px; padding: 4px 6px;
+    font: 9.5px var(--mono); border: 1px solid var(--border); background: var(--bg-card);
+  }
+  .trit-row.land { border-color: var(--gold); background: var(--maroon); color: var(--gold-hi); }
+  .trit-row.sea { border-color: var(--sea-violet); background: var(--sea-purple); color: var(--sea-cyan); }
+  .trit-row b { font-weight: 600; }
+  .trit-runtimes { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .trit-runtime {
+    border: 1px solid var(--border-hi); border-radius: 10px; padding: 2px 7px;
+    font: 600 9.5px var(--mono); color: var(--text); background: var(--bg-card);
+  }
+  .trit-pins { margin-top: 6px; font: 9.5px/1.5 var(--mono); color: var(--muted); }
+  .trit-pins b { color: var(--text); font-weight: 500; }
+  #stonefield-toggle[aria-pressed="true"] { border-color: var(--gold); color: var(--gold-hi); }
+  @media (pointer: coarse), (max-width: 1024px) {
+    .top-btn, .pill-btn, .mini-btn, .send-btn, .rail-chip, .topbar-right a,
+    .rail-ico, .tree-item, .tree-group, #stonefield-toggle {
+      min-height: 44px; min-width: 44px;
+    }
+    .top-btn, .pill-btn, .mini-btn, .send-btn, .topbar-right a {
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .topbar { height: auto; min-height: 44px; flex-wrap: wrap; padding-top: 4px; padding-bottom: 4px; }
+    .prompt-bar input { min-height: 44px; }
+    .workspace { overflow: auto; }
+  }
+  /* StoneField heritage theme (ui/field.html palette). Scoped overrides only; :root tokens unchanged. */
+  body.theme-stonefield, body[data-theme="stonefield"] { background: #09090b; color: #ecece8; }
+  body.theme-stonefield .shell, body.theme-stonefield .workspace { background: #09090b; }
+  body.theme-stonefield .topbar, body.theme-stonefield .statusbar { background: #121214; border-color: #2a2a2e; }
+  body.theme-stonefield .pane, body.theme-stonefield .rail { background: #121214; border-color: #2a2a2e; }
+  body.theme-stonefield .pane-hdr, body.theme-stonefield .trit-surface { background: #0d0d10; border-color: #2a2a2e; }
+  body.theme-stonefield .top-btn, body.theme-stonefield .conn-badge, body.theme-stonefield .rail-chip,
+  body.theme-stonefield .plane-chip, body.theme-stonefield .trit-runtime, body.theme-stonefield .code-card {
+    background: #0d0d10; border-color: #2a2a2e; color: #ecece8;
+  }
+  body.theme-stonefield .trit-pins, body.theme-stonefield .topbar-center { color: #ecece8; }
+  body.theme-stonefield .raw-detail { background: rgba(18, 18, 20, 0.96); border-color: #2a3358; }
+  body.theme-stonefield #stonefield-toggle { border-color: #e6c35c; color: #e6c35c; }
 </style>
 </head>
 <body>
@@ -331,6 +383,7 @@
     <div class="topbar-right">
       <a class="top-btn" href="/ui/index.html" style="text-decoration:none;">Modules</a>
       <button class="top-btn" id="toggle-raw" type="button">RAW File Detail</button>
+      <button class="top-btn" id="stonefield-toggle" type="button" aria-pressed="false" title="Toggle StoneField heritage theme">StoneField</button>
     </div>
     <div class="raw-detail" id="raw-detail">
       <h4><span>RAW File Detail</span><span style="color:var(--cyan);font:10px var(--mono);">goldend-osai-omega/1</span></h4>
@@ -534,6 +587,21 @@
           <span class="badge-maroon" id="brain-budget-badge">4B: 3.657GB/16GB</span>
           <button class="mini-btn" id="btn-tripack-run" type="button">Run Tri-Pack</button>
         </div>
+      </div>
+
+      <div class="trit-surface" id="trit-surface" data-source="offline">
+        <div class="pane-hdr">
+          <span>Trit Score &amp; Envelope</span>
+          <span id="trit-source-badge" class="badge-gold">offline</span>
+        </div>
+        <div class="trit-rows">
+          <div class="trit-row land" id="trit-land-row"><b>LAND &middot; maroon/gold</b><span id="trit-land-val">L0 default &middot; L1 optional</span></div>
+          <div class="trit-row sea" id="trit-sea-row"><b>SEA &middot; purple/violet/cyan</b><span id="trit-sea-val">registry_slot=false</span></div>
+        </div>
+        <div class="trit-runtimes" id="trit-runtimes" aria-label="Six runtimes">
+          <span class="trit-runtime">vault</span><span class="trit-runtime">media</span><span class="trit-runtime">notes</span><span class="trit-runtime">stock</span><span class="trit-runtime">cad</span><span class="trit-runtime">os</span>
+        </div>
+        <div class="trit-pins" id="trit-pins"><b>Land pins:</b> JuniorOmega &middot; JuniorEngrTools &middot; JuniorClimbs &middot; JuniorDrive (cad / fsd_drive_rail, not storage)<br><b>Sea:</b> JuniorSea domain=sea &middot; registry_slot=false &middot; no pin slot<br><b>Envelope:</b> goldend-osai-omega/1 &middot; rate=0.05 &middot; model_pull=false &middot; 127.0.0.1 &middot; c_kernel_owner=goldend &middot; watts unmeasured</div>
       </div>
 
       <div class="hw-box">
@@ -1197,3 +1265,175 @@
 
   async function runCalendarSlotUI() {
     document.getElementById("compile-status").textContent = "CALENDAR ET: Executing next slot...";
+    try {
+      const r = await fetch("/api/calendar/run", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({slot: "Audit"})
+      });
+      const data = await r.json();
+      document.getElementById("compiled-code").textContent = JSON.stringify(data, null, 2);
+      document.getElementById("compile-status").textContent = "CALENDAR ET: " + (data.ok ? "PASS" : "CHECK") + " (" + (data.next_slot || data.slot || "ET") + ")";
+    } catch (_err) {
+      document.getElementById("compile-status").textContent = "CALENDAR ET: Offline (start desktop_server.py)";
+    }
+  }
+
+  function bindClick(id, fn) {
+    const el = document.getElementById(id);
+    if (el) el.onclick = fn;
+  }
+  bindClick("pill-landsea", runLandSeaUI);
+  bindClick("btn-landsea-run", runLandSeaUI);
+  bindClick("pill-engines", function () { runEngineRailUI("all"); });
+  bindClick("btn-engines-run", function () { runEngineRailUI("all"); });
+  bindClick("pill-telem-rec", runTelemetryRecoverUI);
+  bindClick("btn-telem-recover", runTelemetryRecoverUI);
+  bindClick("pill-tripack-run", runTriPackUI);
+  bindClick("btn-tripack-run", runTriPackUI);
+  bindClick("btn-cal-run", runCalendarSlotUI);
+
+  redrawCharts();
+  refreshAll();
+  refreshEcosystemPanels();
+  drawMeshFrame();
+})();
+</script>
+<script>
+/* Trit Score & Envelope surface + StoneField heritage toggle. Additive, read-only, works on file:// offline. */
+(function () {
+  "use strict";
+
+  var vp = document.querySelector('meta[name="viewport"]');
+  if (vp && vp.getAttribute("content").indexOf("viewport-fit=cover") === -1) {
+    vp.setAttribute("content", vp.getAttribute("content") + ", viewport-fit=cover");
+  }
+
+  var THEME_KEY = "juniorhome.desktop.theme";
+  function readTheme() {
+    try { return window.localStorage.getItem(THEME_KEY) || "default"; } catch (_e) { return "default"; }
+  }
+  function saveTheme(theme) {
+    try { window.localStorage.setItem(THEME_KEY, theme); } catch (_e) { /* Safari/Pyto file:// may deny storage */ }
+  }
+  function applyTheme(theme) {
+    var on = theme === "stonefield";
+    document.body.classList.toggle("theme-stonefield", on);
+    if (on) document.body.setAttribute("data-theme", "stonefield");
+    else document.body.removeAttribute("data-theme");
+    var btn = document.getElementById("stonefield-toggle");
+    if (btn) btn.setAttribute("aria-pressed", on ? "true" : "false");
+  }
+  var themeBtn = document.getElementById("stonefield-toggle");
+  if (themeBtn) {
+    themeBtn.onclick = function () {
+      var next = document.body.classList.contains("theme-stonefield") ? "default" : "stonefield";
+      applyTheme(next);
+      saveTheme(next);
+    };
+  }
+  applyTheme(readTheme());
+
+  var RUNTIMES = ["vault", "media", "notes", "stock", "cad", "os"];
+  var OFFLINE_TRIT = {
+    ok: true,
+    route: "/api/trit/status",
+    source: "offline_fallback",
+    protocol: "goldend-osai-omega/1",
+    rate: 0.05,
+    model_pull: false,
+    bind: "127.0.0.1",
+    read_only: true,
+    runtimes: RUNTIMES,
+    sea_slot_present: false,
+    c_kernel_owner: "goldend",
+    hid_on_equity: false,
+    home_is_linux_kernel_tree: false,
+    watts_measured: false,
+    trit_score: {
+      land: { layer_used: "L0", kept: 40, total: 40, desktop: { accent: "#d4af37", fill: "#8b2346" } },
+      sea: { layer_used: "L0", kept: 40, total: 40, desktop: { accent: "#b78cff", fill: "#7c4dff" } }
+    },
+    pin_roles: {
+      land_pins: ["JuniorOmega", "JuniorEngrTools", "JuniorClimbs", "JuniorDrive"],
+      JuniorDrive: { runtime: "cad", binding: "kernel/engines/fsd_drive_rail.py", role: "land pin, FSD drive rail", storage: false },
+      JuniorSea: { domain: "sea", registry_slot: false }
+    }
+  };
+
+  function setText(id, text) {
+    var el = document.getElementById(id);
+    if (el) el.textContent = text;
+  }
+
+  function renderTritSurface(data, source) {
+    var d = data && data.trit_score ? data : OFFLINE_TRIT;
+    var land = (d.trit_score && d.trit_score.land) || OFFLINE_TRIT.trit_score.land;
+    var sea = (d.trit_score && d.trit_score.sea) || OFFLINE_TRIT.trit_score.sea;
+    var ld = land.desktop || {};
+    var sd = sea.desktop || {};
+    setText("trit-land-val", "layer=" + (land.layer_used || "L0") + " kept=" + land.kept + "/" + land.total + " accent=" + (ld.accent || "#d4af37") + " fill=" + (ld.fill || "#8b2346"));
+    setText("trit-sea-val", "layer=" + (sea.layer_used || "L0") + " kept=" + sea.kept + "/" + sea.total + " accent=" + (sd.accent || "#b78cff") + " fill=" + (sd.fill || "#7c4dff") + " registry_slot=false");
+    var rt = document.getElementById("trit-runtimes");
+    if (rt) {
+      rt.textContent = "";
+      var details = {};
+      (Array.isArray(d.runtime_details) ? d.runtime_details : []).forEach(function (row) {
+        if (row && row.runtime) details[row.runtime] = row;
+      });
+      (d.runtimes || RUNTIMES).forEach(function (name) {
+        var s = document.createElement("span");
+        s.className = "trit-runtime";
+        var row = details[name];
+        var counted = row && typeof row.module_count === "number";
+        s.textContent = counted ? (name + " \u00b7 " + row.module_count) : name;
+        if (row && Array.isArray(row.modules)) s.title = row.modules.join(", ");
+        rt.appendChild(s);
+      });
+      rt.setAttribute("data-runtimes-source", d.runtimes_source || (source.indexOf("live") === 0 ? "config/pin_registry.toml" : "offline snapshot"));
+    }
+    var roles = d.pin_roles || OFFLINE_TRIT.pin_roles;
+    var pins = document.getElementById("trit-pins");
+    if (pins) {
+      pins.textContent = "";
+      var lines = [
+        ["Land pins: ", (roles.land_pins || OFFLINE_TRIT.pin_roles.land_pins).join(" \· ")],
+        ["JuniorDrive: ", "runtime=" + ((roles.JuniorDrive && roles.JuniorDrive.runtime) || "cad") + " \· " + ((roles.JuniorDrive && roles.JuniorDrive.binding) || "kernel/engines/fsd_drive_rail.py") + " \· not storage"],
+        ["Sea: ", "JuniorSea domain=sea \· registry_slot=" + String(d.sea_slot_present === true) + " \· no pin slot"],
+        ["Envelope: ", (d.protocol || "goldend-osai-omega/1") + " \· rate=" + (d.rate === undefined ? 0.05 : d.rate) + " \· model_pull=" + String(d.model_pull === true) + " \· " + (d.bind || "127.0.0.1") + " \· c_kernel_owner=" + (d.c_kernel_owner || "goldend") + " \· watts_measured=" + String(d.watts_measured === true)]
+      ];
+      lines.forEach(function (pair, i) {
+        if (i) pins.appendChild(document.createElement("br"));
+        var b = document.createElement("b");
+        b.textContent = pair[0];
+        pins.appendChild(b);
+        pins.appendChild(document.createTextNode(pair[1]));
+      });
+    }
+    var surf = document.getElementById("trit-surface");
+    if (surf) surf.setAttribute("data-source", source);
+    setText("trit-source-badge", source);
+  }
+
+  async function refreshTritSurface() {
+    if (location.protocol === "file:") {
+      renderTritSurface(OFFLINE_TRIT, "offline file://");
+      return;
+    }
+    try {
+      var res = await fetch("/api/trit/status", { cache: "no-store" });
+      if (!res.ok) throw new Error("status " + res.status);
+      var data = await res.json();
+      renderTritSurface(data, "live /api/trit/status");
+    } catch (_err) {
+      renderTritSurface(OFFLINE_TRIT, "offline fallback");
+    }
+  }
+
+  refreshTritSurface();
+  var refreshBtn = document.getElementById("btn-refresh");
+  if (refreshBtn) refreshBtn.addEventListener("click", refreshTritSurface);
+})();
+</script>
+</body>
+</html>

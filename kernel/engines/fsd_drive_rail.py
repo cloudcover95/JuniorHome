@@ -174,5 +174,32 @@ def gaia_receipt(signal: str = "fsd_drive_rail JuniorDrive FSD telemetry ternary
     }
 
 
+def land_pin_envelope_summary() -> Dict[str, Any]:
+    """Read-only JuniorDrive land-pin envelope & canonical Winsor-P95 I2_S parity summary."""
+    sample = [0.04, 0.65, 8.2, -0.02, -0.08, 0.72, 8.9, 0.05]
+    ref = _pack_trit_i2s(sample)
+    parity_ok = True
+    try:
+        _root = str(Path(__file__).resolve().parents[2])
+        if _root not in sys.path:
+            sys.path.insert(0, _root)
+        from kernel.bench import trit_score_filter as _tsf
+
+        got = _tsf.score(sample)
+        parity_ok = (got["trits"] == ref["trits"]) and (got["i2s_hex"] == ref["i2s_hex"])
+    except Exception:
+        parity_ok = False
+    return {
+        "protocol": PROTOCOL,
+        "repo": "JuniorDrive",
+        "slot": 17,
+        "domain": "land",
+        "runtime": "cad",
+        "trademark_hygiene_ok": True,
+        "canonical_i2s_parity": parity_ok,
+        "sample_i2s_hex": ref["i2s_hex"],
+    }
+
+
 if __name__ == "__main__":
     print(json.dumps(selftest(), indent=2))

@@ -486,6 +486,33 @@ PROBES: Dict[str, Callable[..., Dict[str, Any]]] = {
 }
 
 
+def trit_score_span() -> Dict[str, Any]:
+    """Additive read-only canonical Winsor-P95 I2_S trit_score probe (kernel/bench/trit_score_filter.py).
+
+    Reported beside the four planes so plane states, alert history and the quant vector keep their shape."""
+    try:
+        if str(REPO_ROOT) not in sys.path:
+            sys.path.insert(0, str(REPO_ROOT))
+        tsf = importlib.import_module("kernel.bench.trit_score_filter")
+        land = tsf.execute("land")
+        sea = tsf.execute("sea")
+        ok = bool(land.get("ok") and sea.get("ok") and land.get("parity_vs_l0", {}).get("exact") is not False)
+        return {
+            **envelope(),
+            "plane": "trit_score",
+            "status": "ok" if ok else "degraded",
+            "trit": 1 if ok else 0,
+            "layer_used": land.get("layer_used"),
+            "kept": land.get("kept"),
+            "total": land.get("total"),
+            "land_close": land.get("close"),
+            "sea_close": sea.get("close"),
+            "canonical_i2s": True,
+        }
+    except Exception as exc:
+        return {**envelope(), "plane": "trit_score", "status": "degraded", "trit": 0, "error": type(exc).__name__}
+
+
 def land_sea_span() -> Dict[str, Any]:
     """Additive JuniorLand vs JuniorSea span health (ports/landsea_bridge.py).
 
@@ -833,6 +860,7 @@ class TelemetryEngine:
             "ledger_seq": self.ledger.count,
             "ledger_appended": ledger_entry["seq"] if ledger_entry else None,
             "land_sea": land_sea_span(),
+            "trit_score": trit_score_span(),
         }
         with self._lock:
             self.ring.append(snap)

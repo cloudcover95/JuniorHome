@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
 # Protocol: goldend-osai-omega/1
-"""Trit pack score, filter, compile. Desktop tokens from ui/desktop.html."""
+"""Trit pack score, filter, compile. Desktop tokens from ui/desktop.html.
+
+Uses canonical Winsor-P95 I2_S quantization (0.5*gamma threshold, {0:0, +1:1, -1:2}
+padded to 4 trits per byte, matching kernel/engines/fsd_drive_rail.py and trit_mcp T0/C11)
+and canonical obsidian_ledger close chaining: sha256(prev || pack || note)[:16].
+"""
 from __future__ import annotations
 
 import hashlib
@@ -12,6 +17,7 @@ from typing import Any
 PROTOCOL = "goldend-osai-omega/1"
 RATE = 0.05
 BIND = "127.0.0.1"
+_I2S_ENC = {0: 0, 1: 1, -1: 2}
 
 DESKTOP = {
     "bg": "#0c0f14",
@@ -39,26 +45,31 @@ def probe() -> dict[str, bool]:
 
 def score(xs: list[float]) -> dict[str, Any]:
     vals = [float(v) for v in xs] or [0.0]
-    abs_sorted = sorted(abs(v) for v in vals)
+    n_orig = len(vals)
+    pad = (4 - (n_orig % 4)) % 4
+    padded = vals + ([0.0] * pad if pad else [])
+    abs_sorted = sorted(abs(v) for v in padded)
     tau = abs_sorted[max(0, int(0.95 * (len(abs_sorted) - 1)))] or 1.0
-    clipped = [min(max(v, -tau), tau) for v in vals]
+    clipped = [max(-tau, min(tau, v)) for v in padded]
     gamma = (sum(abs(v) for v in clipped) / len(clipped)) or 1.0
-    trits = []
-    for v in clipped:
-        q = round(v / gamma)
-        trits.append(1 if q > 0 else (-1 if q < 0 else 0))
-    bits = 0
-    for t in trits:
-        bits = (bits << 2) | (t + 1)
+    thresh = 0.5 * gamma
+    trits_padded = [1 if v > thresh else (-1 if v < -thresh else 0) for v in clipped]
+    packed = bytearray(len(trits_padded) // 4)
+    for b in range(len(packed)):
+        acc = 0
+        for k in range(4):
+            acc |= _I2S_ENC[trits_padded[(b << 2) + k]] << (k << 1)
+        packed[b] = acc
+    trits = trits_padded[:n_orig]
     nz = sum(t != 0 for t in trits)
-    energy = nz / len(trits)
+    energy = nz / n_orig
     return {
         "gamma": round(gamma, 6),
         "trits": trits,
-        "i2s_hex": format(bits, "x"),
-        "n": len(trits),
+        "i2s_hex": bytes(packed).hex(),
+        "n": n_orig,
         "energy": round(energy, 4),
-        "mode": "raw",
+        "mode": "canonical_winsor_p95_i2s",
     }
 
 
@@ -96,8 +107,21 @@ def compile_payload(domain: str, layer: str, kept: int, total: int, parity_ok: b
     }
 
 
-def execute(domain: str = "land", force_l0: bool = False) -> dict[str, Any]:
-    rows = [[float(i), float(-i), 0.0, float(i % 5 - 2)] for i in range(40)]
+def _fixture_rows() -> list[list[float]]:
+    """40 deterministic rows including low-energy (<0.15) and high-energy (>0.85) drop cases."""
+    rows: list[list[float]] = []
+    for i in range(40):
+        if i % 13 == 0:
+            rows.append([0.0, 0.0, 0.0, 0.0])  # energy 0.0 -> dropped (< 0.15)
+        elif i % 13 == 12:
+            rows.append([1.0, -1.0, 1.0, -1.0])  # energy 1.0 -> dropped (> 0.85)
+        else:
+            rows.append([float(i), float(-i), 0.0, float(i % 5 - 2)])
+    return rows
+
+
+def execute(domain: str = "land", force_l0: bool = False, prev: str = "0" * 16) -> dict[str, Any]:
+    rows = _fixture_rows()
     t0 = time.perf_counter()
     kept = filter_rows(rows)
     ms = (time.perf_counter() - t0) * 1000
@@ -108,15 +132,16 @@ def execute(domain: str = "land", force_l0: bool = False) -> dict[str, Any]:
         try:
             import numpy as np
             a = np.asarray(rows, dtype=np.float64)
-            # L1 must match the L0 score of the same rows. Recompute energy via numpy and compare counts.
             nz = []
             for row in a:
-                tau = float(np.sort(np.abs(row))[max(0, int(0.95 * (len(row) - 1)))]) or 1.0
-                clipped = np.clip(row, -tau, tau)
+                pad = (4 - (len(row) % 4)) % 4
+                padded = np.pad(row, (0, pad)) if pad else row
+                tau = float(np.sort(np.abs(padded))[max(0, int(0.95 * (len(padded) - 1)))]) or 1.0
+                clipped = np.clip(padded, -tau, tau)
                 gamma = float(np.mean(np.abs(clipped))) or 1.0
-                q = np.rint(clipped / gamma).astype(int)
-                trits = [1 if v > 0 else (-1 if v < 0 else 0) for v in q]
-                energy = sum(t != 0 for t in trits) / len(trits)
+                thresh = 0.5 * gamma
+                trits = [1 if v > thresh else (-1 if v < -thresh else 0) for v in clipped[: len(row)]]
+                energy = sum(t != 0 for t in trits) / len(row)
                 nz.append(round(energy, 4))
             l0_e = [s["energy"] for s in (score(r) for r in rows)]
             exact = nz == l0_e
@@ -129,9 +154,9 @@ def execute(domain: str = "land", force_l0: bool = False) -> dict[str, Any]:
             reason = f"l1_error:{type(exc).__name__}"
             parity = {"checked": True, "exact": False}
     payload = compile_payload(domain, layer, len(kept), len(rows), parity.get("exact") is not False)
-    digest = hashlib.sha256(json.dumps(kept, sort_keys=True).encode()).hexdigest()[:16]
+    pack_hex = "".join(r["i2s_hex"] for r in kept)
     note = f"trit_score {domain} layer={layer} kept={len(kept)}/{len(rows)}"
-    close = hashlib.sha256(f"{PROTOCOL}|{RATE}|{note}|{digest}".encode()).hexdigest()[:16]
+    close = hashlib.sha256((prev + pack_hex + note).encode("utf-8")).hexdigest()[:16]
     return {
         "ok": True,
         "protocol": PROTOCOL,
@@ -144,11 +169,14 @@ def execute(domain: str = "land", force_l0: bool = False) -> dict[str, Any]:
         "fallback_reason": reason,
         "parity_vs_l0": parity,
         "kept": len(kept),
+        "dropped": len(rows) - len(kept),
         "total": len(rows),
         "ms": round(ms, 3),
         "desktop": payload,
         "host_arch": platform.machine(),
         "watts_measured": False,
+        "prev": prev,
+        "pack": pack_hex,
         "note": note,
         "close": close,
     }
@@ -161,9 +189,10 @@ def selftest() -> dict[str, Any]:
     assert land["desktop"]["accent"] == DESKTOP["gold"]
     assert sea["desktop"]["accent"] == DESKTOP["sea_violet"]
     assert land["model_pull"] is False
+    assert 0 < land["kept"] < land["total"]
     forced = execute("land", force_l0=True)
     assert forced["layer_used"] == "L0"
-    return {"ok": True, "selftest": "PASS", "land": land["close"], "sea": sea["close"]}
+    return {"ok": True, "selftest": "PASS", "kept": land["kept"], "total": land["total"], "land": land["close"], "sea": sea["close"]}
 
 
 if __name__ == "__main__":

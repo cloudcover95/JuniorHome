@@ -419,10 +419,31 @@ def bridge_telemetry_frame() -> Dict[str, Any]:
                 "federation_mode": handoff["mode"], "coord_handoff_ok": coord["ok"],
                 "handoff_close": handoff["close"], "touring_vehicle": coord["land_vehicle"],
                 "seacraft_vessel": coord["sea_vehicle"],
-                "terminal_speed_ms": coord["terminal_speed_ms"]}
+                "terminal_speed_ms": coord["terminal_speed_ms"],
+                "sea_registry_slot": False,
+                "sea_envelope_close": sea_envelope_summary().get("close")}
     except Exception as exc:  # honest failure, never raised into the rail
         return {**envelope(), "plane": "land_sea", "status": "degraded", "trit": 0,
                 "error": type(exc).__name__}
+
+
+def sea_envelope_summary() -> Dict[str, Any]:
+    """Read-only summary of kernel/bench/sea_domain_envelope.py (registry_slot=false for Sea)."""
+    try:
+        if str(REPO_ROOT) not in sys.path:
+            sys.path.insert(0, str(REPO_ROOT))
+        sde = importlib.import_module("kernel.bench.sea_domain_envelope")
+        res = sde.execute()
+        return {
+            "ok": bool(res.get("ok")),
+            "domain": "sea",
+            "registry_slot": False,
+            "layer_used": res.get("layer_used"),
+            "close": res.get("close"),
+            "ledger_close": res.get("ledger_close"),
+        }
+    except Exception as exc:
+        return {"ok": False, "domain": "sea", "registry_slot": False, "error": type(exc).__name__}
 
 
 def span_check() -> Dict[str, Any]:
