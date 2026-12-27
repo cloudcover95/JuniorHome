@@ -1,0 +1,56 @@
+{
+ "module": "JuniorDeck",
+ "standalone_candidate": true,
+ "license": "MIT adroit-equal",
+ "protocol": "goldend-osai-omega/1",
+ "rate": 0.05,
+ "flags_false": true,
+ "files": [
+  {
+   "path": "ui/deck.html",
+   "bytes": 16490,
+   "sha256": "a5821dd1773a023512ea6791c7f7d213c79d8d78966992a4c0aa9434799e6b71"
+  },
+  {
+   "path": "ui/DECK_README.md",
+   "bytes": 357,
+   "sha256": "bc7769bafde095b8edb3bbb6fd6e4c8870654c8061276f038a9ae54be1e53f05"
+  },
+  {
+   "path": "ui/DECK_TECH_SHEET.md",
+   "bytes": 1927,
+   "sha256": "871056f7cfe5ca35938238cf59e936ff41187934fb24b2f46a336530b5aaee0b"
+  },
+  {
+   "path": "cad/deck_shell_field.scad",
+   "bytes": 1435,
+   "sha256": "eeff2679b1e1f2a6a97204f524834606505251ce71f12642a2385ceb51a5a1df"
+  },
+  {
+   "path": "config/deck_port.toml",
+   "bytes": 854,
+   "sha256": "b9f1d0995f0457e5587e32c481eb2bc7a7fb36c18d79f5da9994fa92babf032e"
+  },
+  {
+   "path": "web3node/deck_port.py",
+   "bytes": 2098,
+   "sha256": "a1adbb1062a6dbf747066ce45222eab81950e7012ffa882e0bbaf2edbc9e235f"
+  },
+  {
+   "path": "LICENSE",
+   "bytes": 1076,
+   "sha256": "872f6cee6ccb69ed77c507fbccce12cf0e6c0966c0c4e96a427f1172c4e1ba88"
+  },
+  {
+   "path": "ardour_ext/juniordeck.lua",
+   "bytes": 129,
+   "sha256": "dc4643b364991c076bf1565ddd12e4ae79d3b1796c10df531480053dfaaefd16"
+  },
+  {
+   "path": "scripts/deck_pi_host.py",
+   "bytes": 549,
+   "sha256": "be3d4288334014b122b4817286ad5baff6fda772dd42c6c8b512bee6cbe66741"
+  }
+ ],
+ "total_bytes": 24915
+}
