@@ -325,3 +325,97 @@ class JuniorLLMMemoryBackend:
             "hits": hits,
             "abstain": len(hits) == 0,
         }
+
+
+# === Additive: thin read-only local path (goldend-osai-omega/1) ===
+#
+# Reports whether the in-tree JuniorMemSys surface (ports/brain/memsys_palace.py)
+# is locally readable, while the private JuniorLLM backend stays
+# "stub_unconnected" whenever it is absent. Read-only: never clones JuniorLLM,
+# never pulls models, never writes, never starts a daemon, never connects.
+
+LOCAL_PALACE_REL = "ports/brain/memsys_palace.py"
+PRIVATE_BACKEND_MODULE = "JuniorLLM"
+
+
+def _repo_root() -> Any:
+    from pathlib import Path
+
+    return Path(__file__).resolve().parents[3]
+
+
+def _private_backend_present() -> bool:
+    """True only if a top-level private ``JuniorLLM`` package is already importable.
+
+    Uses importlib.util.find_spec, which does not execute the module. Never
+    clones, downloads, or adds paths.
+    """
+    import importlib.util
+
+    try:
+        return importlib.util.find_spec(PRIVATE_BACKEND_MODULE) is not None
+    except Exception:
+        return False
+
+
+def local_readonly_status() -> Dict[str, Any]:
+    """Thin read-only local path for the JuniorLLM memory backend.
+
+    - ``status`` stays ``"stub_unconnected"`` while the private JuniorLLM
+      backend is absent (and stays unconnected even if it is present, because
+      this probe never connects).
+    - ``local_readonly`` describes the in-tree ``ports/brain/memsys_palace.py``
+      metadata (protocol, rate, MSIS params, deterministic Gaia close) when the
+      file is present and importable; otherwise it reports why it is not.
+    """
+    root = _repo_root()
+    palace_path = root / LOCAL_PALACE_REL
+    private_present = _private_backend_present()
+
+    local: Dict[str, Any] = {
+        "source": LOCAL_PALACE_REL,
+        "present": palace_path.is_file(),
+        "readable": False,
+        "read_only": True,
+    }
+    if local["present"]:
+        import sys
+
+        root_str = str(root)
+        if root_str not in sys.path:
+            sys.path.append(root_str)
+        try:
+            from ports.brain import memsys_palace as _palace
+
+            receipt = _palace.gaia_receipt()
+            local.update(
+                {
+                    "readable": True,
+                    "protocol": receipt.get("protocol", getattr(_palace, "PROTOCOL", None)),
+                    "rate": receipt.get("rate", getattr(_palace, "RATE", None)),
+                    "close": receipt.get("close"),
+                    "msis_q": _palace.MSIS_Q,
+                    "msis_n": _palace.MSIS_N,
+                    "msis_m": _palace.MSIS_M,
+                }
+            )
+        except Exception as exc:  # report, never repair
+            local["error"] = type(exc).__name__
+
+    return {
+        "path": "src/juniorllm/memory/memory_backend.py",
+        "status": "stub_unconnected",
+        "connected": False,
+        "private_backend": {
+            "module": PRIVATE_BACKEND_MODULE,
+            "present": private_present,
+        },
+        "local_readonly": local,
+        "read_only": True,
+        "cloned": False,
+        "clone_attempted": False,
+        "model_pull": False,
+        "daemon_started": False,
+        "bind": "127.0.0.1",
+        "watts_measured": False,
+    }

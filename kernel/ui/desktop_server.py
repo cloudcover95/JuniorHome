@@ -1663,6 +1663,25 @@ def _load_pin_registry_toml() -> Tuple[Dict[str, Any], List[Dict[str, Any]]]:
         return {}, []
 
 
+
+def _memory_backend_local_readonly() -> Dict[str, Any]:
+    """Additive read-only view from src/juniorllm/memory/memory_backend.py.
+
+    Never changes the reported status (stub_unconnected); only adds the local
+    read-only JuniorMemSys metadata. Reports errors, never repairs.
+    """
+    try:
+        from src.juniorllm.memory import memory_backend as _mb
+
+        rep = _mb.local_readonly_status()
+        return {
+            "private_backend_present": bool(rep.get("private_backend", {}).get("present")),
+            "local_readonly": rep.get("local_readonly"),
+            "connected": False,
+        }
+    except Exception as exc:
+        return {"local_readonly": {"readable": False, "error": type(exc).__name__}, "connected": False}
+
 def build_memsys_status() -> Dict[str, Any]:
     """Read-only MemSys (JuniorMemSys) operability & Gaia receipt surface."""
     from brain.gaia_bus import canonical_close as _canonical_close
@@ -1730,6 +1749,7 @@ def build_memsys_status() -> Dict[str, Any]:
             "present": (REPO_ROOT / "src" / "juniorllm" / "memory" / "memory_backend.py").is_file(),
             "status": "stub_unconnected",
             "note": "JuniorMemSysBackend holds _memsys_instance=None; topological query & persist are TODO stubs.",
+            **_memory_backend_local_readonly(),
         },
         "i2s_protocol_opt": {
             "path": "kernel/bench/i2s_protocol_opt.py",
@@ -2183,6 +2203,7 @@ def build_llm_status() -> Dict[str, Any]:
             "path": mem_backend_rel,
             "present": (REPO_ROOT / mem_backend_rel).is_file(),
             "status": "stub_unconnected",
+            **_memory_backend_local_readonly(),
         },
     }
 
