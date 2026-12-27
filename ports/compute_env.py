@@ -25,6 +25,7 @@ import hashlib
 import importlib
 import importlib.util
 import json
+import math
 import os
 import platform
 import shutil
@@ -521,14 +522,186 @@ def _run_landsea_parity() -> Dict[str, Any]:
     }
 
 
+def round_half_away(x: float) -> int:
+    """Round half away from zero, matching C99 roundf() and ports/fwd/ref.py."""
+    return int(math.floor(x + 0.5)) if x >= 0.0 else -int(math.floor(-x + 0.5))
+
+
+def quantize_absmean_ternary(vals: Sequence[float]) -> Tuple[List[int], float]:
+    """Canonical BitNet b1.58 absmean ternary quantization -> (trits in {-1,0,+1}, scale)."""
+    if not vals:
+        return [], 1e-5
+    scale = max(sum(abs(float(v)) for v in vals) / float(len(vals)), 1e-5)
+    inv = 1.0 / scale
+    trits = [max(-1, min(1, round_half_away(float(v) * inv))) for v in vals]
+    return trits, float(scale)
+
+
+def bitlinear_int8_ternary(
+    x: Sequence[float],
+    trits: Sequence[int],
+    w_scale: float,
+    rows: int,
+    cols: int,
+) -> List[float]:
+    """Canonical BitNet b1.58 int8-activation x ternary-weight matvec (add/sub only)."""
+    absmax = max((abs(float(v)) for v in x), default=0.0)
+    x_scale = max(absmax, 1e-5) / 127.0
+    xq = [max(-128, min(127, round_half_away(float(v) / x_scale))) for v in x]
+    eff_scale = float(w_scale) * x_scale
+    out = [0.0] * rows
+    for r in range(rows):
+        base = r * cols
+        acc = 0
+        for c in range(cols):
+            t = trits[base + c]
+            if t == 1:
+                acc += xq[c]
+            elif t == -1:
+                acc -= xq[c]
+        out[r] = acc * eff_scale
+    return out
+
+
+def rmsnorm_py(x: Sequence[float], w: Sequence[float], eps: float = 1e-5) -> List[float]:
+    """Canonical RMSNorm matching ports/fwd/ref.py and ports/fwd/fwd.c."""
+    if not x:
+        return []
+    ms = sum(float(v) * float(v) for v in x) / float(len(x))
+    inv = 1.0 / math.sqrt(ms + float(eps))
+    return [float(x[i]) * inv * float(w[i]) for i in range(len(x))]
+
+
+def rope_apply_py(
+    vec: Sequence[float],
+    n_heads: int,
+    head_dim: int,
+    pos: int,
+    theta: float = 10000.0,
+) -> List[float]:
+    """Canonical interleaved RoPE matching ports/fwd/ref.py and ports/fwd/fwd.c."""
+    out = [float(v) for v in vec]
+    for h in range(n_heads):
+        base = h * head_dim
+        for i in range(0, head_dim, 2):
+            freq = 1.0 / (float(theta) ** (float(i) / float(head_dim)))
+            ang = float(pos) * freq
+            c = math.cos(ang)
+            s = math.sin(ang)
+            v0 = float(vec[base + i])
+            v1 = float(vec[base + i + 1])
+            out[base + i] = v0 * c - v1 * s
+            out[base + i + 1] = v0 * s + v1 * c
+    return out
+
+
+def run_inference_math_parity() -> Dict[str, Any]:
+    """Verify canonical BitNet b1.58 inference math parity across JuniorHome modules and hardware stacks."""
+    rows, cols = 4, 16
+    w_raw = [math.sin(0.37 * (i + 1)) * 0.85 for i in range(rows * cols)]
+    x_raw = [math.cos(0.29 * (i + 1)) * 0.75 for i in range(cols)]
+    norm_w = [1.0 + 0.01 * i for i in range(cols)]
+
+    trits, scale = quantize_absmean_ternary(w_raw)
+    packed = i2s_pack_py(trits)
+    unpacked = i2s_unpack_py(packed, len(trits))
+    pack_roundtrip_ok = unpacked == trits
+
+    y_ce = bitlinear_int8_ternary(x_raw, trits, scale, rows, cols)
+    rms_ce = rmsnorm_py(x_raw, norm_w, eps=1e-5)
+    rope_ce = rope_apply_py(x_raw, n_heads=2, head_dim=8, pos=3, theta=10000.0)
+
+    goldend_parity: Dict[str, Any] = {"available": False, "ok": True, "max_abs_diff": 0.0}
+    try:
+        from ports import goldend_local_infer as gli
+
+        g_trits, g_scale = gli.quantize_absmean_stdlib(w_raw)
+        g_pack = gli.pack_gaia_i2s_rows(g_trits, rows, cols)
+        g_ms = gli.translate_i2s_rails(g_pack, len(g_trits), src="gaia", dst="ms")
+        g_rt = gli.translate_i2s_rails(g_ms, len(g_trits), src="ms", dst="gaia")
+        g_y = gli._stdlib_bitlinear(x_raw, g_trits, g_scale, rows, cols)
+        g_rms = gli._stdlib_rmsnorm(x_raw, norm_w, 1e-5)
+        g_rope = gli._stdlib_rope(x_raw, 2, 8, 3, 10000.0)
+        diffs = (
+            [abs(a - b) for a, b in zip(y_ce, g_y)]
+            + [abs(a - b) for a, b in zip(rms_ce, g_rms)]
+            + [abs(a - b) for a, b in zip(rope_ce, g_rope)]
+            + [abs(scale - g_scale)]
+        )
+        max_diff = max(diffs) if diffs else 0.0
+        goldend_parity = {
+            "available": True,
+            "trits_exact": g_trits == trits,
+            "gaia_pack_exact": g_pack == packed,
+            "gaia_ms_roundtrip_exact": g_rt == g_pack,
+            "max_abs_diff": round(max_diff, 12),
+            "ok": (g_trits == trits) and (g_pack == packed) and (g_rt == g_pack) and (max_diff <= 1e-9),
+        }
+    except Exception as exc:
+        goldend_parity = {"available": False, "ok": False, "error": f"{type(exc).__name__}: {exc}"}
+
+    numpy_fwd_parity: Dict[str, Any] = {"available": False, "ok": True, "max_abs_diff": 0.0}
+    try:
+        import numpy as np  # type: ignore
+        from ports.fwd import ref as fwd_ref
+
+        w_np = np.array(w_raw, dtype=np.float32).reshape(rows, cols)
+        x_np = np.array(x_raw, dtype=np.float32)
+        nw_np = np.array(norm_w, dtype=np.float32)
+        q_np, s_np = fwd_ref.quantize_weights_ternary(w_np)
+        p_np = fwd_ref.pack_i2s(q_np).tobytes()
+        y_np = fwd_ref.bitlinear_ref(x_np, q_np, s_np).tolist()
+        r_np = fwd_ref.rmsnorm(x_np, nw_np, eps=1e-5).tolist()
+        rp_np = fwd_ref.apply_rope_single(x_np, 2, 8, 3, 10000.0).tolist()
+        diffs = (
+            [abs(a - b) for a, b in zip(y_ce, y_np)]
+            + [abs(a - b) for a, b in zip(rms_ce, r_np)]
+            + [abs(a - b) for a, b in zip(rope_ce, rp_np)]
+            + [abs(scale - s_np)]
+        )
+        max_diff = max(diffs) if diffs else 0.0
+        numpy_fwd_parity = {
+            "available": True,
+            "trits_exact": q_np.reshape(-1).tolist() == trits,
+            "i2s_pack_exact": p_np == packed,
+            "max_abs_diff": round(max_diff, 8),
+            "ok": (q_np.reshape(-1).tolist() == trits) and (p_np == packed) and (max_diff <= 1e-4),
+        }
+    except ImportError:
+        numpy_fwd_parity = {"available": False, "ok": True, "reason": "numpy_not_installed_stdlib_canonical"}
+    except Exception as exc:
+        numpy_fwd_parity = {"available": False, "ok": False, "error": f"{type(exc).__name__}: {exc}"}
+
+    ok = bool(pack_roundtrip_ok and goldend_parity["ok"] and numpy_fwd_parity["ok"])
+    digest_payload = (
+        f"{packed.hex()}|{round(scale, 8)}|"
+        f"{','.join(f'{v:.6f}' for v in y_ce)}|{','.join(f'{v:.6f}' for v in rms_ce[:4])}"
+    )
+    close = canonical_close(GENESIS, "inference_math_parity", digest_payload)
+    return {
+        "ok": ok,
+        "encoding": "gaia_i2s_lsb_tq2_0",
+        "quantization": "bitnet_b158_absmean_int8_act",
+        "hardware_stacks": list(PROFILES),
+        "scale": round(scale, 8),
+        "pack_hex": packed.hex(),
+        "pack_roundtrip_ok": pack_roundtrip_ok,
+        "bitlinear_out": [round(v, 6) for v in y_ce],
+        "goldend_local_infer_parity": goldend_parity,
+        "ports_fwd_ref_parity": numpy_fwd_parity,
+        "close": close,
+    }
+
+
 def run_parity_check() -> Dict[str, Any]:
-    """Run full cross-backend parity (ternary I2_S + landsea_kernel C11 vs Python)."""
+    """Run full cross-backend parity (ternary I2_S + landsea_kernel C11 vs Python + BitNet b1.58 inference math)."""
     t0 = time.perf_counter()
     env = probe_compute_env()
     tern = _run_ternary_parity()
     ls = _run_landsea_parity()
-    ok = bool(env["ok"] and tern["ok"] and ls["ok"])
-    close = canonical_close(env["close"], "compute_parity", f"{tern['close']}|{ls['close']}")
+    inf = run_inference_math_parity()
+    ok = bool(env["ok"] and tern["ok"] and ls["ok"] and inf["ok"])
+    close = canonical_close(env["close"], "compute_parity", f"{tern['close']}|{ls['close']}|{inf['close']}")
     return {
         **_envelope(),
         "ok": ok,
@@ -536,6 +709,7 @@ def run_parity_check() -> Dict[str, Any]:
         "available_profiles": env["available_profiles"],
         "ternary_i2s": tern,
         "landsea_kernel": ls,
+        "inference_math": inf,
         "close": close,
         "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 3),
     }
@@ -554,6 +728,9 @@ def dispatch_compute(task: str = "ternary_matvec", backend: Optional[str] = None
         result_close = res["close"]
     elif task == "landsea_rollout":
         res = _run_landsea_parity()
+        result_close = res["close"]
+    elif task == "bitlinear_inference":
+        res = run_inference_math_parity()
         result_close = res["close"]
     elif task == "profile_probe":
         res = {"active_profile": env["active_profile"], "cpus": env["host"]["cpus"], "simd_flags": env["simd_flags"]}
@@ -609,7 +786,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--probe", action="store_true", help="Print host compute environment probe")
     ap.add_argument("--parity", action="store_true", help="Run C11 vs Python cross-backend parity")
     ap.add_argument("--dispatch", action="store_true", help="Dispatch a deterministic compute task")
-    ap.add_argument("--task", default="ternary_matvec", choices=("ternary_matvec", "landsea_rollout", "profile_probe"))
+    ap.add_argument("--task", default="ternary_matvec", choices=("ternary_matvec", "landsea_rollout", "bitlinear_inference", "profile_probe"))
     ap.add_argument("--backend", default=None, help="Optional backend profile override")
     ap.add_argument("--selftest", action="store_true", help="Run offline selftest")
     args = ap.parse_args(argv)

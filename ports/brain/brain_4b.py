@@ -42,9 +42,44 @@ RATE = 0.05
 
 BRAIN_CONFIGS: Dict[str, Dict[str, int]] = {
     "micro_gate": {"vocab": 320, "dim": 64, "layers": 2, "heads": 4, "kv_heads": 2, "ffn": 172},
+    "stage_100m": {"vocab": 16384, "dim": 768, "layers": 10, "heads": 12, "kv_heads": 4, "ffn": 2048},
     "mini_125m": {"vocab": 16384, "dim": 768, "layers": 12, "heads": 12, "kv_heads": 4, "ffn": 2048},
+    "stage_1b": {"vocab": 32768, "dim": 2048, "layers": 22, "heads": 16, "kv_heads": 4, "ffn": 5632},
     "junior_bitnet_4b": {"vocab": 32768, "dim": 3072, "layers": 32, "heads": 24, "kv_heads": 8, "ffn": 8192},
 }
+
+
+def staged_ladder() -> Dict[str, Any]:
+    """Canonical in-house ternary LLM progression: micro_gate -> 100M -> 1B -> 4B."""
+    stages = [
+        ("micro_gate", "local_proof_of_life", False),
+        ("stage_100m", "local_or_burst_ternary_pretrain", False),
+        ("stage_1b", "external_compute_burst", True),
+        ("junior_bitnet_4b", "external_compute_target", True),
+    ]
+    rows = []
+    for key, role, ext_req in stages:
+        b = architecture_budget(key)
+        rows.append({
+            "stage": key,
+            "role": role,
+            "external_compute_required": ext_req,
+            "total_params": b["total_params"],
+            "total_params_b": b["total_params_b"],
+            "tq2_0_weights_gb": b["tq2_0_weights_gb"],
+            "est_residency_32k_gb": b["est_residency_32k_gb"],
+            "fits_16gb_m4": b["fits_16gb_m4"],
+        })
+    return {
+        "protocol": PROTOCOL,
+        "rate": RATE,
+        "progression": ["micro_gate", "stage_100m", "stage_1b", "junior_bitnet_4b"],
+        "stages": rows,
+        "external_compute_required_for_4b": True,
+        "model_pull": False,
+        "third_party_product_models": False,
+        "userspace_only": True,
+    }
 
 
 def architecture_budget(target: str = "junior_bitnet_4b") -> Dict[str, Any]:

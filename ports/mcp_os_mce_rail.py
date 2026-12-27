@@ -102,6 +102,21 @@ def as_mcp_tools() -> List[Dict[str, Any]]:
             "description": "Return unified JuniorMCP x JuniorOS x JuniorMCE status over the active compute environment.",
             "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
         },
+        {
+            "name": "trinity_goldend_agi_run",
+            "description": "Run a modernized goldend + JuniorLLM topological DAG AGI workflow with BitNet b1.58 parity and close-chained ledger.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "workflow": {"type": "string", "default": "goldend_agi_quick"},
+                    "prompt": {"type": "string"},
+                    "et_hhmm": {"type": "string", "default": "10:30"},
+                    "governor_state": {"type": "string", "default": "NOMINAL"},
+                    "prefer_federated": {"type": "boolean", "default": True},
+                },
+                "additionalProperties": False,
+            },
+        },
     ]
 
 
@@ -118,6 +133,16 @@ def call_mcp_tool(name: str, arguments: Optional[Dict[str, Any]] = None) -> Dict
         return run_trinity_cycle(prefer_federated=bool(args.get("prefer_federated", True)))
     if name == "trinity_status":
         return trinity_status()
+    if name == "trinity_goldend_agi_run":
+        from ports import goldend_agi_workflow
+
+        return goldend_agi_workflow.run_goldend_agi_dag(
+            workflow=str(args.get("workflow", "goldend_agi_quick")),
+            prompt=str(args.get("prompt", goldend_agi_workflow.DEFAULT_PROMPT)),
+            et_hhmm=str(args.get("et_hhmm", "10:30")),
+            governor_state=str(args.get("governor_state", "NOMINAL")),
+            prefer_federated=bool(args.get("prefer_federated", True)),
+        )
     raise ValueError(f"unknown trinity MCP tool: {name!r}")
 
 
@@ -149,7 +174,7 @@ def probe_junior_mcp() -> Dict[str, Any]:
         txt = mcp_toml.read_text(encoding="utf-8", errors="replace")
         toml_loopback = PROTOCOL in txt and 'bind_host = "127.0.0.1"' in txt
 
-    ok = trit_ok and ap_ok and len(trinity_tools) == 5
+    ok = trit_ok and ap_ok and len(trinity_tools) >= 6
     close = canonical_close(
         GENESIS,
         f"junior_mcp|trit={trit_tools}|ap={ap_tools}|trinity={len(trinity_tools)}",
@@ -397,7 +422,7 @@ def run_selftest() -> Dict[str, Any]:
     ok = (
         st["ok"]
         and cyc["ok"]
-        and len(tools) == 5
+        and len(tools) >= 6
         and bool(tool_probe.get("ok"))
         and st["userspace_only"] is True
         and st["bios_kernel_boot"] is False

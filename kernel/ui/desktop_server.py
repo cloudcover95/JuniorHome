@@ -816,6 +816,15 @@ def build_ecosystem_status(port: int) -> Dict[str, Any]:
             "bios_kernel_boot": False,
             "close": t.get("close"),
         })(build_mcp_os_mce_status()),
+        "goldend_agi": (lambda a: {
+            "ok": a.get("ok"),
+            "mode": a.get("mode"),
+            "progression": (a.get("ladder") or {}).get("progression", []),
+            "external_compute_required_for_4b": a.get("external_compute_required_for_4b", True),
+            "inference_math_parity_ok": (a.get("inference_math_parity") or {}).get("ok", False),
+            "ledger_verified": (a.get("ledger") or {}).get("verified", False),
+            "close": a.get("close"),
+        })(build_agi_status()),
     }
 
 
@@ -868,6 +877,30 @@ def run_mcp_os_mce_cycle(prefer_federated: bool = True) -> Dict[str, Any]:
     from ports import mcp_os_mce_rail
 
     return mcp_os_mce_rail.run_trinity_cycle(prefer_federated=prefer_federated)
+
+
+def build_agi_status(prefer_federated: bool = True) -> Dict[str, Any]:
+    from ports import goldend_agi_workflow
+
+    return goldend_agi_workflow.agi_status(prefer_federated=prefer_federated)
+
+
+def run_agi_workflow(
+    workflow: str = "goldend_agi_quick",
+    prompt: Optional[str] = None,
+    et_hhmm: str = "10:30",
+    governor_state: str = "NOMINAL",
+    prefer_federated: bool = True,
+) -> Dict[str, Any]:
+    from ports import goldend_agi_workflow
+
+    return goldend_agi_workflow.run_goldend_agi_dag(
+        workflow=workflow,
+        prompt=prompt or goldend_agi_workflow.DEFAULT_PROMPT,
+        et_hhmm=et_hhmm,
+        governor_state=governor_state,
+        prefer_federated=prefer_federated,
+    )
 
 
 def make_handler(bound_port_box: Dict[str, int]):
@@ -980,6 +1013,9 @@ def make_handler(bound_port_box: Dict[str, int]):
                 return
             if path == "/api/mcp-os-mce/status":
                 self._send_json(200, build_mcp_os_mce_status())
+                return
+            if path == "/api/agi/status":
+                self._send_json(200, build_agi_status(prefer_federated=True))
                 return
             self._send_json(404, {"error": "not_found", "path": path})
 
@@ -1174,6 +1210,28 @@ def make_handler(bound_port_box: Dict[str, int]):
                     return
                 prefer_fed = bool(data.get("prefer_federated", True)) if isinstance(data, dict) else True
                 self._send_json(200, run_mcp_os_mce_cycle(prefer_federated=prefer_fed))
+                return
+            if path == "/api/agi/run":
+                try:
+                    length = min(65536, int(self.headers.get("Content-Length", "0")))
+                    raw = self.rfile.read(length) if length > 0 else b"{}"
+                    data = json.loads(raw.decode("utf-8")) if raw.strip() else {}
+                except (ValueError, json.JSONDecodeError):
+                    self._send_json(400, {"ok": False, "error": "invalid_json"})
+                    return
+                if not isinstance(data, dict):
+                    data = {}
+                try:
+                    out = run_agi_workflow(
+                        workflow=str(data.get("workflow", "goldend_agi_quick")),
+                        prompt=str(data["prompt"]) if data.get("prompt") else None,
+                        et_hhmm=str(data.get("et_hhmm", "10:30")),
+                        governor_state=str(data.get("governor_state", "NOMINAL")),
+                        prefer_federated=bool(data.get("prefer_federated", True)),
+                    )
+                    self._send_json(200, out)
+                except ValueError as exc:
+                    self._send_json(400, {"ok": False, "error": str(exc)})
                 return
             if path == "/api/workflows/tripack":
                 try:

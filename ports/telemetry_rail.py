@@ -424,6 +424,21 @@ def probe_agi(root: Path = REPO_ROOT) -> Dict[str, Any]:
     head = {"mem": mem, "thermal": thermal, "load1": round(load1, 3), "cpus": cpus,
             "load_per_cpu": round(load1 / cpus, 3), "disk_free_ratio": disk_free_ratio}
     checks["headroom"] = head
+    try:
+        gaw = importlib.import_module("ports.goldend_agi_workflow")
+        g_st = gaw.agi_status(prefer_federated=True)
+        checks["goldend_agi_workflow"] = {
+            "ok": g_st["ok"],
+            "mode": g_st["mode"],
+            "progression": g_st["ladder"]["progression"],
+            "external_compute_required_for_4b": g_st["external_compute_required_for_4b"],
+            "inference_math_parity_ok": g_st["inference_math_parity"]["ok"],
+            "ledger_verified": g_st["ledger"]["verified"],
+            "model_pull": False,
+            "close": g_st["close"],
+        }
+    except Exception as exc:
+        checks["goldend_agi_workflow"] = {"ok": False, "error": type(exc).__name__}
 
     failed_imports = [m for m in ("ports.osai.juniorllm", "src.junioragi") if not imports[m]]
     if failed_imports:

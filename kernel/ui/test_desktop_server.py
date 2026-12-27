@@ -300,5 +300,44 @@ class DesktopServerAlignmentTests(unittest.TestCase):
         self.assertFalse(body["bios_kernel_boot"])
 
 
+    def test_08_goldend_agi_endpoints_and_mcp_tool(self) -> None:
+        st = self._get_json("/api/agi/status")
+        self.assertTrue(st["ok"])
+        self.assertEqual(st["protocol"], "goldend-osai-omega/1")
+        self.assertEqual(st["rate"], 0.05)
+        self.assertEqual(st["bind"], "127.0.0.1")
+        self.assertTrue(st["userspace_only"])
+        self.assertFalse(st["bios_kernel_boot"])
+        self.assertFalse(st["model_pull"])
+        self.assertTrue(st["external_compute_required_for_4b"])
+        self.assertTrue(st["inference_math_parity"]["ok"])
+        self.assertTrue(st["ledger"]["verified"])
+
+        run_res = self._post_json("/api/agi/run", {"workflow": "goldend_agi_quick", "prefer_federated": True})
+        self.assertTrue(run_res["ok"])
+        self.assertEqual(run_res["executed_nodes"], 5)
+        self.assertTrue(run_res["ledger"]["verified"])
+
+        eco = self._get_json("/api/ecosystem/status")
+        self.assertIn("goldend_agi", eco)
+        self.assertTrue(eco["goldend_agi"]["ok"])
+        self.assertTrue(eco["goldend_agi"]["inference_math_parity_ok"])
+        self.assertTrue(eco["goldend_agi"]["ledger_verified"])
+
+        mcp_res = self._post_json(
+            "/api/mcp",
+            {
+                "jsonrpc": "2.0",
+                "id": 99,
+                "method": "tools/call",
+                "params": {"name": "trinity_goldend_agi_run", "arguments": {"workflow": "goldend_math_parity"}},
+            },
+        )
+        self.assertFalse(mcp_res["result"]["isError"])
+        payload = json.loads(mcp_res["result"]["content"][0]["text"])
+        self.assertTrue(payload["ok"])
+        self.assertTrue(payload["ledger"]["verified"])
+
+
 if __name__ == "__main__":
     unittest.main()

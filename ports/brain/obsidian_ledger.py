@@ -208,5 +208,124 @@ def gaia_receipt(signal: str = "obsidian_ledger vault note close-chained ledger 
     }
 
 
+
+
+def canonical_ledger_close(prev_close: str, pack_hex: str, payload: str) -> str:
+    """Canonical close hash matching ports.osai.vault.verify_close_chain: sha256(prev||pack||payload)[:16]."""
+    return hashlib.sha256((str(prev_close) + str(pack_hex) + str(payload)).encode("utf-8")).hexdigest()[:16]
+
+
+def build_inference_ledger_entry(
+    *,
+    seq: int,
+    prev_close: str,
+    pack_hex: str,
+    payload: str,
+    compute_profile: str,
+    backend: str,
+    hardware_envelope: Dict[str, Any],
+    model_stage: str = "micro_gate",
+    group: str = "agent",
+    meta: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """Build one standardized hash-chained inference/workflow ledger entry.
+
+    Includes Obsidian vault aliases (prev, text) alongside canonical fields
+    (prev_close, payload) so the same JSONL file verifies under both
+    verify_inference_chain() and ports.osai.vault.verify_close_chain().
+    """
+    prev_s = str(prev_close)
+    pack_s = str(pack_hex)
+    pay_s = str(payload)
+    close_hex = canonical_ledger_close(prev_s, pack_s, pay_s)
+    return {
+        "protocol": PROTOCOL,
+        "rate": RATE,
+        "seq": int(seq),
+        "prev_close": prev_s,
+        "prev": prev_s,
+        "pack": pack_s,
+        "payload": pay_s,
+        "text": pay_s,
+        "close": close_hex,
+        "compute_profile": str(compute_profile),
+        "backend": str(backend),
+        "hardware_envelope": dict(hardware_envelope),
+        "model_stage": str(model_stage),
+        "userspace_only": True,
+        "bios_kernel_boot": False,
+        "paper_only": True,
+        "ue5_launch": False,
+        "ml_kem": False,
+        "model_pull": False,
+        "third_party_product_models": False,
+        "group": group if group in VAULT_GROUPS else "runtime",
+        "meta": dict(meta or {}),
+        "ts": round(time.time(), 3),
+    }
+
+
+def append_inference_ledger_entry(
+    ledger_path: Path,
+    *,
+    pack_hex: str,
+    payload: str,
+    compute_profile: str,
+    backend: str,
+    hardware_envelope: Dict[str, Any],
+    model_stage: str = "micro_gate",
+    group: str = "agent",
+    meta: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """Append one standardized inference/workflow ledger entry to a JSONL file."""
+    seq, prev = _last_seq_and_prev(ledger_path)
+    row = build_inference_ledger_entry(
+        seq=seq,
+        prev_close=prev,
+        pack_hex=pack_hex,
+        payload=payload,
+        compute_profile=compute_profile,
+        backend=backend,
+        hardware_envelope=hardware_envelope,
+        model_stage=model_stage,
+        group=group,
+        meta=meta,
+    )
+    ledger_path.parent.mkdir(parents=True, exist_ok=True)
+    with ledger_path.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(row, separators=(",", ":")) + "\n")
+    return row
+
+
+def verify_inference_chain(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Tamper-evident verification of a canonical inference/workflow ledger chain."""
+    prev = "0" * 16
+    prev_seq: Optional[int] = None
+    for i, r in enumerate(rows):
+        row_prev = r.get("prev_close", r.get("prev"))
+        if row_prev != prev:
+            return {"ok": False, "length": len(rows), "head": prev, "broken_at": i, "error": "prev_close_mismatch"}
+        pack_s = str(r.get("pack", ""))
+        pay_s = str(r.get("payload", r.get("text", "")))
+        expected = canonical_ledger_close(prev, pack_s, pay_s)
+        if r.get("close") != expected:
+            return {"ok": False, "length": len(rows), "head": prev, "broken_at": i, "error": "close_hash_mismatch"}
+        seq = r.get("seq")
+        if prev_seq is not None and seq != prev_seq + 1:
+            return {"ok": False, "length": len(rows), "head": prev, "broken_at": i, "error": "seq_gap"}
+        if (
+            r.get("protocol") != PROTOCOL
+            or r.get("rate") != RATE
+            or r.get("userspace_only") is not True
+            or r.get("bios_kernel_boot") is not False
+            or r.get("model_pull") is not False
+            or r.get("ml_kem") is not False
+        ):
+            return {"ok": False, "length": len(rows), "head": prev, "broken_at": i, "error": "invariant_violation"}
+        prev = str(r["close"])
+        prev_seq = int(seq) if seq is not None else i
+    return {"ok": True, "length": len(rows), "head": prev, "broken_at": None, "error": None}
+
+
 if __name__ == "__main__":
     print(json.dumps(selftest(), indent=2))
