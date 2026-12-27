@@ -44,7 +44,6 @@ import json
 import os
 import platform
 import shutil
-import socket
 import sys
 import threading
 import time
@@ -436,94 +435,70 @@ PROBES: Dict[str, Callable[..., Dict[str, Any]]] = {
 }
 
 
+def land_sea_span() -> Dict[str, Any]:
+    """Additive JuniorLand vs JuniorSea span health (ports/landsea_bridge.py).
+
+    Reported beside the four planes, never inside them, so plane states,
+    alert history and the quant vector keep their existing shape."""
+    try:
+        if str(REPO_ROOT) not in sys.path:
+            sys.path.insert(0, str(REPO_ROOT))
+        return importlib.import_module("ports.landsea_bridge").bridge_telemetry_frame()
+    except Exception as exc:
+        return {**envelope(), "plane": "land_sea", "status": "degraded", "trit": 0,
+                "error": type(exc).__name__}
+
+
 # ---------------------------------------------------------------- recovery
 
+# condition -> (reason, check, verify); expanded into RECOVERY below.
+_RECOVERY_ROWS: Tuple[Tuple[str, str, str, str], ...] = (
+    ("i2sd_module_missing", "ports/i2sd_server.py is missing or does not compile.",
+     "python3 -m py_compile ports/i2sd_server.py", "python3 ports/i2sd_server.py --selftest"),
+    ("mcp_entrypoints_missing", "One or more local MCP stdio entrypoints are missing or fail to compile.",
+     "ls trit_mcp/server_stdio.py kernel/trit_mcp/trit_mcp_server.py web3node/mce_node.py", "python3 -m py_compile trit_mcp/server_stdio.py"),
+    ("mcp_config_not_loopback", ".trit/mcp.toml is missing or does not pin goldend-osai-omega/1 to 127.0.0.1.",
+     "grep -n 'bind_host' .trit/mcp.toml", "grep -n 'goldend-osai-omega/1' .trit/mcp.toml"),
+    ("i2sd_offline", "i2sd is not answering on 127.0.0.1:8767 (module present, daemon not running).",
+     "python3 ports/i2sd_server.py --selftest", "curl -s http://127.0.0.1:8767/api/i2sd/health"),
+    ("kernel_tree_missing", "The kernel/ tree is missing from this checkout.",
+     "ls kernel", "test -d kernel && echo kernel_tree_ok"),
+    ("image_profile_unreadable", "A Linux 6.18 image profile JSON could not be parsed.",
+     "python3 -m json.tool config/image_profiles/junioros_618_full.json", "python3 ports/telemetry_rail.py --once"),
+    ("image_profiles_missing", "No Linux 6.18 image profiles found under config/image_profiles/.",
+     "ls config/image_profiles", "python3 ports/telemetry_rail.py --once"),
+    ("protocol_invariant_failed", "ports/gaia_proto.py or ports/trit_gates.py broke a goldend-osai-omega/1 invariant.",
+     "python3 ports/gaia_proto.py && python3 ports/trit_gates.py", "python3 ports/telemetry_rail.py --selftest"),
+    ("loopback_guard_failed", "The loopback guard accepted 0.0.0.0.",
+     "python3 ports/telemetry_rail.py --selftest", "python3 -m kernel.ui.loopback_guard --selftest"),
+    ("mce_envelope_not_ready", "MCE envelope files or brain.mce_contract are not importable.",
+     "python3 -c 'import brain.mce_contract as m; print(callable(m.evaluate_mce_contract))'", "python3 -m brain.mce_contract --selftest"),
+    ("import_failed", "ports/osai/juniorllm or src/junioragi failed to import.",
+     "python3 -c 'import ports.osai.juniorllm, src.junioragi'", "python3 -m unittest ports.osai.juniorllm.tests.test_engine"),
+    ("scale_flip_budget_unavailable", "The 4B scale-flip budget envelope could not be computed.",
+     "python3 -m unittest ports.osai.juniorllm.tests.test_scale_flip", "python3 ports/telemetry_rail.py --once"),
+    ("memory_headroom_critical", "Available memory is below 5%.",
+     "grep -E 'MemAvailable|MemTotal' /proc/meminfo", "python3 ports/telemetry_rail.py --once"),
+    ("memory_headroom_low", "Available memory is below 15%.",
+     "grep -E 'MemAvailable|MemTotal' /proc/meminfo", "python3 ports/telemetry_rail.py --once"),
+    ("thermal_critical", "A thermal zone reports 95 C or higher.",
+     "cat /sys/class/thermal/thermal_zone*/temp", "python3 ports/telemetry_rail.py --once"),
+    ("thermal_high", "A thermal zone reports 85 C or higher.",
+     "cat /sys/class/thermal/thermal_zone*/temp", "python3 ports/telemetry_rail.py --once"),
+    ("load_critical", "1-minute load exceeds 4x CPU count.",
+     "uptime", "python3 ports/telemetry_rail.py --once"),
+    ("load_high", "1-minute load exceeds 1.5x CPU count.",
+     "uptime", "python3 ports/telemetry_rail.py --once"),
+    ("disk_headroom_low", "Free disk is below 2%.",
+     "df -h .", "python3 ports/telemetry_rail.py --once"),
+    ("4b_budget_exceeds_available_memory", "The 4B ternary residency estimate exceeds available memory.",
+     "grep MemAvailable /proc/meminfo", "python3 ports/telemetry_rail.py --once"),
+    ("probe_exception", "A probe raised an unexpected exception.",
+     "python3 ports/telemetry_rail.py --once", "python3 ports/telemetry_rail.py --selftest"),
+)
 RECOVERY: Dict[str, Dict[str, Any]] = {
-    "i2sd_module_missing": {
-        "reason": "ports/i2sd_server.py is missing or does not compile.",
-        "check": "python3 -m py_compile ports/i2sd_server.py",
-        "verify": "python3 ports/i2sd_server.py --selftest"},
-    "mcp_entrypoints_missing": {
-        "reason": "One or more local MCP stdio entrypoints are missing or fail to compile.",
-        "check": "ls trit_mcp/server_stdio.py kernel/trit_mcp/trit_mcp_server.py web3node/mce_node.py",
-        "verify": "python3 -m py_compile trit_mcp/server_stdio.py"},
-    "mcp_config_not_loopback": {
-        "reason": ".trit/mcp.toml is missing or does not pin goldend-osai-omega/1 to 127.0.0.1.",
-        "check": "grep -n 'bind_host' .trit/mcp.toml",
-        "verify": "grep -n 'goldend-osai-omega/1' .trit/mcp.toml"},
-    "i2sd_offline": {
-        "reason": "i2sd is not answering on 127.0.0.1:8767 (module present, daemon not running).",
-        "check": "python3 ports/i2sd_server.py --selftest",
-        "verify": "curl -s http://127.0.0.1:8767/api/i2sd/health"},
-    "kernel_tree_missing": {
-        "reason": "The kernel/ tree is missing from this checkout.",
-        "check": "ls kernel",
-        "verify": "test -d kernel && echo kernel_tree_ok"},
-    "image_profile_unreadable": {
-        "reason": "A Linux 6.18 image profile JSON could not be parsed.",
-        "check": "python3 -m json.tool config/image_profiles/junioros_618_full.json",
-        "verify": "python3 ports/telemetry_rail.py --once"},
-    "image_profiles_missing": {
-        "reason": "No Linux 6.18 image profiles found under config/image_profiles/.",
-        "check": "ls config/image_profiles",
-        "verify": "python3 ports/telemetry_rail.py --once"},
-    "protocol_invariant_failed": {
-        "reason": "ports/gaia_proto.py or ports/trit_gates.py broke a goldend-osai-omega/1 invariant.",
-        "check": "python3 ports/gaia_proto.py && python3 ports/trit_gates.py",
-        "verify": "python3 ports/telemetry_rail.py --selftest"},
-    "loopback_guard_failed": {
-        "reason": "The loopback guard accepted 0.0.0.0.",
-        "check": "python3 ports/telemetry_rail.py --selftest",
-        "verify": "python3 -m kernel.ui.loopback_guard --selftest"},
-    "mce_envelope_not_ready": {
-        "reason": "MCE envelope files or brain.mce_contract are not importable.",
-        "check": "python3 -c 'import brain.mce_contract as m; print(callable(m.evaluate_mce_contract))'",
-        "verify": "python3 -m brain.mce_contract --selftest"},
-    "import_failed": {
-        "reason": "ports/osai/juniorllm or src/junioragi failed to import.",
-        "check": "python3 -c 'import ports.osai.juniorllm, src.junioragi'",
-        "verify": "python3 -m unittest ports.osai.juniorllm.tests.test_engine"},
-    "scale_flip_budget_unavailable": {
-        "reason": "The 4B scale-flip budget envelope could not be computed.",
-        "check": "python3 -m unittest ports.osai.juniorllm.tests.test_scale_flip",
-        "verify": "python3 ports/telemetry_rail.py --once"},
-    "memory_headroom_critical": {
-        "reason": "Available memory is below 5%.",
-        "check": "grep -E 'MemAvailable|MemTotal' /proc/meminfo",
-        "verify": "python3 ports/telemetry_rail.py --once"},
-    "memory_headroom_low": {
-        "reason": "Available memory is below 15%.",
-        "check": "grep -E 'MemAvailable|MemTotal' /proc/meminfo",
-        "verify": "python3 ports/telemetry_rail.py --once"},
-    "thermal_critical": {
-        "reason": "A thermal zone reports 95 C or higher.",
-        "check": "cat /sys/class/thermal/thermal_zone*/temp",
-        "verify": "python3 ports/telemetry_rail.py --once"},
-    "thermal_high": {
-        "reason": "A thermal zone reports 85 C or higher.",
-        "check": "cat /sys/class/thermal/thermal_zone*/temp",
-        "verify": "python3 ports/telemetry_rail.py --once"},
-    "load_critical": {
-        "reason": "1-minute load exceeds 4x CPU count.",
-        "check": "uptime",
-        "verify": "python3 ports/telemetry_rail.py --once"},
-    "load_high": {
-        "reason": "1-minute load exceeds 1.5x CPU count.",
-        "check": "uptime",
-        "verify": "python3 ports/telemetry_rail.py --once"},
-    "disk_headroom_low": {
-        "reason": "Free disk is below 2%.",
-        "check": "df -h .",
-        "verify": "python3 ports/telemetry_rail.py --once"},
-    "4b_budget_exceeds_available_memory": {
-        "reason": "The 4B ternary residency estimate exceeds available memory.",
-        "check": "grep MemAvailable /proc/meminfo",
-        "verify": "python3 ports/telemetry_rail.py --once"},
-    "probe_exception": {
-        "reason": "A probe raised an unexpected exception.",
-        "check": "python3 ports/telemetry_rail.py --once",
-        "verify": "python3 ports/telemetry_rail.py --selftest"},
-}
+    k: {"reason": r, "check": c, "verify": v} for k, r, c, v in _RECOVERY_ROWS}
+
 
 
 def guided_recovery(planes: Dict[str, Dict[str, Any]]) -> List[Dict[str, Any]]:
@@ -806,6 +781,7 @@ class TelemetryEngine:
             "ledger_head": self.ledger.head,
             "ledger_seq": self.ledger.count,
             "ledger_appended": ledger_entry["seq"] if ledger_entry else None,
+            "land_sea": land_sea_span(),
         }
         with self._lock:
             self.ring.append(snap)
