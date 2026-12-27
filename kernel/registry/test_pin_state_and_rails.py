@@ -247,6 +247,7 @@ class TestBase243AndControlSurfaces(unittest.TestCase):
         self.assertEqual(tj["kind"], "read_only_pin_registry_rail_receipt")
         self.assertEqual(tj["mcp_tool"], "trinity_pin_registry_status")
         self.assertEqual(tj["pack87_close"], "56a47c33ff43e6de")
+        self.assertEqual(tj["pack93_close"], "a2a223587713b9f4")
         self.assertTrue(tj["base243_roundtrip_exact"])
         self.assertFalse(tj["watts_measured"])
 
@@ -259,6 +260,7 @@ class TestBase243AndControlSurfaces(unittest.TestCase):
         self.assertTrue(cj["ok"])
         self.assertEqual(cj["task"], "pin_registry_rail")
         self.assertEqual(cj["result"]["pack87_close"], "56a47c33ff43e6de")
+        self.assertEqual(cj["result"]["pack93_close"], "a2a223587713b9f4")
         self.assertTrue(cj["result"]["base243_roundtrip_exact"])
         self.assertTrue(cj["result"]["base243_noncanonical_rejected"])
         self.assertIn("rail_15_pin_registry_i2s", cj["result"]["hot_essential_os_governance_admitted"])
@@ -302,7 +304,85 @@ class TestBase243AndControlSurfaces(unittest.TestCase):
         self.assertTrue(h["at_threshold_85_0c"]["thermal_shedding_active"])
         self.assertIn("rail_01_sovereign_bus", h["at_threshold_85_0c"]["essential_os_governance_admitted"])
         self.assertEqual(body["pack87_close"], "56a47c33ff43e6de")
+        self.assertEqual(body["pack93_close"], "a2a223587713b9f4")
         self.assertEqual(pin["invariants"]["module_count"], 28)
+        self.assertEqual(pin["pack93_manifest_ref"]["close"], "a2a223587713b9f4")
+    def test_pack93_manifest_hysteresis_and_routing(self) -> None:
+        st = pin_state.build_pin_state()
+        p93_ref = st["pack93_manifest_ref"]
+        self.assertEqual(p93_ref["close"], "a2a223587713b9f4")
+        self.assertEqual(p93_ref["prev_close"], "7aeb874d5a43a758")
+        self.assertEqual(p93_ref["files"], 384)
+        self.assertEqual(p93_ref["files_delta_vs_pack87"], 31)
+        self.assertEqual(p93_ref["repos_count"], 26)
+        self.assertTrue(p93_ref["registry_28_adopted"])
+
+        p93 = rail15.check_pack93_manifest()
+        self.assertTrue(p93["ok"])
+        self.assertEqual(p93["pinned_close"], "a2a223587713b9f4")
+        self.assertEqual(p93["files_delta_vs_pack87"], 31)
+        self.assertTrue(p93["byte_budget"]["exact_match"])
+        self.assertEqual(p93["byte_budget"]["n_trits"], 24576)
+        self.assertEqual(p93["byte_budget"]["packed_bytes"], 4916)
+        self.assertEqual(p93["byte_budget"]["saved_vs_i2s"], 1228)
+        self.assertEqual(p93["byte_budget"]["computed_actual_bpw"], 1.6003)
+        self.assertEqual(p93["domain_routing"]["trit_route_mask"], "111111")
+        self.assertTrue(p93["domain_routing"]["all_triggered"])
+        self.assertEqual(p93["hysteresis_layout"]["selected_format"], "base243")
+        self.assertFalse(p93["hysteresis_layout"]["in_hysteresis_band"])
+
+        # Mismatch fails closed
+        bad_ref = dict(p93_ref)
+        bad_ref["close"] = "0000000000000000"
+        bad = rail15.check_pack93_manifest(bad_ref)
+        self.assertFalse(bad["ok"])
+        self.assertIn("close", bad["mismatched_fields"])
+
+        # Hysteresis band [0.375, 0.4] holds prev_format; below -> base243; >= 0.4 -> sparse_zero_run
+        below = rail15.select_trit_layout_hysteresis(0.3352, prev_format="sparse_zero_run")
+        self.assertEqual(below["selected_format"], "base243")
+        self.assertFalse(below["in_hysteresis_band"])
+
+        hold_dense = rail15.select_trit_layout_hysteresis(0.385, prev_format="base243")
+        self.assertEqual(hold_dense["selected_format"], "base243")
+        self.assertTrue(hold_dense["in_hysteresis_band"])
+
+        hold_sparse = rail15.select_trit_layout_hysteresis(0.385, prev_format="sparse_zero_run")
+        self.assertEqual(hold_sparse["selected_format"], "sparse_zero_run")
+        self.assertTrue(hold_sparse["in_hysteresis_band"])
+
+        above = rail15.select_trit_layout_hysteresis(0.4, prev_format="base243")
+        self.assertEqual(above["selected_format"], "sparse_zero_run")
+        self.assertFalse(above["in_hysteresis_band"])
+
+        with self.assertRaises(ValueError):
+            rail15.select_trit_layout_hysteresis(float("nan"))
+        with self.assertRaises(ValueError):
+            rail15.select_trit_layout_hysteresis(-0.01)
+        with self.assertRaises(ValueError):
+            rail15.select_trit_layout_hysteresis(1.01)
+
+        # Partial gate routing derives exact bitmask
+        partial = rail15.evaluate_domain_route_mask(
+            p93_ref["domain_keys"],
+            gate_key=-150,
+            ordered_domains=p93_ref["triggered_gates"],
+        )
+        self.assertEqual(partial["trit_route_mask"], "001110")
+        self.assertFalse(partial["all_triggered"])
+        self.assertEqual(partial["triggered_gates"], ["kernel_engines", "landsea_sim", "ports_workflows"])
+
+        # Control status & MCP tool surface both pack87 and pack93 closes
+        ctrl = rail15.build_pin_registry_control_status()
+        self.assertTrue(ctrl["ok"])
+        self.assertEqual(ctrl["pack87"]["pinned_close"], "56a47c33ff43e6de")
+        self.assertEqual(ctrl["pack93"]["pinned_close"], "a2a223587713b9f4")
+
+        from ports import mcp_os_mce_rail
+
+        res = mcp_os_mce_rail.call_mcp_tool("trinity_pin_registry_status")
+        self.assertEqual(res["pack93"]["pinned_close"], "a2a223587713b9f4")
+
 
 
 if __name__ == "__main__":

@@ -1390,6 +1390,7 @@ def pin_registry_rail_receipt() -> Dict[str, Any]:
         "route": "/api/harness/rails",
         "mcp_tool": "trinity_pin_registry_status",
         "pack87_close": (payload.get("pack87") or {}).get("pinned_close"),
+        "pack93_close": (payload.get("pack93") or {}).get("pinned_close"),
         "base243_roundtrip_exact": ((payload.get("pack87") or {}).get("base243_roundtrip") or {}).get("roundtrip_exact"),
         "userspace_only": True,
         "bios_kernel_boot": False,

@@ -833,6 +833,7 @@ def pin_registry_rail_summary() -> Dict[str, Any]:
         "hot_shed_count": hot["shed_count"],
         "hot_essential_os_governance_admitted": hot["essential_os_governance_admitted"],
         "pack87_close": st["pack87"]["pinned_close"],
+        "pack93_close": st["pack93"]["pinned_close"],
         "base243_roundtrip_exact": st["pack87"]["base243_roundtrip"]["roundtrip_exact"],
         "base243_noncanonical_rejected": st["pack87"]["base243_roundtrip"]["noncanonical_243_255_all_rejected"],
         "base243_theoretical_bpw": st["pack87"]["theoretical_bpw"],

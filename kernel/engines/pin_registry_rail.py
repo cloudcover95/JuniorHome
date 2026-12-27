@@ -22,7 +22,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
-from typing import Any, Sequence
+from typing import Any, Mapping, Sequence
 
 from kernel.registry.pin_state import PROTOCOL, RATE, build_pin_state, canonical_close
 
@@ -366,6 +366,226 @@ def check_pack87_manifest(ref: dict[str, Any] | None = None) -> dict[str, Any]:
         "svd_removed": pinned.get("svd_removed"),
     }
 
+# ---------------------------------------------------------------------------
+# Pack 93 trit-layout hysteresis, 6-domain gate routing & manifest pin
+# ---------------------------------------------------------------------------
+PACK93_HYSTERESIS_BAND = (0.375, 0.4)
+PACK93_CROSSOVER_Z_EXACT = 0.4
+PACK93_CANONICAL_DOMAINS = (
+    "brain_4b",
+    "http_ui",
+    "kernel_engines",
+    "landsea_sim",
+    "ports_workflows",
+    "web3node",
+)
+VALID_TRIT_LAYOUT_FORMATS = ("base243", "sparse_zero_run")
+
+
+def select_trit_layout_hysteresis(
+    zero_fraction: float,
+    prev_format: str = "base243",
+    hysteresis_band: tuple[float, float] = PACK93_HYSTERESIS_BAND,
+    crossover_z_exact: float = PACK93_CROSSOVER_Z_EXACT,
+) -> dict[str, Any]:
+    """Select base243 vs sparse layout with Pack 93 exact crossover & hysteresis band.
+
+    Fail-closed on non-finite or out-of-range zero_fraction, invalid band, or
+    unknown prev_format. Below band[0] -> base243; at/above band[1] (crossover) ->
+    sparse_zero_run; inside [band[0], band[1]) -> hold prev_format to avoid flapping.
+    """
+    if isinstance(zero_fraction, bool) or not isinstance(zero_fraction, (int, float)):
+        raise ValueError(f"invalid_zero_fraction_type:{zero_fraction!r}")
+    z = float(zero_fraction)
+    if not math.isfinite(z) or z < 0.0 or z > 1.0:
+        raise ValueError(f"zero_fraction_out_of_range:{z!r}")
+    if prev_format not in VALID_TRIT_LAYOUT_FORMATS:
+        raise ValueError(f"invalid_prev_format:{prev_format!r}")
+    if len(hysteresis_band) != 2:
+        raise ValueError("hysteresis_band_must_have_two_bounds")
+    lo, hi = float(hysteresis_band[0]), float(hysteresis_band[1])
+    cz = float(crossover_z_exact)
+    if not (math.isfinite(lo) and math.isfinite(hi) and math.isfinite(cz)):
+        raise ValueError("non_finite_hysteresis_bounds")
+    if not (0.0 <= lo <= hi <= 1.0):
+        raise ValueError(f"invalid_hysteresis_band:{hysteresis_band!r}")
+
+    if z < lo:
+        selected = "base243"
+        zone = "below_band_base243"
+        in_band = False
+    elif z >= hi:
+        selected = "sparse_zero_run"
+        zone = "at_or_above_crossover_sparse"
+        in_band = False
+    else:
+        selected = prev_format
+        zone = "hysteresis_hold"
+        in_band = True
+
+    return {
+        "zero_fraction": round(z, 6),
+        "prev_format": prev_format,
+        "selected_format": selected,
+        "zone": zone,
+        "in_hysteresis_band": in_band,
+        "hysteresis_band": [lo, hi],
+        "crossover_z_exact": cz,
+    }
+
+
+def evaluate_domain_route_mask(
+    domain_keys: Mapping[str, int],
+    gate_key: int = -320,
+    ordered_domains: Sequence[str] | None = None,
+) -> dict[str, Any]:
+    """Evaluate 6-domain gate routing (key >= gate_key) and derive trit_route_mask."""
+    if not domain_keys:
+        raise ValueError("empty_domain_keys_rejected")
+    if isinstance(gate_key, bool) or not isinstance(gate_key, int):
+        raise ValueError(f"invalid_gate_key:{gate_key!r}")
+    domains = list(ordered_domains) if ordered_domains is not None else sorted(domain_keys.keys())
+    if not domains:
+        raise ValueError("empty_ordered_domains_rejected")
+
+    bits: list[str] = []
+    triggered: list[str] = []
+    blocked: list[str] = []
+    margins: dict[str, int] = {}
+    for dom in domains:
+        if dom not in domain_keys:
+            raise ValueError(f"missing_domain_key:{dom}")
+        val = domain_keys[dom]
+        if isinstance(val, bool) or not isinstance(val, int):
+            raise ValueError(f"invalid_domain_key_value:{dom}={val!r}")
+        margins[dom] = val - gate_key
+        if val >= gate_key:
+            bits.append("1")
+            triggered.append(dom)
+        else:
+            bits.append("0")
+            blocked.append(dom)
+
+    return {
+        "gate_key": gate_key,
+        "ordered_domains": domains,
+        "trit_route_mask": "".join(bits),
+        "triggered_gates": triggered,
+        "blocked_gates": blocked,
+        "margins_above_gate": margins,
+        "all_triggered": len(blocked) == 0,
+    }
+
+
+def check_pack93_manifest(ref: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Deterministic manifest-pin check against PACK93_MANIFEST_REF (MANIFEST-93-milestone-hold.json)."""
+    from kernel.registry.pin_state import PACK87_MANIFEST_REF, PACK93_MANIFEST_REF
+
+    pinned = dict(PACK93_MANIFEST_REF)
+    candidate = dict(pinned if ref is None else ref)
+    mismatches = sorted(k for k in set(pinned) | set(candidate) if pinned.get(k) != candidate.get(k))
+    codec = base243_roundtrip_check()
+
+    files = int(pinned["files"])
+    n_trits = int(pinned["n_trits"])
+    expected_n_trits = files * 64
+    expected_i2s_bytes = n_trits // 4
+    expected_i2s_hex_bytes = expected_i2s_bytes * 2
+    expected_packed_bytes = (n_trits + BASE243_TRITS_PER_BYTE - 1) // BASE243_TRITS_PER_BYTE
+    expected_saved_vs_i2s = expected_i2s_bytes - expected_packed_bytes
+    computed_bpw = round(base243_bpw(n_trits, framed=False), 4)
+    bpw_ref = float(pinned["actual_bpw"])
+    delta_vs_pack87 = files - int(PACK87_MANIFEST_REF["files"])
+
+    byte_budget_ok = (
+        n_trits == expected_n_trits
+        and int(pinned["i2s_bytes"]) == expected_i2s_bytes
+        and int(pinned["i2s_hex_bytes"]) == expected_i2s_hex_bytes
+        and int(pinned["packed_bytes"]) == expected_packed_bytes
+        and int(pinned["saved_vs_i2s"]) == expected_saved_vs_i2s
+        and computed_bpw == bpw_ref
+        and int(pinned["files_delta_vs_pack87"]) == delta_vs_pack87
+    )
+
+    routing = evaluate_domain_route_mask(
+        pinned["domain_keys"],
+        gate_key=int(pinned["gate_key"]),
+        ordered_domains=pinned["triggered_gates"],
+    )
+    routing_ok = (
+        routing["trit_route_mask"] == pinned["trit_route_mask"]
+        and tuple(routing["triggered_gates"]) == tuple(pinned["triggered_gates"])
+        and int(pinned["filter_evaluated"]) == files * len(pinned["triggered_gates"])
+        and int(pinned["filter_pruned"]) == 0
+    )
+
+    hysteresis = select_trit_layout_hysteresis(
+        float(pinned["zero_fraction"]),
+        prev_format="base243",
+        hysteresis_band=tuple(pinned["hysteresis_band"]),
+        crossover_z_exact=float(pinned["crossover_z_exact"]),
+    )
+    layout_ok = (
+        pinned.get("trit_layout_format") == "base243"
+        and hysteresis["selected_format"] == "base243"
+        and not hysteresis["in_hysteresis_band"]
+    )
+
+    ok = (
+        not mismatches
+        and layout_ok
+        and byte_budget_ok
+        and routing_ok
+        and codec["roundtrip_exact"]
+        and codec["noncanonical_243_255_all_rejected"]
+        and pinned.get("roundtrip_exact") is True
+        and pinned.get("svd_removed") is True
+        and int(pinned.get("deleted_paths_count", -1)) == 0
+        and int(pinned.get("closure_warnings_count", -1)) == 0
+        and pinned.get("registry_28_adopted") is True
+    )
+    return {
+        "ok": ok,
+        "pack_iteration": int(pinned["pack_iteration"]),
+        "pack_name": pinned["pack_name"],
+        "manifest_filename": pinned["manifest_filename"],
+        "pinned_close": pinned["close"],
+        "pinned_prev_close": pinned["prev_close"],
+        "pinned_aggregate_i2s_sha": pinned["aggregate_i2s_sha"],
+        "pinned_pack_sha256": pinned["pack_sha256"],
+        "pinned_base_commit": pinned["base_commit"],
+        "pinned_files": files,
+        "files_delta_vs_pack87": delta_vs_pack87,
+        "repos_count": int(pinned["repos_count"]),
+        "trit_layout_format": pinned["trit_layout_format"],
+        "i2s_mode": pinned["i2s_mode"],
+        "manifest_matches_pin": not mismatches,
+        "mismatched_fields": mismatches,
+        "byte_budget": {
+            "n_trits": n_trits,
+            "i2s_bytes": expected_i2s_bytes,
+            "i2s_hex_bytes": expected_i2s_hex_bytes,
+            "packed_bytes": expected_packed_bytes,
+            "saved_vs_i2s": expected_saved_vs_i2s,
+            "savings_pct": round(100.0 * expected_saved_vs_i2s / expected_i2s_bytes, 2),
+            "computed_actual_bpw": computed_bpw,
+            "manifest_actual_bpw": bpw_ref,
+            "theoretical_bpw": round(BASE243_THEORETICAL_BPW, 4),
+            "exact_match": byte_budget_ok,
+        },
+        "hysteresis_layout": hysteresis,
+        "domain_routing": routing,
+        "filter_stats": {
+            "evaluated": int(pinned["filter_evaluated"]),
+            "pruned": int(pinned["filter_pruned"]),
+            "peak_excluded": list(pinned["peak_excluded"]),
+        },
+        "base243_roundtrip": codec,
+        "manifest_roundtrip_exact": pinned.get("roundtrip_exact"),
+        "svd_removed": pinned.get("svd_removed"),
+        "registry_28_adopted": pinned.get("registry_28_adopted"),
+    }
+
 
 def build_pin_registry_control_status() -> dict[str, Any]:
     """Read-only control-plane status shared by MCP, telemetry, compute_env and desktop.
@@ -379,6 +599,7 @@ def build_pin_registry_control_status() -> dict[str, Any]:
         BIND_HOST,
         CANONICAL_RUNTIMES,
         PACK87_MANIFEST_REF,
+        PACK93_MANIFEST_REF,
         UNMEASURED_CLAIMS,
         build_pin_state,
         stable_digest16,
@@ -387,6 +608,7 @@ def build_pin_registry_control_status() -> dict[str, Any]:
     state = build_pin_state()
     rail = run_pin_registry_rail()
     pack87 = check_pack87_manifest()
+    pack93 = check_pack93_manifest()
     nominal = rail_dispatcher.dispatch_rails(thermal_c=55.0)
     hot = rail_dispatcher.dispatch_rails(thermal_c=rail_dispatcher.THERMAL_SHED_C)
     at_threshold = rail_dispatcher.dispatch_rails(thermal_c=84.9)
@@ -424,11 +646,12 @@ def build_pin_registry_control_status() -> dict[str, Any]:
         and set(_harness_view(nominal)["runtime_counts"]) == set(CANONICAL_RUNTIMES)
     )
     inv = state["invariants"]
-    ok = bool(state["ok"] and rail["ok"] and pack87["ok"] and harness_ok)
+    ok = bool(state["ok"] and rail["ok"] and pack87["ok"] and pack93["ok"] and harness_ok)
     core = {
         "registry_digest": state["registry_digest"],
         "rail15_close": rail["close"],
         "pack87_close": pack87["pinned_close"],
+        "pack93_close": pack93["pinned_close"],
         "nominal_close": nominal["close"],
         "hot_close": hot["close"],
     }
@@ -470,6 +693,8 @@ def build_pin_registry_control_status() -> dict[str, Any]:
         },
         "pack87": pack87,
         "pack87_manifest_ref": dict(PACK87_MANIFEST_REF),
+        "pack93": pack93,
+        "pack93_manifest_ref": dict(PACK93_MANIFEST_REF),
         "engine_rail_15": {
             "rail_id": rail["rail_id"],
             "rail_number": rail["rail_number"],
@@ -518,6 +743,7 @@ def build_rail_harness_status() -> dict[str, Any]:
         "module_count": st["pin_state"]["module_count"],
         "engine_rail_15_dual_i2s": st["engine_rail_15"]["dual_i2s_parity"],
         "pack87_close": st["pack87"]["pinned_close"],
+        "pack93_close": st["pack93"]["pinned_close"],
         "base243_roundtrip_exact": st["pack87"]["base243_roundtrip"]["roundtrip_exact"],
         "invariants": st["invariants"],
         "close": st["close"],
