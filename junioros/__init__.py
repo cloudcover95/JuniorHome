@@ -8,3 +8,9 @@ __protocol__ = "goldend-osai-omega/1"
 __overlay__ = True
 __vmlinuz__ = False
 __iso__ = False
+
+# Additive: bind repo-root brain/ before junioros submodules import brain.*
+# (reuses ports/osai/mce.py _ensure_top_level_brain).
+from ports.osai.mce import _ensure_top_level_brain  # noqa: E402
+
+_ensure_top_level_brain()
