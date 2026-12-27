@@ -187,6 +187,13 @@ def execute(domain: str = "land", force_l0: bool = False, prev: str = "0" * 16) 
     }
 
 
+def horizon_score_filter(prev: str = "0" * 16) -> dict[str, Any]:
+    """Read-only Pack 80 horizon trit-pack scoring, filtering & inference math receipt."""
+    from kernel.bench import horizon_trit_math
+
+    return horizon_trit_math.pack80_status(prev=prev)
+
+
 def selftest() -> dict[str, Any]:
     land = execute("land")
     sea = execute("sea")

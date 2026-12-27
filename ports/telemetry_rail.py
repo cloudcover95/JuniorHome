@@ -513,6 +513,30 @@ def trit_score_span() -> Dict[str, Any]:
         return {**envelope(), "plane": "trit_score", "status": "degraded", "trit": 0, "error": type(exc).__name__}
 
 
+def horizon_pack80_span() -> Dict[str, Any]:
+    """Additive read-only Pack 80 horizon trit-pack scoring/filtering/inference math span.
+
+    Reported beside the four planes so plane states, alert history and the quant vector keep their shape."""
+    try:
+        if str(REPO_ROOT) not in sys.path:
+            sys.path.insert(0, str(REPO_ROOT))
+        from kernel.bench import horizon_trit_math
+
+        st = horizon_trit_math.pack80_status()
+        ok = bool(st.get("ok")) and all((st.get("parity") or {}).values())
+        return {
+            **envelope(),
+            "plane": "horizon_pack80",
+            "status": "ok" if ok else "degraded",
+            "trit": 1 if ok else 0,
+            "close": st.get("close"),
+            "recommended_view": (st.get("stellation") or {}).get("recommended_view"),
+            "retrieval_index_separate": bool((st.get("memsys") or {}).get("retrieval_index_separate")),
+        }
+    except Exception as exc:
+        return {**envelope(), "plane": "horizon_pack80", "status": "degraded", "trit": 0, "error": type(exc).__name__}
+
+
 def tritpack_span() -> Dict[str, Any]:
     """Additive read-only Inference & TritPack Interconnect + LandvsSea C11 parity probe.
 
@@ -894,6 +918,7 @@ class TelemetryEngine:
             "land_sea": land_sea_span(),
             "trit_score": trit_score_span(),
             "tritpack": tritpack_span(),
+            "horizon_pack80": horizon_pack80_span(),
         }
         with self._lock:
             self.ring.append(snap)
@@ -1278,6 +1303,28 @@ def tritpack_receipt() -> Dict[str, Any]:
     }
 
 
+def horizon_pack80_receipt() -> Dict[str, Any]:
+    """Read-only Pack 80 horizon trit-pack receipt (same payload as GET /api/trit/horizon and trinity_horizon_pack80_status)."""
+    if str(REPO_ROOT) not in sys.path:
+        sys.path.insert(0, str(REPO_ROOT))
+    from kernel.bench import horizon_trit_math
+
+    payload = horizon_trit_math.pack80_status()
+    return {
+        "ok": bool(payload.get("ok")),
+        **envelope(),
+        "kind": "read_only_horizon_pack80_receipt",
+        "read_only": True,
+        "builder": "kernel/bench/horizon_trit_math.pack80_status",
+        "route": "/api/trit/horizon",
+        "mcp_tool": "trinity_horizon_pack80_status",
+        "close": payload.get("close"),
+        "watts_measured": False,
+        "model_pull": False,
+        "payload": payload,
+    }
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     ap = argparse.ArgumentParser(description="JuniorHome continuous local telemetry rail (127.0.0.1 only)")
     ap.add_argument("--selftest", action="store_true")
@@ -1286,6 +1333,8 @@ def main(argv: Optional[List[str]] = None) -> int:
                     help="print the read-only trit score receipt (same payload as GET /api/trit/status)")
     ap.add_argument("--tritpack", action="store_true",
                     help="print the read-only Inference & TritPack receipt (same payload as GET /api/tritpack/status)")
+    ap.add_argument("--horizon-pack80", action="store_true",
+                    help="print the read-only Pack 80 horizon trit-pack receipt (same payload as GET /api/trit/horizon)")
     ap.add_argument("--serve", action="store_true")
     ap.add_argument("--host", default=BIND_HOST)
     ap.add_argument("--port", type=int, default=DEFAULT_PORT)
@@ -1298,6 +1347,9 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 0
     if args.tritpack:
         print(json.dumps(tritpack_receipt(), indent=1, sort_keys=True))
+        return 0
+    if args.horizon_pack80:
+        print(json.dumps(horizon_pack80_receipt(), indent=1, sort_keys=True))
         return 0
     if args.selftest:
         res = run_selftest()

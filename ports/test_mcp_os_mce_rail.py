@@ -14,7 +14,8 @@ class McpOsMceRailTests(unittest.TestCase):
     def test_mcp_tools_schema_and_dispatch(self) -> None:
         tools = mcp_os_mce_rail.as_mcp_tools()
         names = [t["name"] for t in tools]
-        self.assertEqual(len(tools), 9)  # + trinity_trit_score + trinity_tritpack_status + trinity_protocol_status
+        self.assertEqual(len(tools), 10)
+        self.assertIn("trinity_horizon_pack80_status", names)  # + trinity_trit_score + trinity_tritpack_status + trinity_protocol_status
         self.assertIn("trinity_tritpack_status", names)
         self.assertIn("trinity_protocol_status", names)
         self.assertIn("trinity_compute_probe", names)
@@ -40,7 +41,7 @@ class McpOsMceRailTests(unittest.TestCase):
         self.assertEqual(res["pillar"], "junior_mcp")
         self.assertGreater(res["trit_mcp_tools"], 0)
         self.assertGreater(res["activepieces_mcp_tools"], 0)
-        self.assertEqual(res["trinity_mcp_tool_count"], 9)  # + trinity_trit_score + trinity_tritpack_status + trinity_protocol_status
+        self.assertEqual(res["trinity_mcp_tool_count"], 10)  # + trinity_trit_score + trinity_tritpack_status + trinity_protocol_status
         self.assertEqual(len(res["close"]), 16)
 
     def test_junior_os_pillar_honest_boundary(self) -> None:

@@ -1096,6 +1096,15 @@ def _trit_status_fallback() -> Dict[str, Any]:
     }
 
 
+def build_trit_horizon_status() -> Dict[str, Any]:
+    """Read-only Pack 80 horizon trit-pack scoring, filtering & inference math payload."""
+    from kernel.bench import horizon_trit_math
+
+    out = horizon_trit_math.pack80_status()
+    out["route"] = "/api/trit/horizon"
+    return out
+
+
 def build_trit_status() -> Dict[str, Any]:
     """Read-only trit payload for the desktop surface. Delegates to trit_desktop_payload when present."""
     source = "kernel/bench/trit_score_filter.py (fallback)"
@@ -2604,6 +2613,9 @@ def make_handler(bound_port_box: Dict[str, int]):
                 return
             if path in ("/api/trit/status", "/api/trit-score/status"):
                 self._send_json(200, build_trit_status())
+                return
+            if path == "/api/trit/horizon":
+                self._send_json(200, build_trit_horizon_status())
                 return
             if path == "/api/tritpack/status":
                 qs = parse_qs(urlparse(self.path).query)

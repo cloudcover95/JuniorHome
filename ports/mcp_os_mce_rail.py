@@ -135,6 +135,12 @@ def as_mcp_tools() -> List[Dict[str, Any]]:
             "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
             "annotations": {"readOnlyHint": True},
         },
+        {
+            "name": "trinity_horizon_pack80_status",
+            "description": "Read-only Pack 80 horizon trit-pack scoring, filtering & inference math receipt (2-bit_count route_key_planes, pure-distance scan, event-horizon abstention, meteor curriculum, MemSys topk/curation, stell-02 view-space filter), identical to GET /api/trit/horizon. No model pull, no SVD, no HID.",
+            "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+            "annotations": {"readOnlyHint": True},
+        },
     ]
 
 
@@ -151,6 +157,10 @@ def call_mcp_tool(name: str, arguments: Optional[Dict[str, Any]] = None) -> Dict
         return run_trinity_cycle(prefer_federated=bool(args.get("prefer_federated", True)))
     if name == "trinity_status":
         return trinity_status()
+    if name == "trinity_horizon_pack80_status":
+        from kernel.bench import horizon_trit_math
+
+        return horizon_trit_math.pack80_status()
     if name == "trinity_trit_score":
         # Same builder as GET /api/trit/status (standalone fallback; no trit_desktop_payload needed).
         from kernel.ui import desktop_server
