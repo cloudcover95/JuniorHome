@@ -66,7 +66,7 @@ def test_trace_and_batch_parity():
 
 def test_identity_handshake():
     ident = kb.identity()
-    assert ident["name"] == "JuniorLandSea" and ident["slot"] == 26
+    assert ident["name"] == "JuniorLandSea" and ident["slot"] == "no-slot" and ident["registry_slot"] is False
     assert ident["runtime"] == "media"
     assert ident["pin_status"] == "pin:probe-only"
     assert ident["vehicle"] == "JuniorLand Touring"

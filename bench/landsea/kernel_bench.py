@@ -128,6 +128,7 @@ def main():
            "role": "optional accelerator; Python sim.py reference/"
                    "fallback; arena FrameForge core untouched",
            "seal": seal}
+    OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(out, indent=1))
     print(json.dumps(out, indent=1))
 

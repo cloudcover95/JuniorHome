@@ -147,7 +147,7 @@ def pack_trits(trits: list[int]) -> str:
 FLAGS = {"mint": False, "socket": False, "fetch": False, "layer_one": False,
          "model_pull": False, "ue5_launch": False, "train": False,
          "auth": False, "db": False}
-PIN_STATUS = "pin:probe-only"  # candidate slot 26 JuniorLandSea, media
+PIN_STATUS = "pin:probe-only"  # probe-only / no-slot JuniorLandSea, media (not in 25-module registry)
 
 
 def lean_read(path=None) -> dict:

@@ -26,19 +26,20 @@
    "GET /api/mce/land-sea",
    "GET /api/mce/land-sea/identity",
    "GET /api/mce/land-sea/tritpack",
-   "GET|POST /api/mce/land-sea/batch"
+   "GET /api/mce/land-sea/batch"
   ],
   "in_25_repo_registry": false,
   "jepa": "formation-3 held-out episode source; kernel trace episodes parity max_dev 0.0 (bench/jepa_kernel_episodes.py)",
-  "kernel": "bench/landsea/kernel_c C11 optional accelerator (rollout/trace/batch/trit-filter), python fallback labelled, .so build-on-target; identity handshake ls_kernel_identity() seal 47d8219bb70ac0d7 verified vs registry (kernel_bridge.identity())",
+  "kernel": "bench/landsea/kernel_c C11 optional accelerator (rollout/trace/batch/trit-filter), python fallback labelled, .so build-on-target; identity handshake ls_kernel_identity() seal 5b41303697276912 verified vs registry (kernel_bridge.identity())",
   "name": "JuniorLandSea",
   "packed_registry": "strat cap64/plane 384x64 int8-flat+I2_S store filter input (bench/packed_registry.py)",
   "pin_status": "pin:probe-only",
   "python_reference": "bench/landsea/sim.py + goldend koirig Craft parity max_dev 0.0",
   "runtime": "media",
-  "seal": "bench/landsea/identity.py canonical seal binding registry+kernel+desktop SLOT26 mirror, drift reported never repaired",
-  "slot": 26,
-  "vehicle": "JuniorLand Touring"
+  "seal": "bench/landsea/identity.py canonical seal binding registry+kernel+desktop no-slot/probe-only mirror, drift reported never repaired",
+  "slot": "no-slot",
+  "vehicle": "JuniorLand Touring",
+  "registry_slot": false
  },
  "image": "full",
  "interfaces": [
@@ -64,7 +65,7 @@
  "role": "land-sea-agent-teams",
  "runtime": "media",
  "server": "juniormce_landsea",
- "slot": 26,
+ "slot": "no-slot",
  "source_context": "cloudcover95/bold-summit-wood-quiet (private, tree only)",
  "visibility": "public",
  "workflow_id": "osai-landsea-handoff"

@@ -1403,21 +1403,25 @@ def _detect_slot26_identity_drift(probe: Optional[Dict[str, Any]] = None) -> Dic
                 "claim": "JuniorLandSea|slot26|media|pin:probe-only|",
             })
 
+    has_drift = bool(drift_sources)
+    note = (
+        "slot26 identity-string drift detected and surfaced read-only; "
+        "config/pin_registry.toml remains 25 modules (slots 1-25) with no sea slot and no slot 26."
+        if has_drift
+        else "No slot26 identity-string drift detected; bench/landsea identity uses no-slot/pin:probe-only "
+             "with in_25_repo_registry=false, and config/pin_registry.toml remains 25 modules (slots 1-25) "
+             "with no sea slot and no slot 26."
+    )
     return {
-        "flagged": bool(drift_sources),
-        "has_drift": bool(drift_sources),
+        "flagged": has_drift,
+        "has_drift": has_drift,
         "canonical_registry_slots": len(slots),
         "canonical_slot_range": [slots[0], slots[-1]] if slots else [],
         "sea_registry_slot": bool(reg_check.get("sea_slot_present", False)),
         "slot26_in_pin_registry": 26 in slots,
         "drift_sources": drift_sources,
-        "files_modified": False,
-        "untouched_files": ["bench/landsea/kernel_c/landsea_kernel.c", "config/pin_registry.toml"],
-        "note": (
-            "slot26 identity-string drift detected and surfaced read-only; "
-            "bench/landsea/kernel_c/landsea_kernel.c and config/pin_registry.toml are intentionally "
-            "left untouched. Registry remains 25 modules (slots 1-25) with no sea slot and no slot 26."
-        ),
+        "untouched_files": ["config/pin_registry.toml"],
+        "note": note,
     }
 
 
@@ -1484,6 +1488,137 @@ def build_mce_land_sea_tritpack() -> Dict[str, Any]:
         sys.dont_write_bytecode = prev_dont_write
     return out
 
+
+def build_mce_land_sea_identity() -> Dict[str, Any]:
+    """Read-only GET /api/mce/land-sea/identity summary (no .so or __pycache__ written to repo)."""
+    import importlib.util
+
+    probe = landsea_c_parity_probe(refresh=False)
+    drift = _detect_slot26_identity_drift(probe)
+    canon: Dict[str, Any] = {}
+    identity_seal = ""
+    id_path = REPO_ROOT / "bench" / "landsea" / "identity.py"
+    prev_dont_write = sys.dont_write_bytecode
+    sys.dont_write_bytecode = True
+    try:
+        if id_path.is_file():
+            spec = importlib.util.spec_from_file_location("_landsea_identity_ro", str(id_path))
+            if spec and spec.loader:
+                mod = importlib.util.module_from_spec(spec)
+                sys.modules[spec.name] = mod
+                try:
+                    spec.loader.exec_module(mod)
+                finally:
+                    sys.modules.pop(spec.name, None)
+                canon = mod.canonical()
+                identity_seal = mod.seal_of(canon)
+    finally:
+        sys.dont_write_bytecode = prev_dont_write
+
+    kernel_str = probe.get("identity_string")
+    kernel_seal = hashlib.sha256(kernel_str.encode("utf-8")).hexdigest()[:16] if isinstance(kernel_str, str) else None
+    return {
+        "ok": bool(canon) and not drift["has_drift"] and drift["canonical_registry_slots"] == 25
+              and not drift["sea_registry_slot"] and not drift["slot26_in_pin_registry"],
+        "route": "/api/mce/land-sea/identity",
+        "read_only": True,
+        "protocol": PROTOCOL,
+        "rate": RATE,
+        "bind": HOST,
+        "model_pull": False,
+        "watts_measured": False,
+        "hid_on_equity": False,
+        "home_is_linux_kernel_tree": False,
+        "land_is_c_kernel": False,
+        "sea_is_c_kernel": False,
+        "c_kernel_owner": "goldend",
+        "c_kernel_role": "optional_parity_accelerator",
+        "canonical_registry_slots": drift["canonical_registry_slots"],
+        "sea_registry_slot": drift["sea_registry_slot"],
+        "slot26_in_pin_registry": drift["slot26_in_pin_registry"],
+        "identity": canon,
+        "identity_seal": identity_seal,
+        "kernel": {
+            "engine": probe.get("engine"),
+            "kernel_identity": kernel_str,
+            "kernel_seal": kernel_seal,
+            "parity_checked": bool(probe.get("parity_checked")),
+            "rollout_parity_exact": bool(probe.get("rollout_parity_exact")),
+        },
+        "identity_drift": drift,
+    }
+
+
+def build_mce_land_sea_batch() -> Dict[str, Any]:
+    """Read-only GET /api/mce/land-sea/batch bounded deterministic Python/optional-C11 parity summary."""
+    import importlib.util
+    import random
+
+    probe = landsea_c_parity_probe(refresh=False)
+    drift = _detect_slot26_identity_drift(probe)
+    sim_path = REPO_ROOT / "bench" / "landsea" / "sim.py"
+    ticks = 60
+    results: List[Dict[str, Any]] = []
+    prev_dont_write = sys.dont_write_bytecode
+    sys.dont_write_bytecode = True
+    try:
+        if sim_path.is_file():
+            spec = importlib.util.spec_from_file_location("_landsea_sim_ro", str(sim_path))
+            if spec and spec.loader:
+                sim = importlib.util.module_from_spec(spec)
+                sys.modules[spec.name] = sim
+                try:
+                    spec.loader.exec_module(sim)
+                finally:
+                    sys.modules.pop(spec.name, None)
+                for kind, seed, cur, y0, vy0 in (
+                    ("land", 7, (0.0, 0.0), 0.0, 0.0),
+                    ("sea", 13, (0.3, -0.1), 0.4, -0.5),
+                ):
+                    rng = random.Random(seed)
+                    th = [rng.choice((-1, 0, 1, 1)) for _ in range(ticks)]
+                    st = [rng.choice((-1, 0, 1)) for _ in range(ticks)]
+                    final_state = _ls_py_rollout(sim, kind, th, st, cur, y0, vy0)
+                    results.append({
+                        "kind": kind,
+                        "seed": seed,
+                        "ticks": ticks,
+                        "engine": "python",
+                        "final_state": final_state,
+                    })
+    finally:
+        sys.dont_write_bytecode = prev_dont_write
+
+    return {
+        "ok": len(results) == 2 and all(r["final_state"]["step_count"] == ticks for r in results),
+        "route": "/api/mce/land-sea/batch",
+        "read_only": True,
+        "post_mutation_disabled": True,
+        "protocol": PROTOCOL,
+        "rate": RATE,
+        "bind": HOST,
+        "model_pull": False,
+        "watts_measured": False,
+        "hid_on_equity": False,
+        "home_is_linux_kernel_tree": False,
+        "land_is_c_kernel": False,
+        "sea_is_c_kernel": False,
+        "reference": "python",
+        "c_kernel_owner": "goldend",
+        "c_kernel_role": "optional_parity_accelerator",
+        "batch_size": len(results),
+        "ticks_per_case": ticks,
+        "results": results,
+        "c11_parity_summary": {
+            "engine": probe.get("engine"),
+            "parity_checked": bool(probe.get("parity_checked")),
+            "max_dev": probe.get("max_dev"),
+            "rollout_parity_exact": bool(probe.get("rollout_parity_exact")),
+            "packed_flat_trit_filter_exact": bool((probe.get("packed_flat_trit_filter") or {}).get("exact")),
+        },
+        "identity_drift": drift,
+    }
+
 def build_tritpack_status(refresh: bool = False) -> Dict[str, Any]:
     """Read-only Inference & TritPack Interconnect payload for the desktop surface."""
     import tomllib
@@ -1547,7 +1682,7 @@ def build_tritpack_status(refresh: bool = False) -> Dict[str, Any]:
         "identity_note": {
             "landsea_identity_claims_slot26": bool(probe.get("identity_claims_slot26")),
             "slot26_added_to_pin_registry": False,
-            "note": "bench/landsea identity (registry_entry.json, ls_kernel_identity) names slot26/media/pin:probe-only "
+            "note": "bench/landsea identity (registry_entry.json, ls_kernel_identity) uses no-slot/media/pin:probe-only "
                     "with in_25_repo_registry=false; config/pin_registry.toml stays 25 modules with no slot 26 and no sea slot.",
         },
         "identity_drift": _detect_slot26_identity_drift(probe),
@@ -1794,6 +1929,12 @@ def make_handler(bound_port_box: Dict[str, int]):
                 return
             if path == "/api/mce/land-sea/tritpack":
                 self._send_json(200, build_mce_land_sea_tritpack())
+                return
+            if path == "/api/mce/land-sea/identity":
+                self._send_json(200, build_mce_land_sea_identity())
+                return
+            if path == "/api/mce/land-sea/batch":
+                self._send_json(200, build_mce_land_sea_batch())
                 return
             if path == "/api/engines/status":
                 self._send_json(200, build_engines_status())

@@ -223,7 +223,7 @@ def rollout_batch(specs, dt=DT):
 
 
 IDENTITY_EXPECTED = (
-    "JuniorLandSea|slot26|media|pin:probe-only|"
+    "JuniorLandSea|no-slot|media|pin:probe-only|"
     "goldend-osai-omega/1|rate0.05|A=left|dt1/60|"
     "land484/513.1583|sea561/427.9377|kernel_c11_v2|"
     "python_reference_sim.py|arena_frameforge_untouched")
@@ -232,7 +232,7 @@ def identity():
     """Kernel identity handshake vs registry_entry.json.
 
     C string is canonical in-kernel; registry JSON is canonical
-    module identity (slot26/media/pin:probe-only, baselines,
+    module identity (no-slot/media/pin:probe-only, baselines,
     control law). Mismatch = stale .so / drifted registry:
     reported, never silently accepted. Python fallback (no
     compiler, Linux image) returns registry identity labelled
@@ -241,7 +241,7 @@ def identity():
     ident = reg["identity"]; base = ident["baselines"]
     checks = {
         "name": reg["name"] == "JuniorLandSea",
-        "slot26": reg["slot"] == 26 and ident["slot"] == 26,
+        "no_slot": reg["slot"] == "no-slot" and ident["slot"] == "no-slot",
         "media": reg["runtime"] == "media",
         "pin_probe_only": reg["pin_status"] == "pin:probe-only",
         "protocol": reg["protocol"] == "goldend-osai-omega/1",
@@ -265,7 +265,7 @@ def identity():
     checks["kernel_string"] = kernel_str == IDENTITY_EXPECTED
     seal_src = kernel_str or IDENTITY_EXPECTED
     return {
-        "name": "JuniorLandSea", "slot": 26, "runtime": "media",
+        "name": "JuniorLandSea", "slot": "no-slot", "registry_slot": False, "runtime": "media",
         "pin_status": "pin:probe-only",
         "protocol": "goldend-osai-omega/1", "rate": 0.05,
         "vehicle": "JuniorLand Touring",

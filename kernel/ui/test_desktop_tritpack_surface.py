@@ -131,7 +131,8 @@ class LandseaCParityTests(unittest.TestCase):
             self.assertEqual(len(k["cases"]), 4)
             self.assertTrue(all(c["ticks"] == 600 for c in k["cases"].values()))
             self.assertTrue(k["packed_flat_trit_filter"]["exact"])
-            self.assertTrue(k["identity_claims_slot26"])  # drift is reported, never acted on
+            self.assertFalse(k["identity_claims_slot26"])  # slot26 drift remediated to no-slot/probe-only
+            self.assertIn("|no-slot|", k["identity_string"])
         else:
             self.assertEqual(k["engine"], "python")
         self.assertEqual(_artifacts(), before, "probe must not leave .so or __pycache__ in the repo")
@@ -189,55 +190,82 @@ class DesktopTritpackPanelTests(unittest.TestCase):
             self.assertEqual(r.returncode, 0, f"script {i}: {r.stderr}")
 
 
-class MceLandSeaTritpackAndDriftTests(unittest.TestCase):
-    def test_mce_land_sea_tritpack_get_read_only_and_post_rejected(self):
-        with _Server() as srv:
-            status, data = srv.get("/api/mce/land-sea/tritpack")
-            conn = http.client.HTTPConnection(desktop_server.HOST, srv.port, timeout=15)
-            conn.request("POST", "/api/mce/land-sea/tritpack", body="{}", headers={"Content-Type": "application/json"})
-            post_resp = conn.getresponse()
-            post_resp.read()
-            post_status = post_resp.status
-            conn.close()
-        self.assertEqual(status, 200)
-        self.assertNotEqual(post_status, 200)
-        p = json.loads(data)
-        self.assertEqual(p["route"], "/api/mce/land-sea/tritpack")
-        self.assertIs(p["ok"], True)
-        self.assertIs(p["read_only"], True)
-        self.assertEqual(p["protocol"], "goldend-osai-omega/1")
-        self.assertEqual(p["rate"], 0.05)
-        self.assertEqual(p["bind"], "127.0.0.1")
-        self.assertIs(p["model_pull"], False)
-        self.assertIs(p["watts_measured"], False)
-        self.assertIs(p["home_is_linux_kernel_tree"], False)
-        self.assertEqual(p["c_kernel_owner"], "goldend")
-        self.assertIs(p["present"], True)
-        self.assertIs(p["identity_drift"]["has_drift"], True)
-        self.assertEqual(p["identity_drift"]["canonical_registry_slots"], 25)
-        self.assertIs(p["identity_drift"]["sea_registry_slot"], False)
-        self.assertIs(p["identity_drift"]["slot26_in_pin_registry"], False)
 
-    def test_tritpack_status_surfaces_slot26_identity_drift(self):
+class MceLandSeaRoutesAndRemediationTests(unittest.TestCase):
+    def _post(self, srv, path):
+        conn = http.client.HTTPConnection(desktop_server.HOST, srv.port, timeout=30)
+        conn.request("POST", path, body="{}", headers={"Content-Type": "application/json"})
+        resp = conn.getresponse()
+        resp.read()
+        conn.close()
+        return resp.status
+
+    def test_mce_landsea_tritpack_get_readonly_and_post_rejected(self):
+        with _Server() as srv:
+            status, raw = srv.get("/api/mce/land-sea/tritpack")
+            self.assertEqual(status, 200)
+            p = json.loads(raw.decode("utf-8"))
+            self.assertIs(p["ok"], True)
+            self.assertEqual(p["route"], "/api/mce/land-sea/tritpack")
+            self.assertIs(p["read_only"], True)
+            self.assertEqual(p["protocol"], "goldend-osai-omega/1")
+            self.assertEqual(p["rate"], 0.05)
+            self.assertEqual(p["bind"], "127.0.0.1")
+            self.assertIs(p["model_pull"], False)
+            self.assertIs(p["watts_measured"], False)
+            self.assertEqual(p["c_kernel_owner"], "goldend")
+            drift = p["identity_drift"]
+            self.assertIs(drift["has_drift"], False)
+            self.assertIs(drift["flagged"], False)
+            self.assertEqual(drift["canonical_registry_slots"], 25)
+            self.assertIs(drift["sea_registry_slot"], False)
+            self.assertIs(drift["slot26_in_pin_registry"], False)
+            self.assertEqual(self._post(srv, "/api/mce/land-sea/tritpack"), 404)
+
+    def test_mce_landsea_identity_and_batch_readonly(self):
+        before = _artifacts()
+        with _Server() as srv:
+            status, raw = srv.get("/api/mce/land-sea/identity")
+            self.assertEqual(status, 200)
+            ident = json.loads(raw.decode("utf-8"))
+            self.assertIs(ident["ok"], True)
+            self.assertEqual(ident["route"], "/api/mce/land-sea/identity")
+            self.assertIs(ident["read_only"], True)
+            self.assertEqual(ident["canonical_registry_slots"], 25)
+            self.assertIs(ident["sea_registry_slot"], False)
+            self.assertIs(ident["slot26_in_pin_registry"], False)
+            self.assertEqual(ident["identity"]["slot"], "no-slot")
+            self.assertIs(ident["identity"]["registry_slot"], False)
+            self.assertIs(ident["identity_drift"]["has_drift"], False)
+
+            status, raw = srv.get("/api/mce/land-sea/batch")
+            self.assertEqual(status, 200)
+            batch = json.loads(raw.decode("utf-8"))
+            self.assertIs(batch["ok"], True)
+            self.assertEqual(batch["route"], "/api/mce/land-sea/batch")
+            self.assertIs(batch["read_only"], True)
+            self.assertIs(batch["post_mutation_disabled"], True)
+            self.assertEqual(batch["batch_size"], 2)
+            self.assertEqual(batch["ticks_per_case"], 60)
+            self.assertEqual(batch["c_kernel_owner"], "goldend")
+
+            for ep in ("/api/mce/land-sea/identity", "/api/mce/land-sea/batch"):
+                self.assertEqual(self._post(srv, ep), 404)
+        self.assertEqual(_artifacts(), before, "GET /api/mce/land-sea/* must not leave .so or __pycache__")
+
+    def test_tritpack_status_drift_cleared_and_bench_results_ready(self):
         p = desktop_server.build_tritpack_status()
+        self.assertIs(p["ok"], True)
+        self.assertIs(p["envelope_placement"]["milestone_envelope_present"], True)
         drift = p["identity_drift"]
-        self.assertIs(drift["flagged"], True)
-        self.assertIs(drift["has_drift"], True)
+        self.assertIs(drift["has_drift"], False)
+        self.assertIs(drift["flagged"], False)
         self.assertEqual(drift["canonical_registry_slots"], 25)
-        self.assertEqual(drift["canonical_slot_range"], [1, 25])
         self.assertIs(drift["sea_registry_slot"], False)
         self.assertIs(drift["slot26_in_pin_registry"], False)
-        self.assertIs(drift["files_modified"], False)
-        paths = {src["path"] for src in drift["drift_sources"]}
-        self.assertIn("bench/landsea/kernel_c/landsea_kernel.c", paths)
-        self.assertIn("bench/landsea/registry_entry.json", paths)
-        self.assertIn("bench/landsea/identity.py", paths)
-        self.assertIs(p["envelope_placement"]["milestone_envelope_present"], True)
-
-    def test_bench_results_directory_exists(self):
-        self.assertTrue((REPO_ROOT / "bench" / "results").is_dir())
         self.assertTrue((REPO_ROOT / "bench" / "results" / ".gitkeep").is_file())
-
+        bench_src = (REPO_ROOT / "bench" / "landsea" / "kernel_bench.py").read_text(encoding="utf-8")
+        self.assertIn("OUT.parent.mkdir(parents=True, exist_ok=True)", bench_src)
 
 if __name__ == "__main__":
     unittest.main()

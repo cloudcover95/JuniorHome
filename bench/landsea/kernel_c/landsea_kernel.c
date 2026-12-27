@@ -5,7 +5,7 @@
 #include <math.h>
 
 const char *ls_kernel_identity(void) {
-    return "JuniorLandSea|slot26|media|pin:probe-only|"
+    return "JuniorLandSea|no-slot|media|pin:probe-only|"
            "goldend-osai-omega/1|rate0.05|A=left|dt1/60|"
            "land484/513.1583|sea561/427.9377|kernel_c11_v2|"
            "python_reference_sim.py|arena_frameforge_untouched";

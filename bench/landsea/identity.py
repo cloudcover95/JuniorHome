@@ -3,11 +3,12 @@
 
 Identity was split across three surfaces that could drift silently:
 registry_entry.json (module), kernel_bridge IDENTITY_EXPECTED / C
-ls_kernel_identity() (kernel), desktop SLOT26_IDENTITY (UI).
+ls_kernel_identity() (kernel), desktop PROBE_ONLY_IDENTITY (UI).
 This module binds them: canonical identity dict from registry_entry,
 kernel handshake via kernel_bridge.identity(), desktop drift check
-against the SLOT26 fields the desktop must mirror, one sha256 seal
-over canonical JSON. Drift is reported per-field, never repaired.
+against the probe-only / no-slot fields the desktop must mirror, one
+sha256 seal over canonical JSON. Drift is reported per-field, never
+repaired. Registry stays 25 modules (slots 1-25) with no sea slot.
 Arena FrameForge core untouched; scene interpolation is SceneForge.
 Goldend goldend-osai-omega/1, rate 0.05, loopback, flags false.
 """
@@ -17,9 +18,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
-# Fields desktop SLOT26_IDENTITY must mirror exactly (drift surface).
+# Fields desktop PROBE_ONLY_IDENTITY must mirror exactly (drift surface).
 DESKTOP_MIRROR = {
-    "name": "JuniorLandSea", "slot": 26, "runtime": "media",
+    "name": "JuniorLandSea", "slot": "no-slot", "runtime": "media",
     "pin_status": "pin:probe-only", "role": "land-sea-agent-teams",
     "server": "juniormce_landsea", "flow_id": "landsea_trit_automation",
     "workflow_id": "osai-landsea-handoff",
@@ -28,10 +29,12 @@ DESKTOP_MIRROR = {
 }
 
 def canonical():
-    reg = json.load(open(os.path.join(HERE, "registry_entry.json")))
+    with open(os.path.join(HERE, "registry_entry.json"), encoding="utf-8") as fh:
+        reg = json.load(fh)
     ident = reg["identity"]
     return {
         "name": reg["name"], "slot": reg["slot"],
+        "registry_slot": bool(ident.get("registry_slot", False)),
         "runtime": reg["runtime"], "pin_status": reg["pin_status"],
         "role": reg["role"], "server": reg["server"],
         "flow_id": reg["flow_id"], "workflow_id": reg["workflow_id"],
@@ -50,7 +53,7 @@ def seal_of(canon):
     blob = json.dumps(canon, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(blob.encode()).hexdigest()[:16]
 
-def identity(desktop_slot26=None):
+def identity(desktop_mirror=None):
     canon = canonical()
     import kernel_bridge
     kern = kernel_bridge.identity()
@@ -62,12 +65,13 @@ def identity(desktop_slot26=None):
         "flags_false": not any(canon["flags"].values()),
         "loopback": canon["bind"] == "127.0.0.1",
         "rate_005": canon["rate"] == 0.05,
+        "no_slot": canon["slot"] == "no-slot",
         "not_in_25": canon["in_25_repo_registry"] is False,
     }
     drift = []
-    if desktop_slot26 is not None:
+    if desktop_mirror is not None:
         for k, v in DESKTOP_MIRROR.items():
-            if desktop_slot26.get(k) != v:
+            if desktop_mirror.get(k) != v:
                 drift.append(k)
         checks["desktop_mirror"] = not drift
     return {

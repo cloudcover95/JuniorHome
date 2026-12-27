@@ -10,19 +10,20 @@ class TestIdentity(unittest.TestCase):
         self.assertEqual(len(a["identity_seal"]), 16)
         self.assertTrue(a["ok"], a["checks"])
         self.assertEqual(a["identity"]["name"], "JuniorLandSea")
-        self.assertEqual(a["identity"]["slot"], 26)
+        self.assertEqual(a["identity"]["slot"], "no-slot")
+        self.assertFalse(a["identity"]["registry_slot"])
         self.assertFalse(a["identity"]["in_25_repo_registry"])
         self.assertEqual(a["pack_chain"]["latest_verified_sent"], 68)
     def test_desktop_mirror_no_drift(self):
-        d = ident.identity(desktop_slot26=dict(ident.DESKTOP_MIRROR))
+        d = ident.identity(desktop_mirror=dict(ident.DESKTOP_MIRROR))
         self.assertEqual(d["desktop_drift"], []); self.assertTrue(d["ok"])
     def test_desktop_drift_reported_not_repaired(self):
         bad = dict(ident.DESKTOP_MIRROR); bad["slot"] = 25
-        bad["vehicle"] = "Land Rover"
-        d = ident.identity(desktop_slot26=bad)
+        bad["vehicle"] = "Wrong Vehicle"
+        d = ident.identity(desktop_mirror=bad)
         self.assertEqual(sorted(d["desktop_drift"]), ["slot", "vehicle"])
         self.assertFalse(d["ok"])
-        self.assertEqual(d["identity"]["slot"], 26)
+        self.assertEqual(d["identity"]["slot"], "no-slot")
     def test_kernel_handshake_bound(self):
         d = ident.identity()
         self.assertTrue(d["kernel"]["registry_ok"])
