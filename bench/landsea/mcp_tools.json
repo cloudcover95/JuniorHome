@@ -1,0 +1,234 @@
+{
+ "server": "juniormce_landsea",
+ "protocol": "goldend-osai-omega/1",
+ "rate": 0.05,
+ "bind": "127.0.0.1",
+ "pin_status": "pin:probe-only",
+ "flow_id": "landsea_trit_automation",
+ "workflow_id": "osai-landsea-handoff",
+ "ledger": "landsea_receipts.jsonl",
+ "pieces": [
+  "piece:land-nav",
+  "piece:sea-pilot",
+  "piece:coord-handoff"
+ ],
+ "flags": {
+  "mint": false,
+  "socket": false,
+  "fetch": false,
+  "layer_one": false,
+  "model_pull": false,
+  "ue5_launch": false,
+  "train": false,
+  "auth": false,
+  "db": false
+ },
+ "tools": [
+  {
+   "name": "land_move",
+   "team": "land",
+   "description": "Step rover N fixed ticks",
+   "input": {
+    "throttle": {
+     "type": "integer",
+     "enum": [
+      -1,
+      0,
+      1
+     ]
+    },
+    "steer": {
+     "type": "integer",
+     "enum": [
+      -1,
+      0,
+      1
+     ],
+     "note": "+1=A=left"
+    },
+    "ticks": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 3600
+    }
+   }
+  },
+  {
+   "name": "land_get_pose",
+   "team": "land",
+   "input": {}
+  },
+  {
+   "name": "land_terrain_sensors",
+   "team": "land",
+   "description": "Read-only terrain sensors at current rover pose (amp0=flat)",
+   "input": {
+    "amplitude": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 3,
+     "default": 1.2
+    },
+    "wavelength": {
+     "type": "number",
+     "minimum": 10,
+     "maximum": 200,
+     "default": 40
+    }
+   }
+  },
+  {
+   "name": "land_terrain_course",
+   "team": "land",
+   "description": "Deterministic terrain course, same start/zone/score as versus land lane; receipt binds course tip",
+   "input": {
+    "amplitude": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 3,
+     "default": 1.2
+    },
+    "wavelength": {
+     "type": "number",
+     "minimum": 10,
+     "maximum": 200,
+     "default": 40
+    }
+   }
+  },
+  {
+   "name": "land_fabrication_plan",
+   "team": "land",
+   "description": "Dry-run terrain-tile fabrication plan, hash-sealed, no machine output; receipt binds gcode sha256",
+   "input": {
+    "amplitude": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 3,
+     "default": 1.2
+    },
+    "wavelength": {
+     "type": "number",
+     "minimum": 10,
+     "maximum": 200,
+     "default": 40
+    },
+    "size_m": {
+     "type": "number",
+     "minimum": 1,
+     "maximum": 100,
+     "default": 20
+    },
+    "grid": {
+     "type": "integer",
+     "minimum": 2,
+     "maximum": 101,
+     "default": 21
+    },
+    "layer_mm": {
+     "type": "number",
+     "minimum": 0.05,
+     "maximum": 1,
+     "default": 0.2
+    },
+    "scale": {
+     "type": "number",
+     "minimum": 0.001,
+     "maximum": 0.1,
+     "default": 0.01
+    }
+   }
+  },
+  {
+   "name": "sea_throttle",
+   "team": "sea",
+   "description": "Step craft N fixed ticks",
+   "input": {
+    "throttle": {
+     "type": "integer",
+     "enum": [
+      -1,
+      0,
+      1
+     ]
+    },
+    "steer": {
+     "type": "integer",
+     "enum": [
+      -1,
+      0,
+      1
+     ],
+     "note": "+1=A=left"
+    },
+    "ticks": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 3600
+    }
+   }
+  },
+  {
+   "name": "sea_get_hydro_state",
+   "team": "sea",
+   "input": {}
+  },
+  {
+   "name": "sea_mission",
+   "team": "sea",
+   "description": "Deterministic sea capture mission vs baseline 561/427.9377, optional displacement disturbance; receipt binds mission tip",
+   "input": {
+    "disturb_tick": {
+     "type": [
+      "integer",
+      "null"
+     ],
+     "minimum": 1,
+     "maximum": 3600,
+     "default": null
+    },
+    "disturb_y": {
+     "type": "number",
+     "minimum": -3,
+     "maximum": 3,
+     "default": 0
+    },
+    "disturb_vy": {
+     "type": "number",
+     "minimum": -6,
+     "maximum": 6,
+     "default": 0
+    }
+   }
+  },
+  {
+   "name": "sea_koirig_parity",
+   "team": "sea",
+   "description": "Step-for-step SeaCraft vs goldend KoiRig sea parity (drag/buoyancy/current, mixed trit script); read-only",
+   "input": {}
+  },
+  {
+   "name": "coord_handoff",
+   "team": "coordinator",
+   "description": "Shoreline handoff land->sea with composite receipt",
+   "input": {}
+  },
+  {
+   "name": "coord_receipts",
+   "team": "coordinator",
+   "input": {}
+  },
+  {
+   "name": "coord_tritpack_interconnect",
+   "team": "coordinator",
+   "description": "Same trit script drives JuniorLand Touring + SeaCraft 600 ticks; sampled state junior_absmean -> gaia I2_S/MS + base243/BITCOS layout, receipt-chained Flagstaff 6/6; desktop /api/mce/land-sea/tritpack",
+   "input": {}
+  }
+ ],
+ "ap_tools": [
+  "ap_flow_landsea_trit_automation",
+  "ap_piece_land_nav",
+  "ap_piece_sea_pilot",
+  "ap_piece_coord_handoff"
+ ]
+}

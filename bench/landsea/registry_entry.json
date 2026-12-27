@@ -1,0 +1,71 @@
+{
+ "bind": "127.0.0.1",
+ "dir": "bench/landsea/sim.py bench/landsea/tools.py bench/landsea/receipts.py bench/landsea/versus.py bench/landsea/tournament.py bench/landsea/land_terrain.py bench/landsea/kernel_bridge.py bench/landsea/kernel_c/landsea_kernel.c bench/landsea/tritpack_interconnect.py bench/packed_registry.py bench/jepa_kernel_episodes.py bench/landsea/identity.py",
+ "flags": {
+  "auth": false,
+  "db": false,
+  "fetch": false,
+  "layer_one": false,
+  "mint": false,
+  "model_pull": false,
+  "socket": false,
+  "train": false,
+  "ue5_launch": false
+ },
+ "flow_id": "landsea_trit_automation",
+ "identity": {
+  "arena_frameforge_core": "untouched; scene interpolation is SceneForge, not arena game",
+  "baselines": {
+   "land_capture_tick": 484,
+   "land_score": 513.1583,
+   "sea_capture_tick": 561,
+   "sea_score": 427.9377
+  },
+  "control_law": "A=left steer +1, dt=1/60 cap 0.1, yaw0=-Z",
+  "desktop": [
+   "GET /api/mce/land-sea",
+   "GET /api/mce/land-sea/identity",
+   "GET /api/mce/land-sea/tritpack",
+   "GET|POST /api/mce/land-sea/batch"
+  ],
+  "in_25_repo_registry": false,
+  "jepa": "formation-3 held-out episode source; kernel trace episodes parity max_dev 0.0 (bench/jepa_kernel_episodes.py)",
+  "kernel": "bench/landsea/kernel_c C11 optional accelerator (rollout/trace/batch/trit-filter), python fallback labelled, .so build-on-target; identity handshake ls_kernel_identity() seal 47d8219bb70ac0d7 verified vs registry (kernel_bridge.identity())",
+  "name": "JuniorLandSea",
+  "packed_registry": "strat cap64/plane 384x64 int8-flat+I2_S store filter input (bench/packed_registry.py)",
+  "pin_status": "pin:probe-only",
+  "python_reference": "bench/landsea/sim.py + goldend koirig Craft parity max_dev 0.0",
+  "runtime": "media",
+  "seal": "bench/landsea/identity.py canonical seal binding registry+kernel+desktop SLOT26 mirror, drift reported never repaired",
+  "slot": 26,
+  "vehicle": "JuniorLand Touring"
+ },
+ "image": "full",
+ "interfaces": [
+  "mcp",
+  "trit",
+  "gaia-jsonl",
+  "desktop-batch",
+  "jepa-episodes",
+  "packed-registry-filter",
+  "kernel-identity",
+  "identity-seal"
+ ],
+ "ledger": "landsea_receipts.jsonl",
+ "name": "JuniorLandSea",
+ "pieces": [
+  "piece:land-nav",
+  "piece:sea-pilot",
+  "piece:coord-handoff"
+ ],
+ "pin_status": "pin:probe-only",
+ "protocol": "goldend-osai-omega/1",
+ "rate": 0.05,
+ "role": "land-sea-agent-teams",
+ "runtime": "media",
+ "server": "juniormce_landsea",
+ "slot": 26,
+ "source_context": "cloudcover95/bold-summit-wood-quiet (private, tree only)",
+ "visibility": "public",
+ "workflow_id": "osai-landsea-handoff"
+}
