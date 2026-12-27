@@ -1,25 +1,23 @@
 # Layer audit 2026-12-27
 
-Protocol: goldend-osai-omega/1. Rate 0.05. model_pull false.
+Protocol: goldend-osai-omega/1. Rate 0.05. model_pull false. Bind 127.0.0.1.
 
-Three diffs audited, tested, and landed. Aligned to JuniorHome.
+## Landed
 
-| Diff | Repo | Commit | Tests |
-|------|------|--------|-------|
-| envelope-opt | goldend | `81ac742` | 9/9 unittest PASS |
-| land-pin-envelope | JuniorDrive | `64083f3` | 10/10 unittest PASS |
-| muse-split-check | JuniorHome | `2a77e51` | compile PASS |
+| Repo | Commit | What |
+|------|--------|------|
+| goldend | `81ac742` | swarm peers on placed layer. 9/9 |
+| JuniorDrive | `64083f3` | land-pin envelope. 10/10 |
+| JuniorOmega | `bf1a634` | land-pin envelope. hampel L0/L1 exact. 11/11 |
+| JuniorClimbs | `204d6c9` | land-pin envelope. trit pack L0/L1 exact |
+| JuniorEngrTools | `816ff2c` | land-pin envelope. tip deflection L0/L1 exact. beam_deflection is not the L1 path |
+| JuniorSea | `65c87eb` | domain envelope. not a registry slot |
+| JuniorHome | `2a77e51` | muse split check |
 
-## What each does
+## Split
 
-- `goldend.swarm_envelope`: each land/sea swarm peer runs on the layer `compute_envelope.place` picks. Land and Sea use L1 when numpy is present, with parity vs L0. trit_infer uses L3 only when the C library loads. Fallback to L0 on missing layer, forced L0, or parity fail. C kernel stays in goldend.
-- `goldend.trit_native`: L3 probe adapter. Without it, `compute_envelope.probe` always reported L3 absent.
-- `JuniorDrive.core.land_pin_envelope`: land-side pin reports L0 default, L1 optional, c_kernel false. L1 kept only on exact parity with the repo's own `trit_kinematic`.
-- `JuniorHome.scripts.muse_split_check`: read-only check of the 4-repo split. Home is not a Linux kernel tree. Land and Sea are not C kernels. No HID on equity. No M4 benches on x86 without a rerun.
-
-## Alignment
-
-- Home is the session and the checker. It does not own the C kernel.
-- Land pins: JuniorOmega, JuniorEngrTools, JuniorClimbs, JuniorDrive. Drive is the first to report its envelope.
-- No sea-only pin.
-- Watts unmeasured. Host timings only.
+- C kernel is goldend only.
+- Land pins: JuniorOmega, JuniorEngrTools, JuniorClimbs, JuniorDrive. All report L0 default, L1 optional, c_kernel false.
+- Sea has no registry slot. `juniorsea.domain_envelope` reports domain=sea, registry_slot=false.
+- Home is the session, not a Linux kernel tree.
+- No HID on equity. Watts unmeasured. No M4 numbers on x86 without a rerun.
