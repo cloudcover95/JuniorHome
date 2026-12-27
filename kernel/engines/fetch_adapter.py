@@ -199,10 +199,13 @@ class JuniorFetchIndexer:
 
     def search(self, query: str, top_k: int = 5) -> List[Dict[str, Any]]:
         q_hex = text_to_i2s_hex(query)
-        scored: List[Tuple[int, Dict[str, Any]]] = []
-        for row in self.entries:
-            dist = i2s_hamming(q_hex, row.get("vec", ""))
-            scored.append((dist, row))
+        vecs = [row.get("vec", "") for row in self.entries]
+        try:
+            from kernel.bench.i2s_protocol_opt import i2s_hamming_batch
+            dists = i2s_hamming_batch(q_hex, vecs)
+        except Exception:
+            dists = [i2s_hamming(q_hex, v) for v in vecs]
+        scored: List[Tuple[int, Dict[str, Any]]] = list(zip(dists, self.entries))
         scored.sort(key=lambda item: item[0])
         return [
             {

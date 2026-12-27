@@ -31,5 +31,41 @@ class TestIdentity(unittest.TestCase):
         if d["kernel"]["engine"] == "c11":
             self.assertTrue(d["kernel"]["kernel_verified"])
 
+    def test_pack84_identity_v2_doctrine_and_per_field_drift(self):
+        v1 = ident.identity()
+        v2 = ident.identity_v2()
+        self.assertTrue(v2["ok"], v2["checks"])
+        self.assertEqual(v2["schema_version"], 2)
+        self.assertIsNone(v2["slot"])
+        self.assertEqual(v2["slot_label"], "no-slot")
+        self.assertEqual(v2["pin_status"], "pin:probe-only")
+        self.assertEqual(v2["registry_modules"], 25)
+        self.assertFalse(v2["sea_registry_slot"])
+        self.assertEqual(v2["sea_kernel_filter"]["sea_role"], "main_kernel_filter")
+        self.assertFalse(v2["sea_kernel_filter"]["compute_placement_equals_registry_governance"])
+        self.assertEqual(v2["legacy_identity_seal"], v1["identity_seal"])
+        self.assertEqual(len(v2["identity_v2_seal"]), 16)
+        self.assertEqual(v2["drift_mask_bytes"], 3)
+        self.assertEqual(len(v2["drift_mask_trits"]), 11)
+        self.assertEqual(v2["drift_mask_i2s_hex"], "000000")
+        self.assertEqual(v2["drift_mask_purpose"], "drift_state_only")
+        self.assertEqual(v2["pack_chain"]["latest_verified_sent"], 84)
+        self.assertEqual(v2["pack_chain"]["close"], "3ec0929443d5f03b")
+
+        # Per-field drift detection: reported, never repaired, 3B I2_S drift mask non-zero
+        bad = dict(ident.DESKTOP_MIRROR)
+        bad["slot"] = 25
+        bad["vehicle"] = "Wrong Vehicle"
+        drifted = ident.identity_v2(desktop_mirror=bad)
+        self.assertFalse(drifted["ok"])
+        self.assertFalse(drifted["drift_repaired"])
+        self.assertEqual(sorted(drifted["desktop_drift"]), ["slot", "vehicle"])
+        self.assertEqual(drifted["field_drift"]["slot"]["expected"], "no-slot")
+        self.assertEqual(drifted["field_drift"]["slot"]["observed"], 25)
+        self.assertFalse(drifted["field_drift"]["slot"]["repaired"])
+        self.assertEqual(drifted["identity"]["slot"], "no-slot")
+        self.assertNotEqual(drifted["drift_mask_i2s_hex"], "000000")
+        self.assertEqual(drifted["drift_mask_trits"].count(-1), 2)
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

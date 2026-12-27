@@ -243,5 +243,88 @@ class TestHorizonTritMath(unittest.TestCase):
         self.assertEqual(ds_res["close"], st["close"])
 
 
+
+    def test_pack81_83_refined_filter_rule_and_guardrails(self) -> None:
+        # Lossy/compressed dim32 -> symmetric stell-02-great-icosa
+        p32 = htm.select_filter_policy(32, compressed=True)
+        self.assertEqual(p32["transform"], "stell-02-great-icosa")
+        self.assertTrue(p32["apply_stellation"])
+        self.assertFalse(p32["budget_select_by_weight"])
+        self.assertFalse(p32["per_row_key_fold"])
+
+        # Native dim64 -> identity + horizon abstention + soft all-row meteor weights
+        p64 = htm.select_filter_policy(64, compressed=False)
+        self.assertEqual(p64["transform"], "identity")
+        self.assertFalse(p64["apply_stellation"])
+        self.assertTrue(p64["horizon_abstention"])
+        self.assertEqual(p64["meteor_mode"], "soft_all_row_weights")
+        self.assertFalse(p64["budget_select_by_weight"])
+        self.assertFalse(p64["per_row_key_fold"])
+
+        # Reject invalid inputs rather than repairing
+        with self.assertRaises(ValueError):
+            htm.select_filter_policy(0)
+        with self.assertRaises(ValueError):
+            htm.select_filter_policy(True)  # type: ignore[arg-type]
+
+        # Honest negatives codified as guardrails
+        for key in (
+            "kinship16_routing_fold",
+            "dim64_native_stellation_routing",
+            "dim64_horizon_view_space_gate0",
+            "meteor256_budget_selection",
+            "per_row_scoring_key_selection",
+        ):
+            self.assertIn(key, htm.NEGATIVE_RESULT_GUARDRAILS)
+
+    def test_pack82_i2s_hamming_batch_parity_and_callers(self) -> None:
+        from kernel.bench import i2s_protocol_opt
+        from kernel.engines import fetch_adapter
+        from ports.brain import memsys_palace
+
+        # Mismatched lengths exact parity
+        q = "0123456789abcdef"
+        cands = ["", "00", "0123", "0123456789abcdef", "fedcba9876543210ff"]
+        ref = [fetch_adapter.i2s_hamming(q, c) for c in cands]
+        opt = i2s_protocol_opt.i2s_hamming_batch(q, cands)
+        self.assertEqual(opt, ref)
+
+        # Callers selftests pass with batch acceleration
+        self.assertEqual(fetch_adapter.selftest()["selftest"], "PASS")
+        self.assertEqual(memsys_palace.selftest()["selftest"], "PASS")
+
+    def test_pack84_status_and_home_additive_hooks(self) -> None:
+        st84 = htm.pack84_status()
+        self.assertTrue(st84["ok"])
+        self.assertEqual(st84["pack84_manifest"]["close"], "3ec0929443d5f03b")
+        self.assertEqual(st84["pack84_manifest"]["trit_layout"]["format"], "base243")
+        self.assertEqual(st84["pack84_manifest"]["trit_layout"]["bpw"], 1.6)
+        self.assertTrue(st84["pack82_i2s_hamming_batch"]["ok"])
+        self.assertTrue(st84["pack84_identity_v2"]["ok"])
+        self.assertIsNone(st84["pack84_identity_v2"]["slot"])
+        self.assertEqual(st84["pack84_identity_v2"]["registry_modules"], 25)
+        self.assertEqual(st84["pack84_identity_v2"]["drift_mask_bytes"], 3)
+
+        # Additive hooks all agree on pack84 close
+        self.assertEqual(tsf.pack84_refined_filter_status()["close"], st84["close"])
+        ce = compute_env.dispatch_compute(task="horizon_pack84")
+        self.assertTrue(ce["ok"])
+        self.assertEqual(ce["task"], "horizon_pack84")
+        tr = telemetry_rail.horizon_pack84_receipt()
+        self.assertTrue(tr["ok"])
+        self.assertEqual(tr["route"], "/api/trit/pack84")
+        self.assertEqual(tr["close"], st84["close"])
+        mcp_res = mcp_os_mce_rail.call_mcp_tool("trinity_pack84_status")
+        self.assertTrue(mcp_res["ok"])
+        self.assertEqual(mcp_res["close"], st84["close"])
+        ds_res = desktop_server.build_trit_pack84_status()
+        self.assertTrue(ds_res["ok"])
+        self.assertEqual(ds_res["route"], "/api/trit/pack84")
+        self.assertEqual(ds_res["close"], st84["close"])
+        id_res = desktop_server.build_mce_land_sea_identity()
+        self.assertTrue(id_res["ok"])
+        self.assertTrue(id_res["identity_v2"]["ok"])
+        self.assertEqual(id_res["identity_v2"]["legacy_identity_seal"], id_res["identity_seal"])
+
 if __name__ == "__main__":
     unittest.main()

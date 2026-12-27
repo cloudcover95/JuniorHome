@@ -56,3 +56,50 @@ Codified in `kernel/bench/horizon_trit_math.py` (pure stdlib, zero SVD, loopback
 - **JuniorMemSys-style inference & curation (pack78, bench close `fdde8c0c0e65883d`):** `topk_exact` (v2 inline bound + 2 `bit_count`s, ~1.90x vs brute sort), greedy skip-oversize `context_pack` (+19.6% records packed), greedy `ham<=20` round-robin `curate_ham_diversity`, and exact near-dupe `delta_etch`.
 - **View-space stellation filter (pack80, bench close `ee643d616abfa6f6`):** fixed view-space `stell-02-great-icosa` filter (+0.0283 over base dim32).
 - **Measured negative-result guardrails (NOT wired):** no `photon_first` training (0.4078 destroys centroid), no per-row `best_of_10` or `TOP3` fold routing (0.3339 / 0.1925), no serving inference retrieval from deduped training sets (0.3688 vs 0.5209; keep curated set for training diversity only), and no general-store `delta_etch` (near-dupe clusters `ham<=20` only).
+
+## Packs 70–84 Architecture Changelog & Pack 84 Continuation (2026-12-27)
+
+Codified additively in `kernel/bench/horizon_trit_math.py` (`select_filter_policy`, `pack84_status`), `bench/landsea/identity.py` (`identity_v2`, `SEA_KERNEL_FILTER_DOCTRINE`), `kernel/engines/fetch_adapter.py`, and `ports/brain/memsys_palace.py`; exposed read-only via `GET /api/trit/pack84`, `GET /api/mce/land-sea/identity` (`identity_v2`), `trinity_pack84_status` MCP tool, `telemetry_rail --horizon-pack84`, and `compute_env --task horizon_pack84`.
+
+### Bench Closes (Packs 70–84, x86_64, `watts_measured=false`)
+
+| Pack | Scope | Close / Seal | Status |
+|------|-------|--------------|--------|
+| 70 | Inference & TritPack interconnect + C11 optional parity | `f8d9d1b` / `e209bd5` | live |
+| 73 | `kinship16` fold audit | structural diversity prior only | honest negative for routing (0.1745 vs 0.2492) |
+| 76 | 2-`bit_count` `route_key_planes` | `a625c5e3b8c3ab3c` | codified |
+| 77 | Pure-distance matrix scan (`2*key = 11*eq - D`) | `c4c02b22eb07aaed` | codified |
+| 78 | MemSys v2 `topk_exact`, `context_pack`, `curate_ham_diversity`, `delta_etch` | `fdde8c0c0e65883d` | codified |
+| 79 | Across-matrix asymmetry, event-horizon abstention, meteor curriculum | `ce40169671daa2d9` | codified |
+| 80 | View-space stellation `stell-02-great-icosa` (dim32) | `ee643d616abfa6f6` | refined by Pack 81/83 |
+| 81–83 | Refined Filter Rule + dim64 stellation / meteor256 falsification | codified in `REFINED_FILTER_RULE` | dim64 = identity + horizon + soft meteor |
+| 82 | Whole-word `i2s_hamming_batch` parity (`fetch_adapter`, `memsys_palace`, `i2s_protocol_opt`) | exact parity (incl. mismatched lengths) | live |
+| 84 | `identity_v2()` + Sea-as-Kernel-Filter Doctrine + manifest (`base243` 1.6 bpw, 339 files, `i2s_mode=gaia`, `svd_removed=true`) | `3ec0929443d5f03b` | live |
+
+### Pack 81 + Pack 83 Refined Filter Rule
+
+- **Lossy / compressed input (`dim <= 32`):** symmetric transform `stell-02-great-icosa` only (the dim32 `+0.0283` gain was a pair-avg bottleneck artifact).
+- **Native full-resolution input (`dim >= 64`):** `identity` + event-horizon abstention + soft all-row meteor weights.
+- **Forbidden (codified as guardrails):** NEVER wire dim64 stellation routing (`stell-02` 0.4342 / `stell-01` 0.4368 < 0.5007 identity bar; horizon view-space gate0 0.6140@0.3674 < base64 0.7052@0.3053); NEVER budget-select by meteor weight (`meteor256` 0.3854 < `stride256` 0.4162); NEVER select or fold per-row by scoring key; NEVER use `kinship16` fold as a routing prior (0.1745 vs 0.2492).
+
+### Pack 84 `identity_v2()` + Sea-as-Kernel-Filter Doctrine
+
+- `slot=None` (`no-slot`), `pin:probe-only`, 25-module `config/pin_registry.toml` unchanged (`sea_registry_slot=false`, no slot 26).
+- **Sea = main kernel filter** (`L0` stdlib canonical always + `L1` optional numpy parity-gated); **compute placement != registry governance**.
+- Canonical JSON `sha256[:16]` seal with legacy `identity_seal` preserved; per-field drift across 11 fields reported and **never repaired**; 11-trit drift mask packed into 3B `I2_S` hex (**drift-state only**).
+
+### Honest Negatives & Unmeasured Claims
+
+| Claim / Path | Measured Verdict | Rule |
+|--------------|------------------|------|
+| dim64-native view-space stellation | **Falsified** (0.4342 / 0.4368 < 0.5007) | Identity on native dim64 |
+| dim64 horizon view-space gate0 | **Falsified** (0.6140@0.3674 < 0.7052@0.3053) | Native dim64 identity + horizon |
+| `meteor256` budget selection | **Falsified** (0.3854 < 0.4162 `stride256`) | Soft all-row meteor weights only |
+| `kinship16` routing fold (Pack 73) | **Falsified** (0.1745 vs 0.2492) | Structural diversity prior only |
+| 32x-at-4B speedup | **Unproven** | Do not claim as measured |
+| FastTouring 1.27x / goldend NEON 87.81x | **Unmeasured on x86_64 host** | Require native ARM64/M4 rerun |
+
+### Open Gates & Next Falsifiable Slices
+
+- **Open gates:** JuniorMemSys clone edit; JuniorOmega e2e; deeper live seal processing; MSB handshake vs canonical `gaia` mode decision.
+- **Next falsifiable slices:** (1) soft meteor-weighted native dim64 centroids vs 0.5007 identity bar; (2) C11 pure-distance block-scan parity & speedup; (3) F5 sibling-ham dedupe vs `ham<=20`; (4) const `lambda=0.5` 12-round STE+JEPA; (5) MathForge full-CE + copy-gate.

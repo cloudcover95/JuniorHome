@@ -1105,6 +1105,15 @@ def build_trit_horizon_status() -> Dict[str, Any]:
     return out
 
 
+def build_trit_pack84_status() -> Dict[str, Any]:
+    """Read-only Pack 81-84 continuation payload (refined filter rule, Pack 82 i2s_hamming_batch parity, Pack 84 identity_v2)."""
+    from kernel.bench import horizon_trit_math
+
+    out = horizon_trit_math.pack84_status()
+    out["route"] = "/api/trit/pack84"
+    return out
+
+
 def build_trit_status() -> Dict[str, Any]:
     """Read-only trit payload for the desktop surface. Delegates to trit_desktop_payload when present."""
     source = "kernel/bench/trit_score_filter.py (fallback)"
@@ -1506,6 +1515,7 @@ def build_mce_land_sea_identity() -> Dict[str, Any]:
     drift = _detect_slot26_identity_drift(probe)
     canon: Dict[str, Any] = {}
     identity_seal = ""
+    identity_v2_payload: Optional[Dict[str, Any]] = None
     id_path = REPO_ROOT / "bench" / "landsea" / "identity.py"
     prev_dont_write = sys.dont_write_bytecode
     sys.dont_write_bytecode = True
@@ -1521,6 +1531,7 @@ def build_mce_land_sea_identity() -> Dict[str, Any]:
                     sys.modules.pop(spec.name, None)
                 canon = mod.canonical()
                 identity_seal = mod.seal_of(canon)
+                identity_v2_payload = mod.identity_v2() if hasattr(mod, "identity_v2") else None
     finally:
         sys.dont_write_bytecode = prev_dont_write
 
@@ -1555,6 +1566,7 @@ def build_mce_land_sea_identity() -> Dict[str, Any]:
             "rollout_parity_exact": bool(probe.get("rollout_parity_exact")),
         },
         "identity_drift": drift,
+        "identity_v2": identity_v2_payload,
     }
 
 
@@ -2616,6 +2628,9 @@ def make_handler(bound_port_box: Dict[str, int]):
                 return
             if path == "/api/trit/horizon":
                 self._send_json(200, build_trit_horizon_status())
+                return
+            if path == "/api/trit/pack84":
+                self._send_json(200, build_trit_pack84_status())
                 return
             if path == "/api/tritpack/status":
                 qs = parse_qs(urlparse(self.path).query)

@@ -221,11 +221,15 @@ class MemoryPalace:
         trans = self.transition_counts.get(anchor_path, {})
         trans_total = float(sum(trans.values()) or 1.0)
         candidates: List[Dict[str, Any]] = []
-        for path, room in by_path.items():
-            if path == anchor_path:
-                continue
+        other_items = [(path, room) for path, room in by_path.items() if path != anchor_path]
+        other_hexes = [room["i2s_hex"] for _, room in other_items]
+        try:
+            from kernel.bench.i2s_protocol_opt import i2s_hamming_batch
+            other_drifts = i2s_hamming_batch(anchor_hex, other_hexes)
+        except Exception:
+            other_drifts = [i2s_hamming(anchor_hex, h) for h in other_hexes]
+        for (path, room), drift in zip(other_items, other_drifts):
             markov_p = trans.get(path, 0) / trans_total
-            drift = i2s_hamming(anchor_hex, room["i2s_hex"])
             affinity = max(0.0, 1.0 - (drift / 128.0))
             score = round(0.65 * markov_p + 0.35 * affinity, 6)
             candidates.append(
@@ -247,7 +251,13 @@ class MemoryPalace:
 
     def bit_drift_search(self, query: str, top_k: int = 5) -> List[Dict[str, Any]]:
         q_hex = text_to_i2s_hex(query)
-        scored = [(i2s_hamming(q_hex, r["i2s_hex"]), r) for r in self.rooms]
+        room_hexes = [r["i2s_hex"] for r in self.rooms]
+        try:
+            from kernel.bench.i2s_protocol_opt import i2s_hamming_batch
+            dists = i2s_hamming_batch(q_hex, room_hexes)
+        except Exception:
+            dists = [i2s_hamming(q_hex, h) for h in room_hexes]
+        scored = list(zip(dists, self.rooms))
         scored.sort(key=lambda item: item[0])
         return [
             {

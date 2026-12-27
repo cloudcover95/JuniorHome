@@ -1325,6 +1325,29 @@ def horizon_pack80_receipt() -> Dict[str, Any]:
     }
 
 
+def horizon_pack84_receipt() -> Dict[str, Any]:
+    """Read-only Pack 81-84 continuation receipt (same payload as GET /api/trit/pack84 and trinity_pack84_status)."""
+    if str(REPO_ROOT) not in sys.path:
+        sys.path.insert(0, str(REPO_ROOT))
+    from kernel.bench import horizon_trit_math
+
+    payload = horizon_trit_math.pack84_status()
+    return {
+        "ok": bool(payload.get("ok")),
+        **envelope(),
+        "kind": "read_only_horizon_pack84_receipt",
+        "read_only": True,
+        "builder": "kernel/bench/horizon_trit_math.pack84_status",
+        "route": "/api/trit/pack84",
+        "mcp_tool": "trinity_pack84_status",
+        "close": payload.get("close"),
+        "manifest_close": (payload.get("pack84_manifest") or {}).get("close"),
+        "watts_measured": False,
+        "model_pull": False,
+        "payload": payload,
+    }
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     ap = argparse.ArgumentParser(description="JuniorHome continuous local telemetry rail (127.0.0.1 only)")
     ap.add_argument("--selftest", action="store_true")
@@ -1335,6 +1358,8 @@ def main(argv: Optional[List[str]] = None) -> int:
                     help="print the read-only Inference & TritPack receipt (same payload as GET /api/tritpack/status)")
     ap.add_argument("--horizon-pack80", action="store_true",
                     help="print the read-only Pack 80 horizon trit-pack receipt (same payload as GET /api/trit/horizon)")
+    ap.add_argument("--horizon-pack84", action="store_true",
+                    help="print the read-only Pack 81-84 continuation receipt (same payload as GET /api/trit/pack84)")
     ap.add_argument("--serve", action="store_true")
     ap.add_argument("--host", default=BIND_HOST)
     ap.add_argument("--port", type=int, default=DEFAULT_PORT)
@@ -1350,6 +1375,9 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 0
     if args.horizon_pack80:
         print(json.dumps(horizon_pack80_receipt(), indent=1, sort_keys=True))
+        return 0
+    if args.horizon_pack84:
+        print(json.dumps(horizon_pack84_receipt(), indent=1, sort_keys=True))
         return 0
     if args.selftest:
         res = run_selftest()

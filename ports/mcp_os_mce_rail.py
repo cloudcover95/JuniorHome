@@ -141,6 +141,12 @@ def as_mcp_tools() -> List[Dict[str, Any]]:
             "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
             "annotations": {"readOnlyHint": True},
         },
+        {
+            "name": "trinity_pack84_status",
+            "description": "Read-only Pack 81-84 continuation status (refined filter rule dim32 vs native dim64 identity, Pack 82 i2s_hamming_batch parity, Pack 84 identity_v2 Sea-as-Kernel-Filter Doctrine & 3B I2_S drift mask, Pack 84 manifest seal 3ec0929443d5f03b), identical to GET /api/trit/pack84. No model pull, no SVD, no HID.",
+            "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+            "annotations": {"readOnlyHint": True},
+        },
     ]
 
 
@@ -161,6 +167,10 @@ def call_mcp_tool(name: str, arguments: Optional[Dict[str, Any]] = None) -> Dict
         from kernel.bench import horizon_trit_math
 
         return horizon_trit_math.pack80_status()
+    if name == "trinity_pack84_status":
+        from kernel.bench import horizon_trit_math
+
+        return horizon_trit_math.pack84_status()
     if name == "trinity_trit_score":
         # Same builder as GET /api/trit/status (standalone fallback; no trit_desktop_payload needed).
         from kernel.ui import desktop_server

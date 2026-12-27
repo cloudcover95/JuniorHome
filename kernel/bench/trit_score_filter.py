@@ -194,6 +194,13 @@ def horizon_score_filter(prev: str = "0" * 16) -> dict[str, Any]:
     return horizon_trit_math.pack80_status(prev=prev)
 
 
+def pack84_refined_filter_status(prev: str = "0" * 16) -> Dict[str, Any]:
+    """Read-only additive Pack 81-84 refined filter rule & identity_v2 hook (existing Land/Sea closes untouched)."""
+    from kernel.bench import horizon_trit_math
+
+    return horizon_trit_math.pack84_status(prev=prev)
+
+
 def selftest() -> dict[str, Any]:
     land = execute("land")
     sea = execute("sea")

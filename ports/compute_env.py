@@ -766,6 +766,27 @@ def horizon_pack80_summary() -> Dict[str, Any]:
     }
 
 
+def horizon_pack84_summary() -> Dict[str, Any]:
+    """Read-only Pack 81-84 refined filter rule, i2s_hamming_batch parity & identity_v2 hook for compute_env."""
+    if str(REPO_ROOT) not in sys.path:
+        sys.path.insert(0, str(REPO_ROOT))
+    from kernel.bench import horizon_trit_math
+
+    probe = probe_compute_env()
+    st = horizon_trit_math.pack84_status(prev=probe["close"])
+    return {
+        **_envelope(),
+        "ok": bool(st.get("ok")),
+        "active_profile": probe["active_profile"],
+        "pack80_close": st["pack80_close"],
+        "refined_filter_rule": st["refined_filter_rule"],
+        "pack82_i2s_hamming_batch": st["pack82_i2s_hamming_batch"],
+        "pack84_identity_v2": st["pack84_identity_v2"],
+        "pack84_manifest_close": st["pack84_manifest"]["close"],
+        "close": st["close"],
+    }
+
+
 def dispatch_compute(task: str = "ternary_matvec", backend: Optional[str] = None) -> Dict[str, Any]:
     """Dispatch a deterministic compute task to the requested or best local backend."""
     t0 = time.perf_counter()
@@ -788,6 +809,9 @@ def dispatch_compute(task: str = "ternary_matvec", backend: Optional[str] = None
         result_close = env["close"]
     elif task == "horizon_pack80":
         res = horizon_pack80_summary()
+        result_close = res["close"]
+    elif task == "horizon_pack84":
+        res = horizon_pack84_summary()
         result_close = res["close"]
     else:
         raise ValueError(f"unsupported compute task: {task!r}")
@@ -840,7 +864,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--probe", action="store_true", help="Print host compute environment probe")
     ap.add_argument("--parity", action="store_true", help="Run C11 vs Python cross-backend parity")
     ap.add_argument("--dispatch", action="store_true", help="Dispatch a deterministic compute task")
-    ap.add_argument("--task", default="ternary_matvec", choices=("ternary_matvec", "landsea_rollout", "bitlinear_inference", "profile_probe", "horizon_pack80"))
+    ap.add_argument("--task", default="ternary_matvec", choices=("ternary_matvec", "landsea_rollout", "bitlinear_inference", "profile_probe", "horizon_pack80", "horizon_pack84"))
     ap.add_argument("--backend", default=None, help="Optional backend profile override")
     ap.add_argument("--selftest", action="store_true", help="Run offline selftest")
     args = ap.parse_args(argv)

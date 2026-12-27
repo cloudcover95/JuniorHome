@@ -81,6 +81,69 @@ NEGATIVE_RESULT_GUARDRAILS = {
     "stellation_top3_fold_routing": "rejected (0.1925; sign-1/chiral members poison routing fold)",
     "deduped_retrieval_index": "rejected (0.3688 vs 0.5209; keep curated set for training diversity only)",
     "general_store_delta_etch": "rejected (2.04x-2.22x vs I2_S; near-dupe clusters ham<=20 only)",
+    "kinship16_routing_fold": "rejected (pack73: 0.1745 vs 0.2492 base; structural diversity prior only, NOT a routing prior)",
+    "dim64_native_stellation_routing": "falsified (pack83: stell-02 0.4342 / stell-01 0.4368 < 0.5007 identity bar; dim32 +0.0283 was a pair-avg bottleneck artifact)",
+    "dim64_horizon_view_space_gate0": "falsified (pack83: 0.6140@0.3674 < base64 0.7052@0.3053; use native dim64 identity + horizon abstention)",
+    "meteor256_budget_selection": "falsified (pack83: 0.3854 < stride256 0.4162; use soft all-row meteor weights, NEVER budget-select by weight)",
+    "per_row_scoring_key_selection": "rejected (pack80/81/83: NEVER select or fold per-row by scoring key)",
+}
+
+# Verified Pack 84 manifest seal & base243 trit-layout metadata (339 files, i2s_mode=gaia, svd_removed=True)
+PACK84_MANIFEST_SEAL = {
+    "protocol": PROTOCOL,
+    "rate": RATE,
+    "close": "3ec0929443d5f03b",
+    "prev_close": "e7544916d7c0d519",
+    "aggregate_i2s_sha": "e4c88d4bb26d2898",
+    "pack_sha256": "6e92b7243a345fd329fc420c355b27822d4f2d28e28656a8af8d1a56113b9963",
+    "base_commit": "e8da99c793db2df26e0b503edec2765ac95fe801",
+    "files_count": 339,
+    "gate_key": -320,
+    "i2s_mode": "gaia",
+    "svd_removed": True,
+    "peak_excluded": ("bench/trit_delta_scorer.py",),
+    "trit_route_mask": "111111",
+    "trit_layout": {
+        "format": "base243",
+        "bpw": 1.6,
+        "actual_bpw": 1.6003,
+        "crossover_z_exact": 0.4,
+        "hysteresis_band": (0.375, 0.4),
+        "n_trits": 21696,
+        "i2s_bytes": 5424,
+        "packed_bytes": 4340,
+        "saved_vs_i2s": 1084,
+        "zero_fraction": 0.3348,
+        "roundtrip_exact": True,
+    },
+}
+
+# Pack 81 + Pack 83 Refined Filter Rule
+REFINED_FILTER_RULE = {
+    "compressed_dim32": {
+        "applies_when": "lossy or compressed input (dim <= 32, e.g. pair-avg bottleneck)",
+        "transform": "stell-02-great-icosa",
+        "apply_stellation": True,
+        "measured_gain_dim32": "+0.0283 over base dim32 (pair-avg bottleneck artifact)",
+    },
+    "native_dim64": {
+        "applies_when": "native full-resolution input (dim >= 64)",
+        "transform": "identity",
+        "apply_stellation": False,
+        "horizon_abstention": True,
+        "meteor_mode": "soft_all_row_weights",
+        "identity_bar": 0.5007,
+        "falsified_dim64_stell02": 0.4342,
+        "falsified_dim64_stell01": 0.4368,
+        "falsified_horizon_view_gate0": "0.6140@0.3674 < base64 0.7052@0.3053",
+        "falsified_meteor256_selection": "0.3854 < stride256 0.4162",
+    },
+    "forbidden": (
+        "dim64_stellation_routing",
+        "meteor_budget_selection",
+        "per_row_scoring_key_fold",
+        "kinship16_routing_fold",
+    ),
 }
 
 # Stellation view-space specifications (pack80: stell-02-great-icosa is sole measured routing win)
@@ -952,6 +1015,140 @@ def pack80_status(prev: str = "0" * 16) -> dict[str, Any]:
             "energy": sv["energy"],
             "i2s_hex": sv["i2s_hex"],
         },
+        "bench_closes": dict(PACK80_BENCH_CLOSES),
+        "guardrails": dict(NEGATIVE_RESULT_GUARDRAILS),
+        "ms": ms,
+        "prev": prev,
+        "pack": pack_hex,
+        "note": note,
+        "close": close,
+    }
+
+
+
+# --- Pack 81-84: Refined Filter Rule, i2s_hamming_batch & identity_v2 -------
+
+
+def select_filter_policy(dim: int, compressed: bool = False) -> dict[str, Any]:
+    """Pack 81 + Pack 83 Refined Filter Rule selector.
+
+    - Lossy/compressed dim <= 32: symmetric view-space transform stell-02-great-icosa.
+    - Native dim >= 64: identity + horizon abstention + soft all-row meteor weights.
+    - Never wires dim64 stellation routing, meteor budget selection, or per-row key fold.
+    """
+    if isinstance(dim, bool) or not isinstance(dim, int) or dim <= 0:
+        raise ValueError("dim must be a positive int, rejected not repaired")
+    if not isinstance(compressed, bool):
+        raise ValueError("compressed must be a bool, rejected not repaired")
+
+    if dim <= 32 and compressed:
+        return {
+            "dim": dim,
+            "compressed": True,
+            "regime": "compressed_dim32",
+            "transform": "stell-02-great-icosa",
+            "apply_stellation": True,
+            "horizon_abstention": True,
+            "meteor_mode": "soft_all_row_weights",
+            "budget_select_by_weight": False,
+            "per_row_key_fold": False,
+        }
+    return {
+        "dim": dim,
+        "compressed": compressed,
+        "regime": "native_dim64" if dim >= 64 else "uncompressed_identity",
+        "transform": "identity",
+        "apply_stellation": False,
+        "horizon_abstention": True,
+        "meteor_mode": "soft_all_row_weights",
+        "budget_select_by_weight": False,
+        "per_row_key_fold": False,
+    }
+
+
+def pack84_status(prev: str = "0" * 16) -> dict[str, Any]:
+    """Deterministic read-only Pack 81-84 continuation status receipt."""
+    import importlib.util
+    from pathlib import Path as _Path
+
+    t0 = time.perf_counter()
+    p80 = pack80_status(prev=prev)
+
+    pol_dim32 = select_filter_policy(32, compressed=True)
+    pol_dim64 = select_filter_policy(64, compressed=False)
+    refined_ok = (
+        pol_dim32["transform"] == "stell-02-great-icosa"
+        and pol_dim32["apply_stellation"] is True
+        and pol_dim64["transform"] == "identity"
+        and pol_dim64["apply_stellation"] is False
+        and pol_dim64["budget_select_by_weight"] is False
+        and pol_dim64["per_row_key_fold"] is False
+    )
+
+    # Pack 82: i2s_hamming_batch parity check
+    from kernel.bench import i2s_protocol_opt as _i2s_opt
+
+    p82 = _i2s_opt.verify_parity()
+    p82_ok = bool(p82.get("ok") and p82.get("mismatches") == 0)
+
+    # Pack 84: identity_v2() + Sea-as-Kernel-Filter Doctrine check
+    repo_root = _Path(__file__).resolve().parents[2]
+    id_path = repo_root / "bench" / "landsea" / "identity.py"
+    id_v2: dict[str, Any] = {"ok": False, "reason": "identity.py missing"}
+    if id_path.is_file():
+        spec = importlib.util.spec_from_file_location("_landsea_identity_v2_ro", str(id_path))
+        if spec and spec.loader:
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            id_v2 = mod.identity_v2()
+
+    ms = round((time.perf_counter() - t0) * 1000.0, 3)
+    pack_hex = p80["pack"] + str(id_v2.get("drift_mask_i2s_hex", "000000"))
+    note = (
+        f"pack84_status refined={int(refined_ok)} p82_ham={int(p82_ok)} "
+        f"idv2={int(bool(id_v2.get('ok')))} manifest={PACK84_MANIFEST_SEAL['close']}"
+    )
+    close = obsidian_close(note, prev=prev, pack_hex=pack_hex)
+    return {
+        "ok": bool(p80["ok"] and refined_ok and p82_ok and id_v2.get("ok")),
+        "protocol": PROTOCOL,
+        "rate": RATE,
+        "bind": BIND,
+        "flags": dict(FLAGS),
+        "model_pull": False,
+        "watts_measured": False,
+        "svd": False,
+        "c_kernel": False,
+        "host_arch": platform.machine(),
+        "pack80_close": p80["close"],
+        "refined_filter_rule": {
+            "ok": refined_ok,
+            "dim32_compressed": pol_dim32,
+            "dim64_native": pol_dim64,
+            "rule": REFINED_FILTER_RULE,
+        },
+        "pack82_i2s_hamming_batch": {
+            "ok": p82_ok,
+            "pairs_checked": p82.get("pairs_checked"),
+            "batch_checked": p82.get("batch_checked"),
+            "mismatches": p82.get("mismatches"),
+            "max_dev": p82.get("max_dev"),
+        },
+        "pack84_identity_v2": {
+            "ok": bool(id_v2.get("ok")),
+            "slot": id_v2.get("slot"),
+            "pin_status": id_v2.get("pin_status"),
+            "registry_modules": id_v2.get("registry_modules"),
+            "sea_registry_slot": id_v2.get("sea_registry_slot"),
+            "sea_role": (id_v2.get("sea_kernel_filter") or {}).get("sea_role"),
+            "legacy_identity_seal": id_v2.get("legacy_identity_seal"),
+            "identity_v2_seal": id_v2.get("identity_v2_seal"),
+            "drift_mask_i2s_hex": id_v2.get("drift_mask_i2s_hex"),
+            "drift_mask_bytes": id_v2.get("drift_mask_bytes"),
+            "drift_mask_purpose": id_v2.get("drift_mask_purpose"),
+            "desktop_drift": id_v2.get("desktop_drift"),
+        },
+        "pack84_manifest": PACK84_MANIFEST_SEAL,
         "bench_closes": dict(PACK80_BENCH_CLOSES),
         "guardrails": dict(NEGATIVE_RESULT_GUARDRAILS),
         "ms": ms,
