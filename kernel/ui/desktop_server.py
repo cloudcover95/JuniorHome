@@ -2101,6 +2101,29 @@ def _envelope_parity_safe() -> Dict[str, Any]:
         }
 
 
+def _security_profile_safe() -> Dict[str, Any]:
+    """Read-only security-profile note for /api/protocol/status.
+
+    Reports the truncated 16-hex close vs full 64-hex sha256 digest rules,
+    anchored on the live identity_binding sha256_seal / identity_seal_16.
+    Adds no cryptography or signing implementation.
+    """
+    try:
+        from kernel.ui import security_profile as _sp
+
+        return _sp.security_profile_status()
+    except Exception as exc:  # never break the existing protocol surface
+        return {
+            "field": "security_profile",
+            "status": "unavailable",
+            "error": type(exc).__name__,
+            "read_only": True,
+            "auto_repair": False,
+            "new_crypto_claimed": False,
+            "cross_boundary_auth": {"status": "not_implemented_here", "placement": "off_path"},
+        }
+
+
 def build_protocol_status() -> Dict[str, Any]:
     """Read-only goldend-osai-omega/1 protocol surface: dynamic envelope.py + identity_drift + I2_S close."""
     from brain.gaia_bus import canonical_close as _canonical_close
@@ -2179,6 +2202,7 @@ def build_protocol_status() -> Dict[str, Any]:
         "identity_drift": drift,
         "identity_binding": _identity_binding_summary_safe(),
         "envelope_parity": _envelope_parity_safe(),
+        "security_profile": _security_profile_safe(),
         "i2s_hamming_opt": {
             "module": "kernel/bench/i2s_protocol_opt.py",
             "selftest": i2s_selftest.get("selftest"),
