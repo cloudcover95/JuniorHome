@@ -22,3 +22,20 @@ Do not recreate paused slots.
 
 ## Not this roadmap
 0.0.0.0 SaaS, 4B pulls, MP/KAYA, second GitHub bot user.
+
+## Land vs Sea registry alignment (2026-12-27)
+Protocol: goldend-osai-omega/1. Rate 0.05. model_pull false.
+
+Measured on this host (`kernel/bench/registry_landsea.py`, close `666105cc49a0ada9`):
+- Land 1,418,801 steps/s. Sea 1,226,580 steps/s. Both CPU-bound. Sea ~13% heavier.
+- Land-side pins: JuniorOmega, JuniorEngrTools, JuniorClimbs, JuniorDrive.
+- No sea-only pin. Sea is a domain engine, not a registry slot.
+- Bridge pins (21) serve both. crispy-mouse stays off the equity path.
+
+Envelope: L0 stdlib always, L1 numpy optional, L2 MLX optional, L3 C11/NEON in goldend only. Land and Sea do not own the C kernel.
+
+Next on this track (after the order above, not instead of it):
+1. Keep land-side pins on L0/L1. Do not call them C kernels.
+2. Sea stays a domain engine. Do not invent a sea registry slot.
+3. trit_infer steps to L3 only when goldend's C kernel is present.
+4. No M4 numbers on x86 without a rerun. Watts unmeasured.
