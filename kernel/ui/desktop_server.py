@@ -2697,6 +2697,11 @@ def make_handler(bound_port_box: Dict[str, int]):
 
                 self._send_json(200, _ib.build_identity_binding())
                 return
+            if path == "/api/registry/pin-state":
+                from kernel.registry import pin_state as _ps
+
+                self._send_json(200, _ps.build_pin_state())
+                return
             if path == "/api/llm/status":
                 self._send_json(200, build_llm_status())
                 return

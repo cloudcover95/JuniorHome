@@ -1,0 +1,259 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+# Protocol: goldend-osai-omega/1
+"""Live Pin-Driven Registry State for JuniorHome.
+
+Reads config/pin_registry.toml authoritatively (25 slots, slot 5 = JuniorMemSys,
+0 sea slots, slot26 = False) and reconciles non-slot federation peers
+(goldend, JuniorLand, JuniorSea, JuniorDeck) as FEDERATION_ACTIVE / pin:probe-only
+without mutating the 25-slot catalog.
+
+Honesty & boundary invariants:
+- 127.0.0.1 loopback only, userspace_only=True, bios_kernel_boot=False,
+  bios_kernel_v00_ready=False, watts_measured=False, model_pull=False,
+  ml_kem=False, svd_removed=True.
+- Zero-trust skip dirs: 01_Legal, 02_Assets, JuniorSolana.
+- Canonical obsidian_ledger close: sha256(prev || pack || note)[:16].
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import platform
+import tomllib
+from pathlib import Path
+from typing import Any
+
+PROTOCOL = "goldend-osai-omega/1"
+RATE = 0.05
+BIND_HOST = "127.0.0.1"
+CANONICAL_RUNTIMES = ("vault", "media", "notes", "stock", "cad", "os")
+FEDERATION_TRIAD = ("goldend", "JuniorLand", "JuniorSea")
+FEDERATION_EXTRAS = ("JuniorDeck", "JuniorLandSea")
+ARCHIVED_BLOCKED = ("JuniorSolana",)
+ZERO_TRUST_SKIP_DIRS = ("01_Legal", "02_Assets", "JuniorSolana")
+
+# Pack 87 manifest alignment metadata (cross-checked against muse test bench manifest)
+PACK87_MANIFEST_REF = {
+    "close": "56a47c33ff43e6de",
+    "prev_close": "da418593b6f9b226",
+    "pack_sha256": "c1cb4c418404dd651accbfe491e846313adc17cbf944d3cf1fcca57c80f297fb",
+    "files": 353,
+    "i2s_mode": "gaia",
+    "trit_layout_format": "base243",
+    "actual_bpw": 1.6002,
+    "roundtrip_exact": True,
+    "svd_removed": True,
+}
+
+# Unmeasured hardware claims tracked honestly (never reported as measured on x86 host)
+UNMEASURED_CLAIMS = {
+    "apple_m4_coreml_ane_block_cut_1_5714x": "unmeasured_on_x86_host",
+    "apple_m4_coreml_decode_ratio_0_001239x": "unmeasured_on_x86_host",
+    "arm64_neon_gops_and_wall_watts": "unmeasured_on_x86_host",
+    "goldend_neon_87_81x_and_32x_efficiency": "unmeasured_on_x86_host",
+    "fasttouring_1_27x": "unmeasured_on_x86_host",
+}
+
+
+def _repo_root(home_root: Path | None = None) -> Path:
+    if home_root is not None:
+        return Path(home_root).resolve()
+    return Path(__file__).resolve().parents[2]
+
+
+def canonical_close(prev: str, pack: str, note: str) -> str:
+    h = hashlib.sha256()
+    h.update(prev.encode("utf-8"))
+    h.update(b"||")
+    h.update(pack.encode("utf-8"))
+    h.update(b"||")
+    h.update(note.encode("utf-8"))
+    return h.hexdigest()[:16]
+
+
+def stable_digest16(payload: Any) -> str:
+    raw = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(raw).hexdigest()[:16]
+
+
+def is_zero_trust_blocked(rel_path: str) -> bool:
+    norm = rel_path.replace("\\", "/").strip("/")
+    parts = [p for p in norm.split("/") if p]
+    for part in parts:
+        if part in ZERO_TRUST_SKIP_DIRS or part in ARCHIVED_BLOCKED:
+            return True
+    return False
+
+
+def build_pin_state(
+    home_root: Path | None = None,
+    prev_close: str = "3ec0929443d5f03b",
+) -> dict[str, Any]:
+    root = _repo_root(home_root)
+    reg_path = root / "config" / "pin_registry.toml"
+    with reg_path.open("rb") as fh:
+        data = tomllib.load(fh)
+
+    proto_tbl = data.get("protocol", {})
+    raw_modules = data.get("modules", [])
+
+    modules: list[dict[str, Any]] = []
+    runtime_counts: dict[str, int] = {rt: 0 for rt in CANONICAL_RUNTIMES}
+    slot_map: dict[int, str] = {}
+    violations: list[str] = []
+
+    for entry in raw_modules:
+        slot = int(entry["slot"])
+        slug = str(entry["slug"])
+        runtime = str(entry["runtime"])
+        pin_status = str(entry.get("pin_status", "pin:live"))
+        is_archived = pin_status == "pin:archived-do-not-build" or slug in ARCHIVED_BLOCKED
+        if slug in ARCHIVED_BLOCKED and pin_status == "pin:live":
+            violations.append(f"archived_slug_marked_live:{slug}")
+        if slug == "JuniorMemSys-Suite":
+            violations.append("legacy_slug_JuniorMemSys-Suite")
+        if "landrover" in slug.lower():
+            violations.append(f"forbidden_brand_slug:{slug}")
+        if "sea" in slug.lower():
+            violations.append(f"sea_slot_forbidden:{slug}")
+        if runtime in runtime_counts:
+            runtime_counts[runtime] += 1
+        else:
+            violations.append(f"unknown_runtime:{runtime}")
+        slot_map[slot] = slug
+        if is_archived:
+            state_label = "ARCHIVED_BLOCKED"
+        elif pin_status == "pin:live":
+            state_label = "PINNED_LIVE"
+        else:
+            state_label = "POINTER_ONLY"
+        modules.append(
+            {
+                "slot": slot,
+                "slug": slug,
+                "runtime": runtime,
+                "pin_status": pin_status,
+                "state": state_label,
+                "build_allowed": not is_archived,
+                "pin_governance": "slot_assigned",
+            }
+        )
+
+    modules.sort(key=lambda m: m["slot"])
+    if len(modules) != 25:
+        violations.append(f"module_count_drift:{len(modules)}!=25")
+    if slot_map.get(5) != "JuniorMemSys":
+        violations.append(f"slot5_drift:{slot_map.get(5)}")
+    if 26 in slot_map:
+        violations.append("slot26_forbidden")
+
+    # Non-slot federation peers reconciled additively without mutating the 25-slot catalog
+    triad_cfg = tuple(proto_tbl.get("federation_triad", list(FEDERATION_TRIAD)))
+    federation_peers: list[dict[str, Any]] = []
+    for slug in list(triad_cfg) + [s for s in FEDERATION_EXTRAS if s not in triad_cfg]:
+        federation_peers.append(
+            {
+                "slug": slug,
+                "slot": None,
+                "state": "FEDERATION_ACTIVE",
+                "pin_governance": "pin:probe-only",
+                "registry_slot": False,
+            }
+        )
+
+    blocked_entries = [
+        {"slug": slug, "slot": None, "state": "ARCHIVED_BLOCKED", "registry_slot": False}
+        for slug in ARCHIVED_BLOCKED
+    ]
+
+    invariants = {
+        "protocol": str(proto_tbl.get("id", PROTOCOL)),
+        "rate": float(proto_tbl.get("rate", RATE)),
+        "bind_host": str(proto_tbl.get("bind_host", BIND_HOST)),
+        "userspace_only": True,
+        "bios_kernel_boot": False,
+        "bios_kernel_v00_ready": False,
+        "watts_measured": False,
+        "model_pull": bool(proto_tbl.get("model_pull", False)),
+        "ml_kem": bool(proto_tbl.get("ml_kem", False)),
+        "ue5_launch": bool(proto_tbl.get("ue5_launch", False)),
+        "svd_removed": True,
+        "module_count": len(modules),
+        "sea_slot_present": any("sea" in m["slug"].lower() for m in modules),
+        "slot26": 26 in slot_map,
+        "slot5_slug": slot_map.get(5),
+    }
+
+    core_payload = {
+        "modules": modules,
+        "federation_peers": federation_peers,
+        "runtime_counts": runtime_counts,
+        "invariants": invariants,
+    }
+    registry_digest = stable_digest16(core_payload)
+    note = (
+        f"receipt: pin_state | modules={len(modules)} | sea_slot={invariants['sea_slot_present']} "
+        f"| slot5={invariants['slot5_slug']} | federation={len(federation_peers)} | rate={RATE}"
+    )
+    close = canonical_close(prev_close, registry_digest, note)
+
+    return {
+        "protocol": PROTOCOL,
+        "ok": len(violations) == 0 and invariants["bind_host"] == BIND_HOST,
+        "host_arch": platform.machine(),
+        "registry_path": "config/pin_registry.toml",
+        "registry_digest": registry_digest,
+        "runtime_counts": runtime_counts,
+        "modules": modules,
+        "federation_peers": federation_peers,
+        "archived_blocked": blocked_entries,
+        "zero_trust_skip_dirs": list(ZERO_TRUST_SKIP_DIRS),
+        "invariants": invariants,
+        "pack87_manifest_ref": dict(PACK87_MANIFEST_REF),
+        "unmeasured_claims": dict(UNMEASURED_CLAIMS),
+        "violations": violations,
+        "note": note,
+        "prev_close": prev_close,
+        "close": close,
+    }
+
+
+def selftest() -> dict[str, Any]:
+    state = build_pin_state()
+    assert state["ok"] is True, f"pin_state violations: {state['violations']}"
+    assert state["invariants"]["module_count"] == 25
+    assert state["invariants"]["sea_slot_present"] is False
+    assert state["invariants"]["slot26"] is False
+    assert state["invariants"]["slot5_slug"] == "JuniorMemSys"
+    assert state["invariants"]["watts_measured"] is False
+    assert state["invariants"]["bios_kernel_boot"] is False
+    assert state["invariants"]["userspace_only"] is True
+    assert state["invariants"]["model_pull"] is False
+    assert state["invariants"]["ml_kem"] is False
+    assert is_zero_trust_blocked("01_Legal/contract.txt") is True
+    assert is_zero_trust_blocked("02_Assets/raw.bin") is True
+    assert is_zero_trust_blocked("JuniorSolana/old.py") is True
+    assert is_zero_trust_blocked("kernel/registry/pin_state.py") is False
+    return {
+        "protocol": PROTOCOL,
+        "selftest": "PASS",
+        "module_count": state["invariants"]["module_count"],
+        "runtime_counts": state["runtime_counts"],
+        "registry_digest": state["registry_digest"],
+        "close": state["close"],
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description="JuniorHome Live Pin-Driven Registry State")
+    ap.add_argument("--selftest", action="store_true")
+    args = ap.parse_args(argv)
+    out = selftest() if args.selftest else build_pin_state()
+    print(json.dumps(out, indent=2))
+    return 0 if out.get("ok", True) else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
