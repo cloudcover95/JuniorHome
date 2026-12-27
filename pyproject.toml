@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "juniorhome"
-version = "0.85.0"
+version = "0.90.0"
 description = "JuniorCloud sovereign edge intelligence ecosystem - BitNet, plasticity, coordination"
 authors = [{name = "JuniorCloud LLC"}]
 readme = "README.md"
@@ -39,11 +39,44 @@ cpu = ["numpy>=1.24"]
 # Only the verified desktop entry point is declared.
 juniorhome-desktop = "kernel.ui.desktop_server:main"
 juniorllm-repo-cleanup = "src.juniorllm.workflows.repo_cleanup_archive:main"
+# Read-only: prints package + protocol status JSON to stdout and exits 0.
+# Never starts a daemon, never binds a socket, never calls the network.
+juniorhome-status = "kernel.ui.package_status:main"
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["kernel*", "ports*", "brain*", "junioros*", "web3node*"]
+include = ["kernel*", "ports*", "brain*", "junioros*", "web3node*", "ui*"]
 exclude = ["tests*", "docs*", "exports*", "01_Legal*", "02_Assets*"]
+# ui/ holds the single-file zero-CDN desktop.html and has no __init__.py; discover it
+# as a namespace package so the static panel ships without adding files under ui/.
+namespaces = true
+
+[tool.setuptools.package-data]
+ui = ["desktop.html"]
+
+[tool.juniorhome]
+protocol = "goldend-osai-omega/1"
+rate = 0.05
+model_pull = false
+bind = "127.0.0.1"
+junior_svd = 0
+watts_measured = false
+m4_claimed = false
+home_is_linux_kernel_tree = false
+c_kernel_owner = "goldend"
+land_is_c_kernel = false
+sea_is_c_kernel = false
+sea_pin_added = false
+registry_slot_claimed = false
+auto_repair = false
+
+[tool.juniorhome.safety_flags]
+live_trades = false
+live_orders = false
+daemon_started = false
+model_pull = false
+hid_control = false
+auto_repair = false
 
 [tool.black]
 line-length = 88

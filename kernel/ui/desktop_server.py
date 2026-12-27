@@ -2817,6 +2817,9 @@ def make_handler(bound_port_box: Dict[str, int]):
             if path == "/api/sceneforge/compile":
                 self._send_json(405, {"error": "method_not_allowed", "path": path, "allow": "POST"})
                 return
+            if path == "/api/package/status":
+                self._send_json(200, _package_status_safe())
+                return
             self._send_json(404, {"error": "not_found", "path": path})
 
         def do_POST(self) -> None:
@@ -3067,7 +3070,7 @@ def make_handler(bound_port_box: Dict[str, int]):
                 prompt = str(data.get("prompt") or data.get("request") or "")
                 self._send_json(200, synthesize_sandbox_response(prompt))
                 return
-            if path in ("/api/sceneforge/status", "/api/sceneforge/panel"):
+            if path in ("/api/sceneforge/status", "/api/sceneforge/panel", "/api/package/status"):
                 self._send_json(405, {"error": "method_not_allowed", "path": path, "allow": "GET"})
                 return
             if path == "/api/sceneforge/compile":
@@ -3378,6 +3381,17 @@ def run_selftest() -> Dict[str, Any]:
         "note": note,
         "close": h.hexdigest()[:16],
     }
+
+
+def _package_status_safe() -> Dict[str, Any]:
+    """Read-only package metadata status (GET /api/package/status). Never raises."""
+    try:
+        from kernel.ui import package_status as _ps
+
+        return _ps.build_package_status()
+    except Exception as exc:  # pragma: no cover - defensive
+        return {"status": "unavailable", "surface": "package_status", "read_only": True,
+                "error": type(exc).__name__, "bind": "127.0.0.1", "daemon_started": False}
 
 
 def main(argv: List[str] | None = None) -> int:
