@@ -2804,6 +2804,19 @@ def make_handler(bound_port_box: Dict[str, int]):
             if path == "/api/llm/status":
                 self._send_json(200, build_llm_status())
                 return
+            if path == "/api/sceneforge/status":
+                from kernel.ui import sceneforge_prompt_api as _sfa
+
+                self._send_json(200, _sfa.sceneforge_status())
+                return
+            if path == "/api/sceneforge/panel":
+                from kernel.ui import sceneforge_prompt_api as _sfa
+
+                self._send_bytes(200, _sfa.render_sceneforge_panel_html().encode("utf-8"), "text/html; charset=utf-8")
+                return
+            if path == "/api/sceneforge/compile":
+                self._send_json(405, {"error": "method_not_allowed", "path": path, "allow": "POST"})
+                return
             self._send_json(404, {"error": "not_found", "path": path})
 
         def do_POST(self) -> None:
@@ -3054,7 +3067,33 @@ def make_handler(bound_port_box: Dict[str, int]):
                 prompt = str(data.get("prompt") or data.get("request") or "")
                 self._send_json(200, synthesize_sandbox_response(prompt))
                 return
+            if path in ("/api/sceneforge/status", "/api/sceneforge/panel"):
+                self._send_json(405, {"error": "method_not_allowed", "path": path, "allow": "GET"})
+                return
+            if path == "/api/sceneforge/compile":
+                from kernel.ui import sceneforge_prompt_api as _sfa
+
+                try:
+                    length = min(65536, int(self.headers.get("Content-Length", "0")))
+                    raw = self.rfile.read(length) if length > 0 else b"{}"
+                    data = json.loads(raw.decode("utf-8")) if raw.strip() else {}
+                except (ValueError, json.JSONDecodeError):
+                    self._send_json(400, {"ok": False, "error": "invalid_json"})
+                    return
+                code, payload = _sfa.handle_sceneforge_compile(data)
+                self._send_json(code, payload)
+                return
             self._send_json(404, {"error": "not_found", "path": path})
+
+        def do_PUT(self) -> None:
+            if not self._guard():
+                return
+            self._send_json(405, {"error": "method_not_allowed", "path": self.path.split("?", 1)[0]})
+
+        def do_DELETE(self) -> None:
+            if not self._guard():
+                return
+            self._send_json(405, {"error": "method_not_allowed", "path": self.path.split("?", 1)[0]})
 
     return DesktopHandler
 
