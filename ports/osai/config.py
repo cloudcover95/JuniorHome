@@ -113,3 +113,53 @@ def env(pythonpath: Path | None = None) -> dict:
 def paths() -> dict:
     return {"protocol": PROTOCOL, "juniorhome": str(JH), "runroot": str(runroot()), "repos": str(repos()),
             "data": str(data()), "home": str(home()), "omega_python": omega_python(), "omega_grpc_port": grpc_port()}
+
+
+def gaia_receipt(note=None, prev="0" * 16):
+    """Deterministic Goldend receipt for this module via brain.gaia_bus.
+
+    text_to_fieldcore_vec -> junior_absmean (Winsor-P95 I2_S pack) ->
+    canonical_close(prev, pack_hex, structured note). prev defaults to the
+    genesis tip "0" * 16; the structured note is always >= 12 chars.
+    """
+    import sys
+    from pathlib import Path as _Path
+
+    try:
+        from brain.gaia_bus import (
+            BIND_HOST, FLAGS, PROTOCOL as _PROTOCOL, RATE,
+            canonical_close, junior_absmean, text_to_fieldcore_vec,
+        )
+    except ImportError:  # direct-script use: repo root not yet on sys.path
+        _root = str(_Path(__file__).resolve().parents[2])
+        if _root not in sys.path:
+            sys.path.insert(0, _root)
+        from brain.gaia_bus import (
+            BIND_HOST, FLAGS, PROTOCOL as _PROTOCOL, RATE,
+            canonical_close, junior_absmean, text_to_fieldcore_vec,
+        )
+    assert _PROTOCOL == "goldend-osai-omega/1" and RATE == 0.05
+    assert BIND_HOST == "127.0.0.1"
+    _signal = "ports.osai.config folder settings repos data home paths protocol=goldend-osai-omega/1 rate=0.05"
+    _pack = junior_absmean(text_to_fieldcore_vec(_signal))
+    _note = "ports.osai.config gaia_receipt i2s=" + _pack["i2s_hex"]
+    if note:
+        _note = _note + " " + str(note)
+    assert len(_note) >= 12
+    _flags = {k: FLAGS[k] for k in
+              ("mint", "socket", "fetch", "model_pull", "ue5_launch")}
+    assert all(v is False for v in _flags.values())
+    return {
+        "protocol": _PROTOCOL,
+        "module": "ports.osai.config",
+        "rate": RATE,
+        "bind_host": BIND_HOST,
+        "flags": _flags,
+        "prev": prev,
+        "note": _note,
+        "pack": {"i2s_hex": _pack["i2s_hex"], "scale": _pack["scale"],
+                 "energy": _pack["energy"], "active": _pack["active"],
+                 "n": _pack["n"], "tier": _pack["tier"]},
+        "pack_hex": _pack["i2s_hex"],
+        "close": canonical_close(prev, _pack["i2s_hex"], _note),
+    }
