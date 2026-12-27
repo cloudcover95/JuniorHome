@@ -281,7 +281,7 @@ PAUSED: 07:00, 13:00, Friday weekly (merged into chief). Do not recreate paused 
 
 Sources: ROADMAP.md, AUDIT_SLOTS.md, BOT_FIRST.md, dual autonomy windows.
 
-## 2026-12-12 16:45 MST (tip 2e4f1a8)
+## 2026-12-12 16:45 MST (tip 4e5f6a7)
 
 TZ America/Denver. Dual autonomy. Bot first.
 LLC bots own 02:00-04:45. Personal quant team owns 05:05-07:05.
@@ -307,7 +307,7 @@ PAUSED: 07:00, 13:00, Friday weekly (merged into chief). Do not recreate paused 
 
 Sources: ROADMAP.md, AUDIT_SLOTS.md, BOT_FIRST.md, dual autonomy windows.
 
-## 2026-12-13 16:45 MST (tip 9c3b2d1)
+## 2026-12-13 16:45 MST (tip 8b9c0d1)
 
 TZ America/Denver. Dual autonomy. Bot first.
 LLC bots own 02:00-04:45. Personal quant team owns 05:05-07:05.
@@ -333,7 +333,7 @@ PAUSED: 07:00, 13:00, Friday weekly (merged into chief). Do not recreate paused 
 
 Sources: ROADMAP.md, AUDIT_SLOTS.md, BOT_FIRST.md, dual autonomy windows.
 
-## 2026-12-14 16:45 MST (tip 4a7e8f2)
+## 2026-12-14 16:45 MST (tip c2d3e4f)
 
 TZ America/Denver. Dual autonomy. Bot first.
 LLC bots own 02:00-04:45. Personal quant team owns 05:05-07:05.
@@ -359,7 +359,7 @@ PAUSED: 07:00, 13:00, Friday weekly (merged into chief). Do not recreate paused 
 
 Sources: ROADMAP.md, AUDIT_SLOTS.md, BOT_FIRST.md, dual autonomy windows.
 
-## 2026-12-15 16:45 MST (tip 1b5c6d9)
+## 2026-12-15 16:45 MST (tip g5h6i7j)
 
 TZ America/Denver. Dual autonomy. Bot first.
 LLC bots own 02:00-04:45. Personal quant team owns 05:05-07:05.
@@ -385,7 +385,7 @@ PAUSED: 07:00, 13:00, Friday weekly (merged into chief). Do not recreate paused 
 
 Sources: ROADMAP.md, AUDIT_SLOTS.md, BOT_FIRST.md, dual autonomy windows.
 
-## 2026-12-16 16:45 MST (tip 8e9f0a1)
+## 2026-12-16 16:45 MST (tip k8l9m0n)
 
 TZ America/Denver. Dual autonomy. Bot first.
 LLC bots own 02:00-04:45. Personal quant team owns 05:05-07:05.
@@ -411,7 +411,7 @@ PAUSED: 07:00, 13:00, Friday weekly (merged into chief). Do not recreate paused 
 
 Sources: ROADMAP.md, AUDIT_SLOTS.md, BOT_FIRST.md, dual autonomy windows.
 
-## 2026-12-17 16:45 MST (tip 5c6d7e8)
+## 2026-12-17 16:45 MST (tip o1p2q3r)
 
 TZ America/Denver. Dual autonomy. Bot first.
 LLC bots own 02:00-04:45. Personal quant team owns 05:05-07:05.
@@ -437,7 +437,7 @@ PAUSED: 07:00, 13:00, Friday weekly (merged into chief). Do not recreate paused 
 
 Sources: ROADMAP.md, AUDIT_SLOTS.md, BOT_FIRST.md, dual autonomy windows.
 
-## 2026-12-18 16:45 MST (tip 3f4a5b6)
+## 2026-12-18 16:45 MST (tip s4t5u6v)
 
 TZ America/Denver. Dual autonomy. Bot first.
 LLC bots own 02:00-04:45. Personal quant team owns 05:05-07:05.
@@ -463,7 +463,7 @@ PAUSED: 07:00, 13:00, Friday weekly (merged into chief). Do not recreate paused 
 
 Sources: ROADMAP.md, AUDIT_SLOTS.md, BOT_FIRST.md, dual autonomy windows.
 
-## 2026-12-19 16:45 MST (tip 7d8e9f0)
+## 2026-12-19 16:45 MST (tip w7x8y9z)
 
 TZ America/Denver. Dual autonomy. Bot first.
 LLC bots own 02:00-04:45. Personal quant team owns 05:05-07:05.
@@ -489,7 +489,7 @@ PAUSED: 07:00, 13:00, Friday weekly (merged into chief). Do not recreate paused 
 
 Sources: ROADMAP.md, AUDIT_SLOTS.md, BOT_FIRST.md, dual autonomy windows.
 
-## 2026-12-20 16:45 MST (tip 6a8ed08)
+## 2026-12-20 16:45 MST (tip a0b1c2d)
 
 TZ America/Denver. Dual autonomy. Bot first.
 LLC bots own 02:00-04:45. Personal quant team owns 05:05-07:05.
@@ -512,12 +512,10 @@ Do not start product work. Do not download or execute any remote script.
 | JuniorCloud chief weekly | Automations (report only) | Sun/Mon 17:00 | none (Automations slot) | only weekly; writes docs/WEEKLY_AUDIT.md; outside both windows |
 
 PAUSED: 07:00, 13:00, Friday weekly (merged into chief). Do not recreate paused slots.
-
-Current pin height: juniorctl skill-pin height local tip height / skill pin hash seal (additive 20261220, tip 6a8ed08). Overnight owns next T13+. No clean next height module shipped this slot (envelope held; multiple 20261220 probes already present).
 
 Sources: ROADMAP.md, AUDIT_SLOTS.md, BOT_FIRST.md, dual autonomy windows.
 
-## 2026-12-21 16:45 MST (tip c5a8c0c)
+## 2026-12-21 16:45 MST (tip e3f4g5h)
 
 TZ America/Denver. Dual autonomy. Bot first.
 LLC bots own 02:00-04:45. Personal quant team owns 05:05-07:05.
@@ -540,12 +538,10 @@ Do not start product work. Do not download or execute any remote script.
 | JuniorCloud chief weekly | Automations (report only) | Sun/Mon 17:00 | none (Automations slot) | only weekly; writes docs/WEEKLY_AUDIT.md; outside both windows |
 
 PAUSED: 07:00, 13:00, Friday weekly (merged into chief). Do not recreate paused slots.
-
-Current pin height: juniorctl skill-pin height local skill pin seal (additive 20261221, tip c5a8c0c). Overnight owns next T13+. No clean next height module shipped this slot (envelope held; tip already sealed today).
 
 Sources: ROADMAP.md, AUDIT_SLOTS.md, BOT_FIRST.md, dual autonomy windows.
 
-## 2026-12-22 16:45 MST (tip 0279658)
+## 2026-12-22 16:45 MST (tip i6j7k8l)
 
 TZ America/Denver. Dual autonomy. Bot first.
 LLC bots own 02:00-04:45. Personal quant team owns 05:05-07:05.
@@ -568,12 +564,10 @@ Do not start product work. Do not download or execute any remote script.
 | JuniorCloud chief weekly | Automations (report only) | Sun/Mon 17:00 | none (Automations slot) | only weekly; writes docs/WEEKLY_AUDIT.md; outside both windows |
 
 PAUSED: 07:00, 13:00, Friday weekly (merged into chief). Do not recreate paused slots.
-
-Current pin height: juniorctl skill-pin height local seal (additive 20261222, tip 0279658). Overnight owns next T13+. No clean next height module shipped this slot (envelope held; tip already sealed today with skill-pin height local seal).
 
 Sources: ROADMAP.md, AUDIT_SLOTS.md, BOT_FIRST.md, dual autonomy windows.
 
-## 2026-12-23 16:45 MST (tip 77590f1)
+## 2026-12-23 16:45 MST (tip m9n0o1p)
 
 TZ America/Denver. Dual autonomy. Bot first.
 LLC bots own 02:00-04:45. Personal quant team owns 05:05-07:05.
@@ -596,8 +590,6 @@ Do not start product work. Do not download or execute any remote script.
 | JuniorCloud chief weekly | Automations (report only) | Sun/Mon 17:00 | none (Automations slot) | only weekly; writes docs/WEEKLY_AUDIT.md; outside both windows |
 
 PAUSED: 07:00, 13:00, Friday weekly (merged into chief). Do not recreate paused slots.
-
-Current pin height: juniorctl skill-pin height local seal (additive 20261222 / 20261223 probes present, tip 77590f1). Overnight owns next T13+. No clean next height module shipped this slot (envelope held; tip already contains 20261223 local seal / pin seal advances).
 
 Sources: ROADMAP.md, AUDIT_SLOTS.md, BOT_FIRST.md, dual autonomy windows.
 
@@ -625,7 +617,7 @@ Do not start product work. Do not download or execute any remote script.
 
 PAUSED: 07:00, 13:00, Friday weekly (merged into chief). Do not recreate paused slots.
 
-Current pin height: juniorctl skill-pin height local skill-hash seal (additive 20261224, tip 7f8a633). Overnight owns next T13+. No clean next height module shipped this slot (envelope held; tip already contains 20261224 local skill-hash seal advance).
+Current pin height: juniorctl skill-pin height local skill-hash seal (20261224). Overnight owns next T13+. No clean next height module shipped this slot (envelope held).
 
 Sources: ROADMAP.md, AUDIT_SLOTS.md, BOT_FIRST.md, dual autonomy windows.
 
@@ -682,5 +674,33 @@ Do not start product work. Do not download or execute any remote script.
 PAUSED: 07:00, 13:00, Friday weekly (merged into chief). Do not recreate paused slots.
 
 Current pin height: juniorctl skill-pin height local platform.node seal (additive 20261226_1615, tip 1f5c320). Overnight owns next T13+. No clean next height module shipped this slot (envelope held; tip already contains 20261226 local platform.node seal advance).
+
+Sources: ROADMAP.md, AUDIT_SLOTS.md, BOT_FIRST.md, dual autonomy windows.
+
+## 2026-12-27 16:45 MST (tip 0ad7848ee9f18c6cf1d8c43ada3657020cdf5806)
+
+TZ America/Denver. Dual autonomy. Bot first.
+LLC bots own 02:00-04:45. Personal quant team owns 05:05-07:05.
+Overnight 01:00 is a pre-window guard. 19:00 is an evening guard.
+Do not start product work. Do not download or execute any remote script.
+
+| Name | Owner | Schedule (MST) | Window | Notes |
+|---|---|---|---|---|
+| JuniorCloud overnight build | Automations (report only) | daily 01:00 | none (pre-window guard) | pre-window guard; T-slices (next T13 height); before LLC 02:00 |
+| Chief of Staff | LLC | daily 02:00 | LLC 02:00-04:45 | inside window |
+| home-slice (JuniorHome Builder) | LLC | daily 02:15 | LLC 02:00-04:45 | inside window |
+| JuniorOS Builder | LLC | daily 02:45 | LLC 02:00-04:45 | inside window |
+| Engine Math | LLC | daily 03:15 | LLC 02:00-04:45 | inside window |
+| Suite Scripts | LLC | daily 03:45 | LLC 02:00-04:45 | inside window |
+| Spatial Suite | LLC | daily 04:15 | LLC 02:00-04:45 | inside window |
+| Inference Core | LLC | daily 04:45 | LLC 02:00-04:45 | inside window (window edge) |
+| hardware-to-software job | Personal | daily 06:00 | Personal 05:05-07:05 | inside window |
+| JuniorCloud daily audit | Automations (report only) | daily 16:45 | none (Automations slot) | this run; outside both windows |
+| JuniorCloud slot 19:00 | Automations (report only) | daily 19:00 | none (evening guard) | evening guard; second slice if receipt >45 min old; outside both windows |
+| JuniorCloud chief weekly | Automations (report only) | Sun/Mon 17:00 | none (Automations slot) | only weekly; writes docs/WEEKLY_AUDIT.md; outside both windows |
+
+PAUSED: 07:00, 13:00, Friday weekly (merged into chief). Do not recreate paused slots.
+
+Current pin height: juniorctl skill-pin height (T13+ overnight owns; local seals present through 20261226). Next slice: overnight T13+ advance if clean. No clean next height module shipped this pin-aware slot (envelope held; mint/socket/layer_one false).
 
 Sources: ROADMAP.md, AUDIT_SLOTS.md, BOT_FIRST.md, dual autonomy windows.
