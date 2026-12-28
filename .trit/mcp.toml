@@ -88,9 +88,8 @@ sol_archive = "JuniorSolana"                 # Hard excluded from active orchest
 # ---------------------------------------------------------------------------
 # Active Ecosystem Module Toggles
 # Dynamic source of truth remains config/pin_registry.toml & catalog/repos.json
-# ---------------------------------------------------------------------------
-[active_modules]
 # Core Control Plane & Math
+# ---------------------------------------------------------------------------
 juniorhome = true           # Local-first OS control plane, Gaia mesh & Flagstaff 6-vote hub
 juniorllm = true            # Local ternary LLM router, FieldCore & T3 GGUF header probe (no pull)
 osai = true                 # Deterministic goldend-osai-omega/1 gates & Flagstaff 6-vote AND
