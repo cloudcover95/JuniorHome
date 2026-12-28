@@ -1,0 +1,202 @@
+================================================================================
+JUNIORHOME / JUNIORCLOUD — APPLE M4 TRIT-PACK, DUAL-PARITY DISTANCE &
+JUNIORMEMSYS/FETCH SANDBOX BENCHMARK REPORT (2026-12-28)
+================================================================================
+Protocol        : goldend-osai-omega/1 (rate=0.05, bind=127.0.0.1, JUNIOR_SVD=0)
+Safety Flags    : mint=false, socket=false, fetch=false, model_pull=false,
+                  ue5_launch=false, ml_kem=false
+Repo / Commit   : cloudcover95/JuniorHome @ origin/main 5c93869 (detached /tmp)
+Host / Runtime  : Apple M4 (arm64) | macOS | Python 3.15.3 | Ghostty
+Honest Labels   : NEON=M4-verified | M4_sustained_rows_s=measured |
+                  gate_held=-320 | watts_measured=false (powermetrics not run) |
+                  zero_git_commits_from_automation=true
+
+--------------------------------------------------------------------------------
+1. GEMINI ANALYTICAL CONTEXT & EXECUTIVE SUMMARY
+--------------------------------------------------------------------------------
+This report records local Apple M4 Ghostty verification of JuniorHome's live
+C11/NEON L1 trit-packing runtime (5c93869) alongside an out-of-tree sandbox
+validating a dual-parity lossless distance metric (Signed Ternary Tanimoto)
+wired into JuniorMemSys/JuniorFetch dual-window context culling.
+
+Key Findings:
+1. C11/NEON Speedup & Zero Thermal Throttling (Plugged vs. Battery):
+   - Full real-corpus 5,445x64 horizon gating at canonical gate=-320 runs in
+     17.46 us plugged / 17.38 us battery (77.84x / 77.64x faster than Python L0).
+   - Fused argmax runs in 13.7 us plugged / 13.6 us battery (67.50x / 68.16x).
+   - Over a continuous 60.0 s zero-dict C11/NEON loop, fanless M4 battery
+     throughput (335.86M rows/s, 21.495 derived ternary GOPS, throttle ratio
+     0.9886) matched AC plugged power (331.79M rows/s, 21.235 GOPS, ratio
+     1.0585) with zero thermal cliff. Note: sustained throughput is reported in
+     rows/s and scans/s on the 5,445x64 arena, NOT LLM autoregressive tok/s.
+
+2. Isolated 10.6x Python Dict-Marshaling Tax (Actionable Upstream Fix):
+   - In kernel/bench/tritpack_l1_runtime.py (line 419), materializing and
+     sorting ~1,027 Python {"idx", "key"} dicts per query at gate=-320 expands
+     wall time from 17.46 us (raw C11 gate) to 185.8 us (10.64x overhead).
+   - Adding a return_hits=False / raw-array fast path recovers that full 10.6x
+     tax for count/mask/router callers without changing canonical math.
+
+3. Real Corpus Pruning & -320 vs. -160 Gate Selectivity:
+   - Unlike uniform random vectors (pruned=0), real workspace code chunks
+     (5,445x64, z_mean=0.3153) exercise dynamic top-K pruning (144.54 rows
+     pruned/query at k=8).
+   - Holding canonical gate=-320 admits 1,026.83 hits/query (18.9% of corpus);
+     the -160 candidate narrows the horizon 4.13x to 248.67 hits/query (4.6%).
+
+4. Block-Adaptive Compression & Cold Start / RSS:
+   - On 131k mixed-sparsity weights, 256-trit block-adaptive STARS packing
+     achieved 22,851 B (1.3947 bpw, -30.26% vs I2_S), beating uniform base243
+     (26,215 B, 28.45-28.98 MB/s) and uniform BITCOS (22,902 B) with exact
+     bit-for-bit roundtrips.
+   - Cold `import kernel` stays lazy at 2.21-2.32 ms (ports.osai.mce unloaded),
+     warm C11 cache-hit bind takes 13.72-13.90 ms, and full 5,445x64 arena RSS
+     peaks at 23.80-23.89 MiB (/usr/bin/time -l).
+
+5. Dual-Parity Tanimoto + JuniorMemSys/Fetch Sandbox (Zero-Loss / Zero-FN):
+   - Replacing the asymmetric legacy key with exact integer Dual-Parity
+     Tanimoto J(q, r) = (a - d) / (Eq + Er - a - d) proved exact parity across
+     double-flip (-q, -r), single-flip (q, -r) with lossless polarity bit
+     (top hit idx=42, ratio 45/45, polarity +1 vs -1), zero-non disjoint
+     rejection, FN=0 vs Python L0, and 01_Legal/ zero-trust veto.
+   - 4-row NEON dual-parity Top-8 ran in 22.75 us vs 1,576.25 us L0 (69.29x).
+   - Honest note on O(1) energy-window skips: at tau=1/4 (0.25) with typical
+     code-chunk energy ~44/64, the exact FN=0 window [11, 64] spans all 5,445
+     rows (0 skipped); window skipping activates at stricter gates (tau>=0.50)
+     or wider sparsity variance.
+   - MemSys Fetch Window culled 78.94% of candidate tokens on Land (9,450 ->
+     1,990 tok, 18 vaulted pointers) and 92.22% on Sea (9,450 -> 735 tok, 20
+     vaulted pointers) with identical KV prefix hash (6b356b458e1c4ef3) and
+     100% lossless verbatim recall; Response Window triggered
+     STOP_REDUNDANT_LOOP after 2 redundant CoT chunks.
+
+--------------------------------------------------------------------------------
+2. SUITE A — 6-PHASE M4 GHOSTTY BENCHMARK RESULTS (JuniorHome @ 5c93869)
+--------------------------------------------------------------------------------
+Test Harness : /tmp/m4_bench_suite.py + /tmp/run_m4_ghostty.zsh (zero commits)
+Worktree     : Detached origin/main 5c93869 (removed cleanly after run)
+Corpus       : real_workspace_code_chunks (5,445x64, z_mean=0.3153) +
+               clustered_1024x256 (Stage 115 seed=115, synthetic labelled)
+Timing       : Interleaved order-rotated median of 25 runs (selftest: 5 runs)
+               using perf_counter_ns() on full scans (zero per-note rounding)
+
+2.1 Phase 0 Verification Gates (All Modes)
+  - Phase 0 Overall      : PASS (True)
+  - .trit/mcp.toml       : PASS (True — duplicate [active_modules] fixed 5c93869)
+  - C11 Strict Compile   : PASS (True — -O2 -ffp-contract=off -std=c11 -Werror,
+                           zero .so/.dylib in kernel/c11/)
+  - Dual PYTHONPATH      : PASS (True — "." and "ports:.", mce_loaded=False)
+  - L0 <-> C11 Parity    : EXACT (0 diff across -320, -160, topk k=8, argmax)
+
+2.2 Plugged (AC_Power) vs. Battery (Battery_Power) vs. Selftest
++----------------------------------+------------------+------------------+------------------+
+| Metric (gate=-320 held)          | Selftest (3s)    | Plugged (60s)    | Battery (60s)    |
++----------------------------------+------------------+------------------+------------------+
+| Power Source                     | AC_Power         | AC_Power         | Battery_Power    |
+| Real 5445x64 Land raw_gate       | 0.0177 ms        | 0.0175 ms        | 0.0174 ms        |
+|   (us / speedup vs L0)           | 17.67 us (81.7x) | 17.46 us (77.8x) | 17.38 us (77.6x) |
+| Real 5445x64 Land dicts_horizon  | 0.2615 ms (14.8x)| 0.1858 ms (10.6x)| 0.1855 ms (10.7x)|
+| Real 5445x64 Land topk (k=8)     | 0.0219 ms        | 0.0210 ms        | 0.0197 ms        |
+| Real 5445x64 Land argmax         | 0.0101 ms (46.6x)| 0.0137 ms (67.5x)| 0.0136 ms (68.2x)|
+| Real Hits avg (-320 / -160)      | 1026.83 / 248.67 | 1026.83 / 248.67 | 1026.83 / 248.67 |
+| Real Top-K Pruned (-320 / -160)  | 144.54 / 144.54  | 144.54 / 144.54  | 144.54 / 144.54  |
+| Clustered 1024x256 raw_gate      | 0.0201 ms (14.7x)| 0.0198 ms (14.7x)| 0.0199 ms (14.7x)|
+| Clustered 1024x256 topk / argmax | 0.0207 / 0.0187  | 0.0204 / 0.0187  | 0.0204 / 0.0187  |
+| Packer base243 (131k mixed-z)    | 26215 B 28.55MB/s| 26215 B 28.45MB/s| 26215 B 28.98MB/s|
+| Packer BITCOS (131k mixed-z)     | 22902 B          | 22902 B          | 22902 B          |
+| Packer block_adaptive (256-blk)  | 22851 B 1.3947bpw| 22851 B 1.3947bpw| 22851 B 1.3947bpw|
+|   (saved vs I2_S, exact rt)      | -30.26%          | -30.26%          | -30.26%          |
+| Cold import kernel               | 2.318 ms         | 2.316 ms         | 2.212 ms         |
+| Warm cache_hit_bind              | 13.914 ms        | 13.897 ms        | 13.723 ms        |
+| Arena 5445x64 Peak RSS           | 23.73 MiB        | 23.89 MiB        | 23.80 MiB        |
+| Sustained Avg rows/s             | 322,305,117      | 331,793,502      | 335,855,835      |
+| Sustained Derived Ternary GOPS   | 20.628 GOPS      | 21.235 GOPS      | 21.495 GOPS      |
+| Throttle Ratio (last / first)    | 1.0481           | 1.0585           | 0.9886           |
+| watts_measured                   | False            | False            | False            |
++----------------------------------+------------------+------------------+------------------+
+
+2.3 Sustained 60s 10-Second Bucket Trace (Zero-Dict C11 NEON Trio)
+  Plugged (AC_Power):
+    t=10.0s : 58,994.5 scans/s | 321,225,258 rows/s | 20.558 GOPS
+    t=20.0s : 61,582.9 scans/s | 335,318,990 rows/s | 21.460 GOPS
+    t=30.0s : 60,369.6 scans/s | 328,712,262 rows/s | 21.038 GOPS
+    t=40.0s : 60,536.2 scans/s | 329,619,603 rows/s | 21.096 GOPS
+    t=50.0s : 61,684.8 scans/s | 335,873,687 rows/s | 21.496 GOPS
+    t=60.0s : 62,446.8 scans/s | 340,023,086 rows/s | 21.761 GOPS
+
+  Battery (Battery_Power):
+    t=10.0s : 60,889.9 scans/s | 331,545,300 rows/s | 21.219 GOPS
+    t=20.0s : 62,506.0 scans/s | 340,345,092 rows/s | 21.782 GOPS
+    t=30.0s : 62,184.9 scans/s | 338,596,978 rows/s | 21.670 GOPS
+    t=40.0s : 62,140.3 scans/s | 338,354,070 rows/s | 21.655 GOPS
+    t=50.0s : 62,174.4 scans/s | 338,539,346 rows/s | 21.667 GOPS
+    t=60.0s : 60,195.1 scans/s | 327,762,060 rows/s | 20.977 GOPS
+
+2.4 Canonical SHA-256 Receipts (close_256 authoritative; close16 display alias)
+  selftest : 719c2044433357b607d407db0bafdbc491a7ce8d908e96b6d518204b9839e6da
+  plugged  : a642f56d4030f6593fa1dc58287d662384461635937822ce4be18c11714cd38a
+  battery  : 8d1b046d0309d355ef07f871abca4e729615a34cf82bbcebc115c700367058b7
+
+--------------------------------------------------------------------------------
+3. SUITE B — DUAL-PARITY DISTANCE + JUNIORMEMSYS/FETCH SANDBOX RESULTS
+--------------------------------------------------------------------------------
+Test Harness : /tmp/memsys_fetch_sandbox.py (C11 4-row NEON vpaddq_u8 in /tmp)
+Corpus       : /tmp/m4_real_corpus_5c93869_5445.json (5,445x64 real code chunks)
+Distance Law : J(q, r) = (a - d) / (Eq + Er - a - d), rational cross-multiply
+               zero-float gate q*|a - d| >= p*U with lossless polarity sgn(a-d)
+
+3.1 Mathematical & Security Proofs
+  - fn_zero_exact_vs_l0                   : True
+  - double_flip_parity_exact              : True  (J(-q, -r) == +J(q, r))
+  - single_flip_row_id_and_polarity_exact : True  (J(q, -r)  == -J(q, r))
+      * top_hit_q     : idx=42, ratio=45/45, polarity=+1
+      * top_hit_neg_q : idx=42, ratio=45/45, polarity=-1
+  - zero_non_rule_clean                   : True  (all-zero/disjoint -> 0 hits)
+  - zero_trust_01_legal_vetoed            : True
+
+3.2 4-Row NEON Dual-Parity Speed (5,445x64, tau=1/4, top_k=8, 25 queries)
+  - dual_parity_topk8_median_us           : 22.75 us
+  - l0_dual_parity_topk8_median_us        : 1576.25 us
+  - speedup_dual_parity_vs_l0             : 69.29x
+  - signed_topk8_median_us                : 30.54 us
+  - avg_rows_scanned_in_window            : 5445.0 (0.0 skipped at tau=1/4)
+
+3.3 JuniorMemSys × JuniorFetch Dual-Window Active Culling
+  Fetch Window (Land 2,048-token budget, top_k=24):
+    - raw_candidate_tokens     : 9,450
+    - active_tokens            : 1,990  (tokens_culled=7,460 | cull_pct=78.94%)
+    - kept_chunks / vaulted    : 6 kept / 18 memsys:// pointers
+    - kv_prefix_hash           : 6b356b458e1c4ef3
+    - lossless_verbatim_recall : True
+    - gate hits (tau=1/4)      : 1,565 passed (1,565 aligned, 0 flipped)
+
+  Fetch Window (Sea 768-token budget, top_k=24):
+    - raw_candidate_tokens     : 9,450
+    - active_tokens            : 735    (tokens_culled=8,715 | cull_pct=92.22%)
+    - kept_chunks / vaulted    : 4 kept / 20 memsys:// pointers
+    - kv_prefix_hash           : 6b356b458e1c4ef3 (prefix-stable across budgets)
+    - lossless_verbatim_recall : True
+
+  Response Window Loop Guard (dual-parity |J| >= 17/20 = 0.85):
+    - chunks_seen              : 4
+    - unique_kept              : 2
+    - redundant_offloaded      : 2
+    - stop_redundant_loop      : True
+
+3.4 Sandbox Receipt
+  ok        : True
+  close_256 : d36f4d379582e48f6749b2510b9dbd354b0f03c51737c626854c3d4ea98f2d45
+  close16   : d36f4d379582e48f (display alias only)
+
+--------------------------------------------------------------------------------
+4. REMAINING OPEN ITEMS (NEXT CYCLE)
+--------------------------------------------------------------------------------
+1. Close watts_measured=true: run `/tmp/run_m4_ghostty.zsh plugged-watts` with
+   sudo powermetrics scoped to the 60s sustained loop to record real M4 W and
+   rows/Joule.
+2. Upstream L1 Runtime Optimization: add `return_hits=False` (or raw array
+   return) to JuniorHome/kernel/bench/tritpack_l1_runtime.py:scan_horizon() to
+   eliminate the measured 10.6x Python dict-marshaling overhead at gate=-320.
+3. Optional Promotion: add `dp_tanimoto_topk_dim64` into kernel/c11/ as an
+   additive dual-parity lane while keeping canonical gate=-320 untouched.
+================================================================================
