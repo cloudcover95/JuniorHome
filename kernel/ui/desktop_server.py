@@ -2820,6 +2820,14 @@ def make_handler(bound_port_box: Dict[str, int]):
             if path == "/api/package/status":
                 self._send_json(200, _package_status_safe())
                 return
+            if path == "/api/constellation/status":
+                from ports import constellation_orchestrator as _co
+
+                self._send_json(200, _co.constellation_status())
+                return
+            if path == "/api/constellation/run":
+                self._send_json(405, {"error": "method_not_allowed", "path": path, "allow": "POST"})
+                return
             self._send_json(404, {"error": "not_found", "path": path})
 
         def do_POST(self) -> None:
@@ -3070,6 +3078,9 @@ def make_handler(bound_port_box: Dict[str, int]):
                 prompt = str(data.get("prompt") or data.get("request") or "")
                 self._send_json(200, synthesize_sandbox_response(prompt))
                 return
+            if path == "/api/constellation/status":
+                self._send_json(405, {"error": "method_not_allowed", "path": path, "allow": "GET"})
+                return
             if path in ("/api/sceneforge/status", "/api/sceneforge/panel", "/api/package/status"):
                 self._send_json(405, {"error": "method_not_allowed", "path": path, "allow": "GET"})
                 return
@@ -3084,6 +3095,19 @@ def make_handler(bound_port_box: Dict[str, int]):
                     self._send_json(400, {"ok": False, "error": "invalid_json"})
                     return
                 code, payload = _sfa.handle_sceneforge_compile(data)
+                self._send_json(code, payload)
+                return
+            if path == "/api/constellation/run":
+                from ports import constellation_orchestrator as _co
+
+                try:
+                    length = min(65536, int(self.headers.get("Content-Length", "0")))
+                    raw = self.rfile.read(length) if length > 0 else b"{}"
+                    data = json.loads(raw.decode("utf-8")) if raw.strip() else {}
+                except (ValueError, json.JSONDecodeError):
+                    self._send_json(400, {"ok": False, "error": "invalid_json", "apply": False})
+                    return
+                code, payload = _co.handle_constellation_run(data)
                 self._send_json(code, payload)
                 return
             self._send_json(404, {"error": "not_found", "path": path})
