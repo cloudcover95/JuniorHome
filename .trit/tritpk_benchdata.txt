@@ -1,0 +1,27 @@
+/tmp/run_m4_ghostty.zsh compare
+=== selftest (Apple M4 | AC_Power | watts_measured=False) ===
+  Phase0 OK: True | worktree: 5c93869 | mcp.toml: True
+  Real 5445x64 Land (-320 held): raw_gate=0.0177ms (17.67us, 81.71x vs L0) | dicts_horizon=0.2615ms (14.8x dict cost) | topk=0.0219ms | argmax=0.0101ms (46.55x)
+  Real hits (-320/-160): 1026.83/248.67 | topk_pruned (-320/-160): 144.54/144.54 | z_mean=0.3153
+  Clustered 1024x256 Land (-320): raw_gate=0.0201ms (14.66x vs L0) | topk=0.0207ms | argmax=0.0187ms
+  Packer (131k mixed-z): base243=26215B (28.55 MB/s) | bitcos=22902B | block_adaptive=22851B (1.3947 bpw, saved 30.26% vs I2_S)
+  Cold start: import_kernel=2.318ms | cache_hit_bind=13.914ms | arena_rss=23.73 MiB
+  Sustained (3.0s): 322305117 rows/s (20.628 GOPS) | throttle_ratio=1.0481 | power={'note': 'optional sudo powermetrics not enabled', 'watts_measured': False}
+  close_256: 719c2044433357b607d407db0bafdbc491a7ce8d908e96b6d518204b9839e6da
+=== plugged (Apple M4 | AC_Power | watts_measured=False) ===
+  Phase0 OK: True | worktree: 5c93869 | mcp.toml: True
+  Real 5445x64 Land (-320 held): raw_gate=0.0175ms (17.46us, 77.84x vs L0) | dicts_horizon=0.1858ms (10.64x dict cost) | topk=0.021ms | argmax=0.0137ms (67.5x)
+  Real hits (-320/-160): 1026.83/248.67 | topk_pruned (-320/-160): 144.54/144.54 | z_mean=0.3153
+  Clustered 1024x256 Land (-320): raw_gate=0.0198ms (14.72x vs L0) | topk=0.0204ms | argmax=0.0187ms
+  Packer (131k mixed-z): base243=26215B (28.45 MB/s) | bitcos=22902B | block_adaptive=22851B (1.3947 bpw, saved 30.26% vs I2_S)
+  Cold start: import_kernel=2.316ms | cache_hit_bind=13.897ms | arena_rss=23.89 MiB
+  Sustained (60.0s): 331793502 rows/s (21.235 GOPS) | throttle_ratio=1.0585 | power={'note': 'optional sudo powermetrics not enabled', 'watts_measured': False}
+  close_256: a642f56d4030f6593fa1dc58287d662384461635937822ce4be18c11714cd38a
+=== battery (Apple M4 | Battery_Power | watts_measured=False) ===
+  Phase0 OK: True | worktree: 5c93869 | mcp.toml: True
+  Real 5445x64 Land (-320 held): raw_gate=0.0174ms (17.38us, 77.64x vs L0) | dicts_horizon=0.1855ms (10.68x dict cost) | topk=0.0197ms | argmax=0.0136ms (68.16x)
+  Real hits (-320/-160): 1026.83/248.67 | topk_pruned (-320/-160): 144.54/144.54 | z_mean=0.3153
+  Clustered 1024x256 Land (-320): raw_gate=0.0199ms (14.68x vs L0) | topk=0.0204ms | argmax=0.0187ms
+  Packer (131k mixed-z): base243=26215B (28.98 MB/s) | bitcos=22902B | block_adaptive=22851B (1.3947 bpw, saved 30.26% vs I2_S)
+  Cold start: import_kernel=2.212ms | cache_hit_bind=13.723ms | arena_rss=23.8 MiB
+  Sustained (60.0s): 335855835 rows/s (21.495 GOPS) | throttle_ratio=0.9886 | power={'note': 'optional sudo powermetrics not enabled', 'watts_measured': False}
