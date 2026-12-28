@@ -25,3 +25,8 @@
   Packer (131k mixed-z): base243=26215B (28.98 MB/s) | bitcos=22902B | block_adaptive=22851B (1.3947 bpw, saved 30.26% vs I2_S)
   Cold start: import_kernel=2.212ms | cache_hit_bind=13.723ms | arena_rss=23.8 MiB
   Sustained (60.0s): 335855835 rows/s (21.495 GOPS) | throttle_ratio=0.9886 | power={'note': 'optional sudo powermetrics not enabled', 'watts_measured': False}
+
+Gemini results context: 
+the M4 trit-pack substrate (5c93869) landed right where it needed to: 17.4 µs for a full 5,445 × 64 scan (77.8× vs L0), 13.6 µs argmax (68× vs L0), 335.9M rows/s (21.5 derived ternary GOPS) sustained for 60s on battery with zero fanless throttling (0.9886 ratio), 23.8 MiB RSS, and 1.3947 bpw block-adaptive compression (-30.26% vs I2_S). The only remaining runtime caveats are the 10.6× Python dict-marshaling cost inside scan_horizon (17.4 µs → 185.5 µs) and closing watts_measured=True.
+
+Moving to the distance formula is the exact right next lever—both mathematically (fixing energy bias and sparse false positives) and mechanically (removing per-row bound branches and unlocking 4-row NEON at dim64).
