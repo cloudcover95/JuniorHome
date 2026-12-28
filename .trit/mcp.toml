@@ -85,25 +85,248 @@ sol_live = "JuniorSOL"
 sol_archive = "JuniorSolana"                 # Hard excluded from active orchestration
 
 [active_modules]
-juniorhome = true
-juniorllm = true
-osai = true
-goldend = true
-bitnet_mlx = true
-junioros = true
-junioromega = true
-sceneforge = true                            # Active CAD viewer + JuniorDrive robotics scene generator
-mathforge = true                             # Generative math core paired with SceneForge
-juniordrive = true                           # FDS sensor fusion + kinematic rollout engine
-juniorfetch = true                           # 5-channel local parser (Docling/PyMuPDF/ast optional)
-juniormemsys = true                          # Verbatim JSONL Wings/Halls/Rooms Memory Palace
-agi_sdk = true                               # GEP/GEPA Pareto evolution + bounded Olympus swarms
-juniorstock = true                           # Paper-gate quant plane (PAPER_ONLY=true)
-web3node = true                              # Local trit-pack hash chain & git commit blocks (mint=false)
-juniorsol = true                             # Live paper-default consumer
-terraforms = true                            # Local Phase-0/1 ablation staging only
-frameforge = false                           # Arena fighter core isolated; NOT a CAD/inference surface
-juniorsolana = false                         # Archived; hard blocked
+# ---------------------------------------------------------------------------
+# Active Ecosystem Module Toggles
+# Dynamic source of truth remains config/pin_registry.toml & catalog/repos.json
+# ---------------------------------------------------------------------------
+[active_modules]
+# Core Control Plane & Math
+juniorhome = true           # Local-first OS control plane, Gaia mesh & Flagstaff 6-vote hub
+juniorllm = true            # Local ternary LLM router, FieldCore & T3 GGUF header probe (no pull)
+osai = true                 # Deterministic goldend-osai-omega/1 gates & Flagstaff 6-vote AND
+goldend = true              # Authoritative L3 C11/NEON trit kernel, STARS & GEP evolution bus
+bitnet_mlx = true           # Core 1.58-bit ternary math engine (trit_pack_front T0-T2 & MLX)
+junioros = true             # Bootable Linux 6.18.70 kernel target, Landlock/seccomp & UKI rails
+
+# Spatial, CAD & Robotics
+junioromega = true          # Spatial engineering CAD/CAM DAG & headless fabrication bridge
+sceneforge = true           # Active CAD viewer & JuniorDrive robotics scene generator (agent_* glTF)
+mathforge = true            # Generative math core paired with SceneForge
+juniordrive = true          # FDS sensor fusion & zero-SVD ternary kinematic rollout engine
+juniorengrtools = true      # Rail #18 analytical 2D truss FEA & Mars 5 DFM verification
+juniorstonefield = true     # StoneField immutable cold ternary field anchor & terrain primitives
+juniorastra = true          # DEM capsule & spatial terrain rail (usgs_fetch=false)
+juniornavmesh = true        # Deterministic navmesh & pathing rail
+juniorxr = true             # Spatial sensing & lean VR math bindings
+
+# Vault, Fetch, Memory & Evolution
+juniorfetch = true          # 5-channel local parser (Docling/PyMuPDF/ast optional; binary_opaque veto)
+juniormemsys = true         # Verbatim JSONL Wings/Halls/Rooms Memory Palace & context culler
+agi_sdk = true              # GEP/GEPA Pareto evolution & bounded Olympus swarms
+juniorcoach = true          # Sovereign swarm vault & zero-YAML recipe runner
+juniorclimbs = true         # Local gym POS, waivers & Gaia telemetry
+
+# Quant & Local Chain (Paper-Only / Mint-False)
+juniorstock = true          # Paper-gate quant plane (PAPER_ONLY=true, hid_on_equity=false)
+juniorquant = true          # ATML & ternary flip sandbox (thermal-governed, watts_measured=false)
+web3node = true             # Local trit-pack hash chain & git commit blocks (mint=false, socket=false)
+juniorsol = true            # Live paper-default on-chain research consumer
+
+# Edge Hardware, SBCs & Mesh
+juniordeck = true           # Mechanical/analog gated hardware port (24mm/2.54mm, CV +/-5V, live=false)
+crispy_mouse = true         # Sov.PIO ATmega32U4 + MPU-6050 HMI (hid_on_equity=false)
+juniorpipython = true       # ARM/RPi edge Python runtime & PIO state machines
+juniorarmiot = true         # ARM IoT & lab-floor loopback hooks
+juniorcrowdmesh = true      # Local mesh peer & topology simulation
+juniorforummesh = true      # Local BitNet thread & digest indexing
+juniorpoker = true          # Deterministic game-state & math harness
+junioraie = true            # Edge AI evaluation & bench_pipe (ms/note)
+terraforms = true           # Local Phase-0/1 ablation staging only
+
+# Explicit Exclusions / Isolated Lanes
+frameforge = false          # Arena fighter core isolated; NOT a CAD/inference surface
+juniorsolana = false        # Archived; hard blocked (JuniorSOL is live)
+# ---------------------------------------------------------------------------
+# T67 16C1R Header-Only Kinship Filter & EqualSwarm Bus
+# ---------------------------------------------------------------------------
+[filters.t67_16c1r]
+enabled = true
+spec_id = "T67-16C1R"
+mode = "header_only"                         # Evaluates compact headers only; never expands bodies
+bus_module = "src/goldend/agent_swarm_bus.py"
+router_class = "EqualSwarmRouter"
+swarm_peers = 5                              # 5-peer equal swarm consensus
+durable_bus = "DurableTritBus"
+storage_backend = "sqlite_wal"               # Zero-drift WAL replay; parquet=false
+allow_body_traversal = false
+allow_binary_opaque_ingress = false          # Blocks .gguf/.int8/.blend/.stl/.parquet/.so
+zero_fn_energy_precheck = true               # Pairs with min(E_q, E_r) < theta_dot
+scheduler_slot = "t67_kinship_check"         # 13:00 ET cadence slot
+audit_ledger = "~/.juniorhome/gaia_mesh/t67_16c1r_kinship_ledger.jsonl"
+
+# ---------------------------------------------------------------------------
+# MCE — Mesh x Compute x Envelope Contract (Non-Merge Parity Doctrine)
+# ---------------------------------------------------------------------------
+[mce]
+enabled = true
+contract_module = "brain/mce_contract.py"
+osai_mce_module = "ports/osai/mce.py"
+mcp_rail_module = "ports/mcp_os_mce_rail.py"
+rail_dispatcher_module = "kernel/harness/rail_dispatcher.py"
+compute_heads_config = "config/compute_heads.toml"
+cold_import_guard = "kernel._brain_guard"    # Keeps ports.osai.mce unloaded on cold `import kernel`
+dual_pythonpath_safe = true                  # Must pass both PYTHONPATH=. and PYTHONPATH=ports:.
+non_merge_envelopes = true                   # JuniorHome LandSea != goldend compute_envelope
+home_landsea_envelope = "bench/landsea/envelope.py"
+goldend_compute_envelope = "goldend/src/goldend/compute_envelope.py"
+parity_audit_routes = [
+  "/api/tritpack/status",
+  "/api/tritpack/hardware-layer",
+  "/api/identity/status",
+]
+
+[mce.mesh]
+spine_module = "brain/gaia_bus.py"
+graph_module = "brain/production_integrity.py"
+canonical_ledger_count = 18
+require_zero_orphaned_links = true
+require_zero_drift_replay = true             # ham_pq == 0 across replay_verifier
+
+[mce.compute]
+tiers = ["T0_py_stdlib", "T1_numpy_bitplane", "T2_c11_neon", "T3_gguf_header_only"]
+c11_flags = ["-O2", "-ffp-contract=off", "-std=c11", "-Wall", "-Wextra"]
+registered_rails_count = 18                  # Rails #01..#18 (incl. #15 Pin, #16 ANE, #17 Math, #18 FEA/Deck)
+fleet_sync_module = "junioros/fleet_bundle_sync.py"
+fleet_bundle_mtime = 0                       # Reproducible SOURCE_DATE_EPOCH=0 spoke bundles
+allowed_transports = ["127.0.0.1", "AF_UNIX", "AF_VSOCK_CID3", "airgap_usb"]
+
+[mce.envelope]
+worker_module = "junioros/envelope_worker.py"
+governor_module = "junioros/thermal_power_governor.py"
+linux_kernel_target = "6.18.70"
+v00_golden_hash = "b46e52d5792bbc3e"
+isolation_ladder = ["v00_seabios_iso", "v01_headless_serial", "v02_virtio_vsock", "v03_uefi_baremetal"]
+posix_rlimits = true                         # Applied strictly inside child workers, never parent UI
+linux_confinement = "landlock_v7_and_seccomp_cbpf"
+thermal_guard_c = 72.0                       # Sheds CAD / Blender / non-essential Track A
+survival_track_c = 84.0                      # Drops to Track C T0/T2 survival
+battery_survival_soc_pct = 20.0
+
+# ---------------------------------------------------------------------------
+# Hardware & HMI Rails: JuniorDeck (d4863a4) & Crispy-Mouse (Sov.PIO)
+# ---------------------------------------------------------------------------
+[hardware.juniordeck]
+enabled = true
+port_config = "config/deck_port.toml"
+board_config = "config/deck_board.toml"
+audio_config = "config/deck_audio.toml"
+ardour_lua = "ardour_ext/juniordeck.lua"
+cad_shell_scad = "cad/deck_shell_field.scad"
+prod_gate_script = "scripts/deck_port_prod.py"
+trit_logger_module = "web3node/deck_port.py"
+rail_binding = "kernel/engines/engr_truss_fea_rail.py" # Rail #18
+ledger = "~/.juniorhome/gaia_mesh/deck.jsonl"
+# Physical mechanical boundary (static TOML, no invented dense arrays)
+mount_spacing_mm = 24.0
+pin_grid_pitch_mm = 2.54
+pin_grid_layout = "2x8"
+# Strict analog_ok() validation limits (rejects out-of-range before Flagstaff gate)
+cv_min_volts = -5.0
+cv_max_volts = 5.0
+audio_vpp = 2.0
+input_impedance_ohms = 10000
+sample_rate_hz = 48000
+# Environment locks (no in-tree USB digitizer yet)
+trit_mcu = false
+live = false
+usb_digitizer_in_tree = false
+require_flagstaff_6_vote_and_analog_ok = true
+
+[hardware.crispy_mouse]
+enabled = true
+rail_module = "kernel/engines/sov_pio_rail.py"
+mcu_target = "ATmega32U4_MPU6050"
+transport = "local_serial_hid_low_rf"
+hid_on_equity = false                        # Hard compliance lock: zero HID broker-UI macros
+
+# ---------------------------------------------------------------------------
+# Per-Plane Module Integration Contracts (All 6 JuniorHome Planes)
+# ---------------------------------------------------------------------------
+[modules.os_plane]
+plane = "os"
+modules = ["JuniorHome", "BitNet-mlx", "JuniorOS", "OSai", "JuniorPiPython", "JuniorCrowdMesh", "JuniorArmIoT"]
+bridge_module = "ports/runtime_plane_bridge.py"
+gate_script = "scripts/osai_gate_prod.py"
+profile_dir = "config/image_profiles"        # junioros_618_lean.json / full / suite_complete
+
+[modules.vault_plane]
+plane = "vault"
+modules = ["Web3Node", "JuniorSOL", "JuniorDrive", "JuniorCoach", "JuniorMemSys"]
+commit_chain_module = "web3node/git_commit_blocks.py"
+anticon_max_burst = 32
+token_mint = false
+
+[modules.notes_plane]
+plane = "notes"
+modules = ["JuniorLLM", "JuniorFetch", "JuniorClimbs", "JuniorForumMesh", "JuniorPoker", "JuniorAIE"]
+climbs_gaia_script = "scripts/climbs_gaia_prod.py"
+fetch_adapter = "kernel/engines/fetch_adapter.py"
+metric = "bench_pipe_ms_per_note"
+
+[modules.stock_plane]
+plane = "stock"
+modules = ["JuniorStock", "JuniorQuant"]
+paper_gate_module = "brain/juniorstock_gravity_paper_gate.py"
+atml_rail_module = "kernel/engines/universal_asset_atml_rail.py"
+paper_only = true                            # Live broker execution hard blocked
+hid_on_equity = false
+fp32_stellation_exception = "web3node_viewports_only"
+
+[modules.cad_plane]
+plane = "cad"
+modules = ["JuniorOmega", "JuniorEngrTools", "JuniorStonefield", "JuniorAstra", "JuniorDeck"]
+engr_fea_rail = "kernel/engines/engr_truss_fea_rail.py" # Analytical 2D truss AE/L + Mars 5 DFM
+stonefield_port = "ports/stonefield.py"
+gaia_walk_port = "ports/gaia_walk.py"
+usgs_fetch = false
+ue5_launch = false
+
+[modules.media_plane]
+plane = "media"
+modules = ["SceneForge", "JuniorDeck", "JuniorXR", "JuniorNavMesh"]
+imager_live = "ports.imager"
+imager_clone = "ports.imager_og"
+ue5_launch = false
+frameforge_isolated = true
+
+# ---------------------------------------------------------------------------
+# Additional Loopback Stdio MCP 2026-07-28 Servers (MCE/T67 & JuniorDeck)
+# ---------------------------------------------------------------------------
+[servers.mce_rails_t67]
+protocol = "goldend-osai-omega/1"
+mcp_spec = "2026-07-28"
+transport = "stdio"
+command = "python3"
+args = ["-P", "ports/mcp_os_mce_rail.py"]
+bind_host = "127.0.0.1"
+allow_network = false
+tasks_extension = true                       # tasks/get, tasks/update, tasks/cancel (no tasks/list)
+elicitation_mode = "form_only_no_secrets"    # MRTR InputRequiredResult + integrity-checked requestState
+tools = [
+  "mce_contract_audit",
+  "t67_16c1r_header_filter",
+  "pin_registry_state",
+  "rail_harness_run",
+  "package_verify_closure",
+  "fleet_bundle_parity_check",
+]
+
+[servers.juniordeck_hardware]
+protocol = "goldend-osai-omega/1"
+mcp_spec = "2026-07-28"
+transport = "stdio"
+command = "python3"
+args = ["-P", "scripts/deck_port_prod.py", "--mcp-stdio"]
+bind_host = "127.0.0.1"
+allow_network = false
+trit_mcu = false
+live = false
+tools = [
+  "deck_port_spec",
+  "deck_analog_ok_check",
+  "deck_mount_flagstaff_eval",
+  "engr_truss_fea_eval",
+]
 
 [sceneforge]
 role = "cad_viewer_and_robotics_scene_generator"
