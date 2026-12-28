@@ -1,36 +1,312 @@
+# JuniorHome/.trit/mcp.toml
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 JuniorCloud LLC (cloudcover95).
+# Protocol: goldend-osai-omega/1 | MCP Spec: 2026-07-28
+# Single project-scoped MCP, MCE, STARS, SceneForge & Vault integration manifest.
+
 [protocol]
 id = "goldend-osai-omega/1"
+mcp_spec = "2026-07-28"
+rate = 0.05
 bind_host = "127.0.0.1"
 mesh_dir = "~/.juniorhome/gaia_mesh"
+apply_default = false
 ue5_launch = false
+usgs_fetch = false
 ml_kem = false
 docker_default = false
 mint = false
 socket = false
+fetch = false
+model_pull = false
+parquet = false
+svd_removed = true
+watts_measured = false
+m4_claimed = false
 
 [kernel]
 backend = "trit"
 precision = "I2_S"
+c_symbol = "junior_absmean"                  # Frozen symbol; never rename
+c_kernel_owner = "goldend"                   # Authoritative L3 C11/ARM64 NEON owner
+svd_env_gate = "JUNIOR_SVD"                  # Default 0; SVD off on all hot paths
 fieldcore_n = 32
 fieldcore_cap = 64
+fieldcore_storage = "jsonl"
+stonefield_enabled = true                    # Immutable cold ternary field anchor
+gaia_tick_scale = 0.97
+gaia_tick_floor = 0.35
+ternary_as_key = false                       # Never use I2_S hex as chain addr or KEM key
+parity_on_secret = false
+
+[kernel.trit_packing]
+internal_wire = "gaia_i2s"                   # 0->00, +1->01, -1->10 (LSB-first; [0,1,-1,0] -> 24)
+export_wire = "ms_i2s"                       # -1->00, 0->01, +1->10 (49) at bitnetd/GGUF boundary only
+cold_formats = ["base243", "bitcos", "csr_ternary"]
+bitcos_hysteresis_low = 0.375
+bitcos_hysteresis_high = 0.40
+csr_sparsity_threshold = 0.85
+binary_opaque_extensions = [
+  ".gguf", ".int8", ".i2s", ".bin", ".blend", ".glb", ".stl",
+  ".parquet", ".so", ".dylib", ".dll", ".iso", ".img", ".tar", ".xz", ".zip",
+]
+
+[stars]
+enabled = true
+variants = [
+  "star-base-linear",
+  "star-var-colinear",
+  "star-var-exponent",
+  "star-var-floatmat",                       # Isolated FP32 teacher ref only (Web3Node exception)
+]
+top3_triad = [
+  "stell-06-comp-5-octa",                    # 5-head orthogonal majority-trit consensus anchor
+  "stell-08-comp-10-tetra",                  # Chiral L/R torque (symmetric sum / antisymmetric curl)
+  "stell-09-excavated-dodec",                # Cavity shear repulsion & anomaly quarantine
+]
+cavity_shear_max = 0.85
+jepa_drift_max = 0.25
+route_key_formula = "11*dot - 9*ham"         # Exact integer multiplier-free route key
+gate_key_dim64 = -320
+zero_fn_energy_pruning = true                # Exact upper bound: min(E_q, E_r) < theta_dot
+two_stage_horizon_funnel = true              # Stage 1 flat bit-plane arena -> Stage 2 Triad re-rank
+golden_filter_path = "kernel/bench/trit_score_filter.py"
+
+[registry]
+pin_registry_path = "config/pin_registry.toml"
+catalog_path = "catalog/repos.json"
+variant_pipes_path = "config/variant_pipes.toml"
+runtime_planes = ["os", "vault", "notes", "stock", "cad", "media"]
+federation_peers = ["goldend", "JuniorLand", "JuniorSea", "JuniorDeck"]
+registry_slot_for_peers = false              # Peers stay probe-only until parity + approval
+imager_live = "ports.imager"
+imager_clone = "ports.imager_og"             # Separate clone; never merge or overwrite
+sol_live = "JuniorSOL"
+sol_archive = "JuniorSolana"                 # Hard excluded from active orchestration
 
 [active_modules]
 juniorhome = true
 juniorllm = true
 osai = true
 goldend = true
+bitnet_mlx = true
+junioros = true
 junioromega = true
-frameforge = true
-terraforms = true
+sceneforge = true                            # Active CAD viewer + JuniorDrive robotics scene generator
+mathforge = true                             # Generative math core paired with SceneForge
+juniordrive = true                           # FDS sensor fusion + kinematic rollout engine
+juniorfetch = true                           # 5-channel local parser (Docling/PyMuPDF/ast optional)
+juniormemsys = true                          # Verbatim JSONL Wings/Halls/Rooms Memory Palace
+agi_sdk = true                               # GEP/GEPA Pareto evolution + bounded Olympus swarms
+juniorstock = true                           # Paper-gate quant plane (PAPER_ONLY=true)
+web3node = true                              # Local trit-pack hash chain & git commit blocks (mint=false)
+juniorsol = true                             # Live paper-default consumer
+terraforms = true                            # Local Phase-0/1 ablation staging only
+frameforge = false                           # Arena fighter core isolated; NOT a CAD/inference surface
+juniorsolana = false                         # Archived; hard blocked
+
+[sceneforge]
+role = "cad_viewer_and_robotics_scene_generator"
+constellation_id = "constellation.drive_sceneforge_swarm"
+swarm_module = "ports/drive_sceneforge_swarm.py"
+prompt_api_module = "kernel/ui/sceneforge_prompt_api.py"
+drive_filter_module = "kernel/engines/drive_sim_trit_filter.py"
+export_dir = "exports/sceneforge"
+source_of_truth_ext = ".blend"               # Lossless local CAD/scene source of truth
+interchange_ext = ".gltf"                    # Agent-legible JSON contract
+require_agent_extras_prefix = "agent_"       # All glTF extras strictly namespaced agent_*
+blender_mcp_live_session = 0                 # Headless CLI only (--background --factory-startup)
+blender_render_engine = "CYCLES"
+fds_late_fusion_threshold = 0.45             # JuniorDrive FDS switch: mid-level vs late-level fusion
+max_swarm_rounds = 3                         # Bounded Prometheus -> Hephaestus -> Athena -> Themis
+thermal_shed_cad_c = 72.0                    # >=72C sheds Blender render to manifest-only
+survival_track_c = 84.0                      # >=84C or <20% SoC drops to Track C survival
+frameforge_arena_isolated = true             # Never route CAD/robotics scenes into FrameForge fighter core
+
+[vaults]
+# Shared zero-trust exclusions enforced across every vault sync & ham_pq indexer
+zero_trust_skip_dirs = [
+  "01_Legal",
+  "02_Assets",
+  "Financial",
+  "juniorcloud-ops",
+  "JuniorSolana",
+  ".obsidian",
+  ".trash",
+  ".git",
+]
+seal_hash_algos = ["sha256", "sha3_256", "blake2b"]
+authoritative_seal = "close_256"             # Full 64-hex; 16-hex close is display alias only
+
+[vaults.obsidian]
+enabled = true
+root = "~/JuniorBrain-Vault"
+sync_module = "brain/obsidian_ledger_sync.py"
+hook_module = "brain/obsidian_brain_hook.py"
+index_ledger = "~/.juniorhome/gaia_mesh/obsidian_trit_index.jsonl"
+query_metric = "ham_pq"
+zero_yaml_recipe_validation = true           # Validates type: swarm-recipe frontmatter offline
+feedback_loop_skip_dirs = [
+  "01_Brain_Activity",
+  "02_Web3Node_Gravity",
+  "03_Quant_Brain_Vault",
+  "04_AGI_Decisions",
+  "05_JuniorStock_Paper",
+  "06_Hephaestus_CAD",
+  "07_Model_Router",
+  "08_Stellation_Sandbox",
+  "09_Autonomy_Jobs",
+  "10_Obsidian_Trit_Index",
+]
+feedback_loop_skip_files = ["00_Gaia_Mesh_Index.md", "00_Architecture_Graph.md"]
+required_recipe_tags = [
+  "proto:goldend-osai-omega-1",
+  "math:winsor-p95-trit-i2s",
+  "net:loopback-127-0-0-1",
+  "pq:hashlib-now-mlkem-false",
+]
+
+[vaults.omega]
+enabled = true
+root = "~/JuniorBrain-Vault/06_Hephaestus_CAD"
+artifact_staging_dir = "exports/sceneforge"
+cad_ledger = "~/.juniorhome/gaia_mesh/hephaestus_cad_ledger.jsonl"
+print_ledger = "~/.juniorhome/gaia_mesh/print_jobs_ledger.jsonl"
+optional_parsers = ["build123d", "trimesh"]  # Probed via find_spec; zero downloads
+sdcp_v3_lan_only = true                      # Local RFC1918/127.0.0.1 Elegoo Mars 5 only
+require_operator_confirm_for_print = true
+
+[vaults.agi]
+enabled = true
+root = "~/JuniorBrain-Vault/04_AGI_Decisions"
+memsys_palace_dir = "~/.juniorhome/memsys_palace"
+decision_ledger = "~/.juniorhome/gaia_mesh/agi_decision_ledger.jsonl"
+commit_chain_ledger = "~/.juniorhome/gaia_mesh/git_commit_chain.jsonl"
+commit_index_ledger = "~/.juniorhome/gaia_mesh/commit_inference_index.jsonl"
+gep_enabled = true                           # Genome Evolution Protocol (Gene/Capsule/EvolutionEvent)
+gepa_pareto_anti_bloat = true                # Length-regularized Pareto frontier selection
+verbatim_jsonl_drawers = true                # Wings -> Halls -> Rooms; zero Chroma/FAISS RAM bloat
+
+[model_router]
+# Strict A/B isolation: Track A and Track B never cross over; both fall back only to Track C
+track_a_bitnetd = "http://127.0.0.1:8765"
+track_a_i2sd = "http://127.0.0.1:8767"
+track_b_ollama = "http://127.0.0.1:11434"
+track_b_model_tag = "junior-inhouse-4b:local"
+track_b_num_ctx = 8192
+track_b_temperature = 0.0
+track_c_fallback = "t2_c11_or_t0_stdlib"
+allow_track_ab_crossover = false
+allow_remote_pull = false
+ab_parity_ledger = "~/.juniorhome/gaia_mesh/model_router_ledger.jsonl"
+
+[scheduler_et]
+timezone = "America/Indiana/Indianapolis"
+quant_window_hold_start = "07:05"
+quant_window_hold_end = "09:05"
+commit_cooldown_hours = 12                   # NO_GAP_SKIP guard
+wal_durable_state = true
+lifo_saga_rollback = true
+thermal_guard_c = 72.0
+survival_track_c = 84.0
+battery_survival_soc_pct = 20.0
+slots = [
+  "overnight_memsys_stonefield",
+  "equal_swarm_mce_parity",
+  "fsd_drive_stars_sweep",
+  "tue_thu_fetch_cleanup",
+  "omega_cad_manifest_gate",
+  "daily_stars_gep_crystallize",
+]
+
+[security]
+consensus_gate = "flagstaff_6_vote_and"
+gate_script = "scripts/osai_gate_prod.py"
+workflow_gate_script = "scripts/jh_workflow_gate.py"
+reject_wildcard_bind = true                  # Hard veto on 0.0.0.0
+reject_docker_sock = true
+forbid_protected_file_edits = [
+  "config/pin_registry.toml",
+  "ui/desktop.html",
+  "kernel/bench/trit_score_filter.py",
+  "kernel/ui/identity_binding.py",
+]
+child_worker_confinement = "landlock_v7_and_seccomp_cbpf"
+mcp_elicitation_mode = "InputRequiredResult" # Required before apply=true mutations
+
+# ---------------------------------------------------------------------------
+# MCP Servers (Loopback 127.0.0.1 & Local Stdio Only)
+# ---------------------------------------------------------------------------
 
 [servers.juniormce_tripack]
 protocol = "goldend-osai-omega/1"
+mcp_spec = "2026-07-28"
 transport = "streamable-http"
 url = "http://127.0.0.1:8765/api/mcp"
 bind_host = "127.0.0.1"
 allow_network = false
 temporal_grpc = "127.0.0.1:7233"
 activepieces_url = "http://127.0.0.1:8080"
+tasks_extension = true
+elicitation = "InputRequiredResult"
+apply_default = false
 ml_kem = false
 ue5_launch = false
 svd_removed = true
+model_pull = false
+
+[servers.goldend_stars_stdio]
+protocol = "goldend-osai-omega/1"
+mcp_spec = "2026-07-28"
+transport = "stdio"
+command = "python3"
+args = ["-P", "kernel/trit_mcp/mcp_2026_bridge.py"]
+bind_host = "127.0.0.1"
+allow_network = false
+svd_removed = true
+tools = [
+  "mce_compute_probe",
+  "stonefield_crystallize_and_search",
+  "stars_triad_eval",
+  "trit_score_filter_eval",
+  "scheduler_dispatch_task",
+]
+
+[servers.sceneforge_drive_cad]
+protocol = "goldend-osai-omega/1"
+mcp_spec = "2026-07-28"
+transport = "stdio"
+command = "python3"
+args = ["-P", "ports/mcp_os_mce_rail.py"]
+bind_host = "127.0.0.1"
+allow_network = false
+blender_mcp_live_session = 0
+ue5_launch = false
+usgs_fetch = false
+tools = [
+  "sceneforge_prompt_dry_run",
+  "juniordrive_fds_eval",
+  "omega_cad_dag_compile",
+  "constellation_mce_plan",
+]
+
+[servers.vaults_obsidian_agi]
+protocol = "goldend-osai-omega/1"
+mcp_spec = "2026-07-28"
+transport = "stdio"
+command = "python3"
+args = ["-P", "brain/mcp_gravity_tools.py"]
+bind_host = "127.0.0.1"
+allow_network = false
+ml_kem = false
+ue5_launch = false
+tools = [
+  "gravity_tick",
+  "vault_query_ham_pq",
+  "obsidian_ingest",
+  "obsidian_query_ham_pq",
+  "agi_ledger_tail",
+  "router_dispatch",
+  "router_ab_audit",
+  "git_commit_chain_query",
+]
