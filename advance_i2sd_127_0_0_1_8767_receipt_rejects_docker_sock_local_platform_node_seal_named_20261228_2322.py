@@ -155,7 +155,7 @@ def selftest() -> int:
         errors.append("never_download not true")
 
     r = receipt()
-    if not r["ok"] or r.get("docker_sock") or not r.get("never_downloaded"]):
+    if not r["ok"] or r.get("docker_sock") or not r.get("never_downloaded"):
         errors.append(f"receipt failed: {r}")
     if not r.get("receipt") or len(r["receipt"]) != 16:
         errors.append("receipt missing")
