@@ -91,11 +91,8 @@ sol_archive = "JuniorSolana"                 # Hard excluded from active orchest
 # Core Control Plane & Math
 # ---------------------------------------------------------------------------
 juniorhome = true           # Local-first OS control plane, Gaia mesh & Flagstaff 6-vote hub
-juniorllm = true            # Local ternary LLM router, FieldCore & T3 GGUF header probe (no pull)
-osai = true                 # Deterministic goldend-osai-omega/1 gates & Flagstaff 6-vote AND
 goldend = true              # Authoritative L3 C11/NEON trit kernel, STARS & GEP evolution bus
 bitnet_mlx = true           # Core 1.58-bit ternary math engine (trit_pack_front T0-T2 & MLX)
-junioros = true             # Bootable Linux 6.18.70 kernel target, Landlock/seccomp & UKI rails
 
 # Spatial, CAD & Robotics
 junioromega = true          # Spatial engineering CAD/CAM DAG & headless fabrication bridge
@@ -103,10 +100,6 @@ sceneforge = true           # Active CAD viewer & JuniorDrive robotics scene gen
 mathforge = true            # Generative math core paired with SceneForge
 juniordrive = true          # FDS sensor fusion & zero-SVD ternary kinematic rollout engine
 juniorengrtools = true      # Rail #18 analytical 2D truss FEA & Mars 5 DFM verification
-juniorstonefield = true     # StoneField immutable cold ternary field anchor & terrain primitives
-juniorastra = true          # DEM capsule & spatial terrain rail (usgs_fetch=false)
-juniornavmesh = true        # Deterministic navmesh & pathing rail
-juniorxr = true             # Spatial sensing & lean VR math bindings
 
 # Vault, Fetch, Memory & Evolution
 juniorfetch = true          # 5-channel local parser (Docling/PyMuPDF/ast optional; binary_opaque veto)
@@ -138,6 +131,19 @@ juniorsolana = false        # Archived; hard blocked (JuniorSOL is live)
 # ---------------------------------------------------------------------------
 # T67 16C1R Header-Only Kinship Filter & EqualSwarm Bus
 # ---------------------------------------------------------------------------
+[bases]
+# ---------------------------------------------------------------------------
+# Base cores & components (juniorosai_base120 dispositions; patch 2026-12-30)
+# NOT registry modules: no slots granted, not active-module toggles.
+# ---------------------------------------------------------------------------
+osai = "base_core"                              # goldend-osai-omega/1 gates & Flagstaff 6-vote AND
+junioros = "base_core"                          # Linux 6.18.70 kernel target, Landlock/seccomp & UKI rails
+juniorstonefield = "component"                  # StoneField cold ternary field anchor (JuniorMCE component)
+juniorastra = "web3node_inference_probe_only"   # DEM capsule & spatial terrain rail (usgs_fetch=false)
+juniornavmesh = "web3node_inference_probe_only" # Deterministic navmesh & pathing rail
+juniorxr = "web3node_inference_probe_only"      # Spatial sensing & lean VR math bindings
+juniorllm = "companion_overlay_declared_artifact_absent"  # overlay121: spec in goldend, mount in JuniorHome runtime, artifact absent (slot=None, model_pull=false)
+
 [filters.t67_16c1r]
 enabled = true
 spec_id = "T67-16C1R"

@@ -53,6 +53,7 @@ pin_status = "pin:live"
 visibility = "public"
 interfaces = ["cli", "mcp", "trit_pack_front", "t5f-gate"]
 in_tree_binding = "kernel/engines/omni_svd_tda.py"
+binding_role = "owner"
 
 [[modules]]
 slot = 3
@@ -81,8 +82,10 @@ runtime = "notes"
 image = "lean"
 pin_status = "pin:live"
 visibility = "public"
-interfaces = ["cli", "tda-mesh", "jsonl"]
-in_tree_binding = "kernel/engines/omni_svd_tda.py"
+interfaces = ["cli", "tda-mesh", "jsonl", "mcp"]
+in_tree_binding = ""
+shared_binding = "kernel/engines/omni_svd_tda.py"
+binding_role = "shared:tda-mesh surface via owner slot2"
 
 [[modules]]
 slot = 6
@@ -91,7 +94,7 @@ runtime = "notes"
 image = "lean"
 pin_status = "pin:live"
 visibility = "public"
-interfaces = ["cli", "offline-rag"]
+interfaces = ["cli", "offline-rag", "mcp"]
 in_tree_binding = "kernel/engines/fetch_adapter.py"
 
 [[modules]]
@@ -101,7 +104,7 @@ runtime = "cad"
 image = "full"
 pin_status = "pin:live"
 visibility = "public"
-interfaces = ["cli", "omega-job", "gcode-dryrun"]
+interfaces = ["cli", "omega-job", "gcode-dryrun", "mcp"]
 in_tree_binding = "kernel/engines/omega_spatial_rail.py"
 
 [[modules]]
@@ -113,6 +116,7 @@ pin_status = "pin:live"
 visibility = "public"
 interfaces = ["cli", "fea-calc", "bom"]
 in_tree_binding = "ports/osai/catalogue.py"
+binding_role = "owner:catalogue probe surface"
 
 [[modules]]
 slot = 9
@@ -181,7 +185,7 @@ runtime = "os"
 image = "full"
 pin_status = "pin:live"
 visibility = "public"
-interfaces = ["cli", "model-router", "workflow"]
+interfaces = ["cli", "model-router", "workflow", "mcp"]
 in_tree_binding = "BitNet-Intel/WorkflowEngine.py"
 
 [[modules]]
@@ -201,7 +205,7 @@ runtime = "cad"
 image = "full"
 pin_status = "pin:live"
 visibility = "public"
-interfaces = ["cli", "fsd-trit-telemetry", "sim-to-real"]
+interfaces = ["cli", "fsd-trit-telemetry", "sim-to-real", "mcp"]
 in_tree_binding = "kernel/engines/fsd_drive_rail.py"
 
 [[modules]]
@@ -212,7 +216,9 @@ image = "full"
 pin_status = "pin:probe-only"
 visibility = "public"
 interfaces = ["atmega32u4-readonly", "hid-off"]
-in_tree_binding = "ports/osai/catalogue.py"
+in_tree_binding = ""
+shared_binding = "ports/osai/catalogue.py"
+binding_role = "shared:catalogue probe via owner slot8"
 
 [[modules]]
 slot = 19
@@ -222,7 +228,9 @@ image = "full"
 pin_status = "pin:live"
 visibility = "public"
 interfaces = ["cli", "127.0.0.1", "sha3-256"]
-in_tree_binding = "ports/osai/catalogue.py"
+in_tree_binding = ""
+shared_binding = "ports/osai/catalogue.py"
+binding_role = "shared:catalogue probe via owner slot8"
 
 [[modules]]
 slot = 20
@@ -242,7 +250,9 @@ image = "full"
 pin_status = "pin:cooling"
 visibility = "public"
 interfaces = ["cli", "arm-pi-posix"]
-in_tree_binding = "ports/osai/catalogue.py"
+in_tree_binding = ""
+shared_binding = "ports/osai/catalogue.py"
+binding_role = "shared:catalogue probe via owner slot8"
 
 [[modules]]
 slot = 22
@@ -252,7 +262,9 @@ image = "full"
 pin_status = "pin:cooling"
 visibility = "public"
 interfaces = ["cli", "arm-pi-ide"]
-in_tree_binding = "ports/osai/catalogue.py"
+in_tree_binding = ""
+shared_binding = "ports/osai/catalogue.py"
+binding_role = "shared:catalogue probe via owner slot8"
 
 [[modules]]
 slot = 23
