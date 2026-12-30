@@ -1,18 +1,24 @@
-# Security Policy — JuniorHome (`cloudcover95`)
+# Security Policy
 
-## Local-First & Fail-Closed Posture
-- **Loopback Only:** All local services, RPC bridges, and userspace hooks bind strictly to `127.0.0.1`. External interface binds are prohibited.
-- **Zero Untrusted Remote Execution:** Automatic weight downloads (`model_pull: false`), piped remote scripts, and `docker.sock` mounts are disabled across all tiers (`T0`–`T3`).
-- **Locked Runtime Flags:** `mint: false`, `socket: false`, `layer_one: false`, `ue5_launch: false`, `ml_kem: false`, `rate: 0.05`, `pool: held`.
-- **Cryptographic Receipts:** State transitions require real 6-vote Flagstaff AND verification and canonical `sha256(prev || pack || text)[:16]` structured close receipts (`goldend-osai-omega/1`).
-- **Air-Gap Isolation:** Private LLC directories and credentials are never read, staged, or committed.
+SPDX-License-Identifier: MIT
 
-## Verification
-Run the deterministic local verification gate before committing or merging:
+## Posture
 
-```bash
-make gate
-```
+- Loopback only: services bind `127.0.0.1`. Binding
+  `0.0.0.0` is rejected by protocol invariant.
+- `docker.sock` access is rejected; no Docker default.
+- Hard flags stay false: `mint`, `socket`, `fetch`,
+  `model_pull`, `ue5_launch`, `ml_kem`, `train`.
+- Secrets never enter the tree: the local pre-commit
+  hook (`scripts/hooks/pre-commit`, enabled via
+  `scripts/setup_hooks.sh`) scans staged files for
+  credential patterns before every commit.
+- Air-gapped areas (`01_Legal/`, `02_Assets/`,
+  `Financial/`) are out of scope for tooling traversal.
 
-## Reporting Issues
-Report security or invariant concerns directly to JuniorCloud LLC (`cloudcover95`) via GitHub private vulnerability reporting on `github.com/cloudcover95/JuniorHome`.
+## Reporting
+
+Report vulnerabilities through GitHub's private
+vulnerability reporting on this repository
+(Security -> Report a vulnerability). No public issues
+for security reports.

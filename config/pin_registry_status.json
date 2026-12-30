@@ -1,0 +1,9 @@
+{
+  "protocol": "goldend-osai-omega/1",
+  "registry_sha256": "9259ca95954bf7d513d8207dac30f6f1a2dc8ad743d90d33938237ff96f8446d",
+  "commit": "53756bec6cffbbac1388b1a8341c4a01028e4f03",
+  "slots": 28,
+  "pin_live": 22,
+  "gate": "alignment_audit121 aligned",
+  "gate_date": "2026-12-30"
+}
