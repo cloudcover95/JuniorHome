@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tritpack"
+version = "1.3.0"
+description = "Standalone trit-pack compiler engine: I2_S gaia/MS, junior_absmean, base243, BITCOS, CSR, scorer 11dot-9ham"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+tritpack = "tritpack.cli:main"
+
+[tool.setuptools]
+packages = ["tritpack"]
