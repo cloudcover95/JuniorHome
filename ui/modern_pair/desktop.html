@@ -41,7 +41,7 @@ registry modules with plane filter and search, all JuniorMCE rails
 (filters, temporals, actives, packers, converters, harness/MCP,
 pipelines/GEP, receipts), an A–Z sub-index, per-module status
 buttons, and a command palette (<kbd>Ctrl</kbd>+<kbd>K</kbd>;
-tabs also on <kbd>Alt</kbd>+<kbd>1/2/3/4</kbd>). Adroit-equal: MIT,
+tabs also on <kbd>Alt</kbd>+<kbd>1/2/3/4/5</kbd>). Adroit-equal: MIT,
 no account, no cloud, no telemetry, peer operator.</p>
 <button id="cmdk" class="jc-btn">Command palette (Ctrl+K)</button>
 <nav role="tablist" aria-label="Desktop sections">
@@ -49,6 +49,7 @@ no account, no cloud, no telemetry, peer operator.</p>
   <button data-tab="rails" aria-selected="false">JuniorMCE Rails</button>
   <button data-tab="index" aria-selected="false">Sub-index</button>
   <button data-tab="deck" aria-selected="false">Deck</button>
+  <button data-tab="models" aria-selected="false">Local Models</button>
 </nav>
 <section id="modules">
   <label>Plane
@@ -71,6 +72,28 @@ no account, no cloud, no telemetry, peer operator.</p>
   </nav>
   <div id="deckhost"></div>
 </section>
+<section id="models" hidden>
+  <h2>Local model array</h2>
+<p>Schematic (uploaded 2026-12-30, JuniorLLM // Local AGI
+Transformer Architecture, 32x16 UHD blueprint) is a design
+document:: Stage 01-05 ternary transformer
+design. Claims on it (footprint, latency) are labelled unverified
+in the model cards below; the JuniorLLM overlay itself is absent
+and never invented.</p>
+  <div class="grid" id="models-grid"></div>
+  <h2>Injections</h2>
+  <ul id="injections"></ul>
+  <h2>Data streams</h2>
+  <ul id="streams"></ul>
+  <h2>Admin controls</h2>
+  <p>Hard flags are shown locked: they flip only through a goldend
+  Flagstaff receipt, never from this panel. Panel controls below
+  act on this UI only.</p>
+  <div id="admin-flags"></div>
+  <p><button class="jc-btn" onclick="location.reload()">Refresh panel</button>
+  <button class="jc-btn" id="admin-seal">Show last pack seal</button></p>
+  <p id="seal-out" aria-live="polite"></p>
+</section>
 <p><a href="architecture.html">Open the architecture page (page 1 of 2)</a></p>
 </main>
 <div id="palette" role="dialog" aria-label="Command palette">
@@ -81,6 +104,7 @@ no account, no cloud, no telemetry, peer operator.</p>
 <script src="options.js"></script>
 <script src="settings.js"></script>
 <script src="rails.js"></script>
+<script src="models.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

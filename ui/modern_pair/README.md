@@ -47,3 +47,14 @@ GPIO 0-29 map, ADC knob assignments, mux/DMA facts, all flags
 false, package unsynced). Architecture page embeds the Geode
 schematic in its L3 section. Alt+4 opens the Deck tab; three new
 palette commands jump to each sub-layer.
+
+## Local Models tab (2026-12-30)
+Fifth tab (Alt+5): local model array (JuniorLLM-Trit-3B blueprint
+schematic committed under assets/, BitNet 4B config, measured STE
+small model, JEPA lambda0.5 candidate — every figure labelled
+blueprint/reported/measured/candidate), injections list (Tracks
+A/B/C, SceneForge generator injection, GEP channels, Skill-Pin
+router), data streams (corpus5445, candidate6097, WikiText shard
+status, finance lake, Drive packs), and an admin panel whose hard
+flags are shown locked (goldend Flagstaff receipt only) with
+UI-only controls and the last pack seal readout.

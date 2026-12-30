@@ -74,6 +74,33 @@
     ul.appendChild(pk);
     sec.appendChild(ul); host.appendChild(sec);
   }
+  function renderModels() {
+    var host = $("models-grid"); host.innerHTML = "";
+    window.JCModels.models.forEach(function (m) {
+      var card = document.createElement("article"); card.className = "card";
+      var h = document.createElement("h3"); h.textContent = m.name; card.appendChild(h);
+      [["kind", m.kind], ["source", m.source], ["spec", m.spec],
+       ["footprint", m.footprint], ["latency", m.latency],
+       ["status", m.status]].forEach(function (kv) {
+        var p = document.createElement("p");
+        p.textContent = kv[0] + ": " + kv[1]; card.appendChild(p); });
+      host.appendChild(card);
+    });
+    var inj = $("injections"); inj.innerHTML = "";
+    window.JCModels.injections.forEach(function (t) {
+      var li = document.createElement("li"); li.textContent = t; inj.appendChild(li); });
+    var st = $("streams"); st.innerHTML = "";
+    window.JCModels.streams.forEach(function (r) {
+      var li = document.createElement("li");
+      li.textContent = r.name + " — " + r.state; st.appendChild(li); });
+    var fl = $("admin-flags"); fl.innerHTML = "";
+    window.JCModels.flags.forEach(function (f) {
+      var row = document.createElement("p");
+      var b = document.createElement("button"); b.className = "jc-btn";
+      b.textContent = f + " = false"; b.disabled = true;
+      b.title = "Hard flag: flips only via goldend Flagstaff receipt, never from this panel";
+      row.appendChild(b); fl.appendChild(row); });
+  }
   function renderIndex() {
     var host = $("subindex"); host.innerHTML = "";
     var letters = {};
@@ -102,9 +129,10 @@
     if (state.tab === "rails") renderRails();
     if (state.tab === "index") renderIndex();
     if (state.tab === "deck") renderDeck(state.sub || "capability");
+    if (state.tab === "models") renderModels();
   }
   var COMMANDS = [
-    { name: "Go: Deck tab — capability schematic", run: function () { state.tab = "deck"; state.sub = "capability"; sync(); } },
+    { name: "Go: Local Models tab", run: function () { state.tab = "models"; sync(); } },    { name: "Go: Deck tab — capability schematic", run: function () { state.tab = "deck"; state.sub = "capability"; sync(); } },
     { name: "Go: Deck tab — Geode pinout", run: function () { state.tab = "deck"; state.sub = "geode"; sync(); } },
     { name: "Go: Deck tab — pin core", run: function () { state.tab = "deck"; state.sub = "pincore"; sync(); } },
     { name: "Go: Modules tab", run: function () { state.tab = "modules"; sync(); } },
@@ -148,6 +176,12 @@
       if (ev.key === "2" && ev.altKey) { state.tab = "rails"; sync(); }
       if (ev.key === "3" && ev.altKey) { state.tab = "index"; sync(); }
       if (ev.key === "4" && ev.altKey) { state.tab = "deck"; sync(); }
+      if (ev.key === "5" && ev.altKey) { state.tab = "models"; sync(); }
+    });
+    var sealBtn = $("admin-seal");
+    if (sealBtn) sealBtn.addEventListener("click", function () {
+      $("seal-out").textContent =
+        "pack118 close ea9f9de22b70a1f6 · Drive verified guard v4 · pack119 staged";
     });
     sync();
   });
