@@ -41,7 +41,7 @@ registry modules with plane filter and search, all JuniorMCE rails
 (filters, temporals, actives, packers, converters, harness/MCP,
 pipelines/GEP, receipts), an A–Z sub-index, per-module status
 buttons, and a command palette (<kbd>Ctrl</kbd>+<kbd>K</kbd>;
-tabs also on <kbd>Alt</kbd>+<kbd>1/2/3/4/5</kbd>). Adroit-equal: MIT,
+tabs also on <kbd>Alt</kbd>+<kbd>1/2/3/4/5/6</kbd>). Adroit-equal: MIT,
 no account, no cloud, no telemetry, peer operator.</p>
 <button id="cmdk" class="jc-btn">Command palette (Ctrl+K)</button>
 <nav role="tablist" aria-label="Desktop sections">
@@ -50,6 +50,7 @@ no account, no cloud, no telemetry, peer operator.</p>
   <button data-tab="index" aria-selected="false">Sub-index</button>
   <button data-tab="deck" aria-selected="false">Deck</button>
   <button data-tab="models" aria-selected="false">Local Models</button>
+  <button data-tab="links" aria-selected="false">MCP / Links / Ports</button>
 </nav>
 <section id="modules">
   <label>Plane
@@ -94,6 +95,17 @@ and never invented.</p>
   <button class="jc-btn" id="admin-seal">Show last pack seal</button></p>
   <p id="seal-out" aria-live="polite"></p>
 </section>
+<section id="links" hidden>
+  <h2>JuniorHome MCP x JuniorMCE surfaces</h2>
+  <ul id="mcp-list"></ul>
+  <h2>Module linking (admin)</h2>
+  <p>Link toggles are admin-side UI state for this panel (stored
+  locally); the underlying GEP links change only through goldend
+  receipts.</p>
+  <div id="link-list"></div>
+  <h2>Numeric ports</h2>
+  <div class="grid" id="port-list"></div>
+</section>
 <p><a href="architecture.html">Open the architecture page (page 1 of 2)</a></p>
 </main>
 <div id="palette" role="dialog" aria-label="Command palette">
@@ -105,6 +117,7 @@ and never invented.</p>
 <script src="settings.js"></script>
 <script src="rails.js"></script>
 <script src="models.js"></script>
+<script src="links.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

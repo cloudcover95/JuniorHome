@@ -58,3 +58,12 @@ router), data streams (corpus5445, candidate6097, WikiText shard
 status, finance lake, Drive packs), and an admin panel whose hard
 flags are shown locked (goldend Flagstaff receipt only) with
 UI-only controls and the last pack seal readout.
+
+## MCP / Links / Ports tab (2026-12-30)
+Sixth tab (Alt+6): JuniorHome MCP x JuniorMCE surfaces (JuniorMCE
+stdio, trit MCP tools with the sqlite3.h skip labelled,
+github-mcp-server path drift, 2026-07-28 automation gate),
+module linking admin (8 GEP/receipt links with local UI toggles;
+underlying links change only via goldend receipts), and numeric
+ports (I2_S, base243, F16 comparison surface, F32 scale side,
+INT8 accumulator bypass, BITCOS/CSR) with bits/use/rule each.

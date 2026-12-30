@@ -101,6 +101,35 @@
       b.title = "Hard flag: flips only via goldend Flagstaff receipt, never from this panel";
       row.appendChild(b); fl.appendChild(row); });
   }
+  function renderLinks() {
+    var mcp = $("mcp-list"); mcp.innerHTML = "";
+    window.JCLinks.mcp.forEach(function (m) {
+      var li = document.createElement("li");
+      li.textContent = m.name + " — " + m.scope + " · " + m.state; mcp.appendChild(li); });
+    var lk = $("link-list"); lk.innerHTML = "";
+    var saved = {};
+    try { saved = JSON.parse(localStorage.getItem("jc-links-v1") || "{}"); } catch (e) {}
+    window.JCLinks.links.forEach(function (L, i) {
+      var row = document.createElement("p");
+      var b = document.createElement("button"); b.className = "jc-btn";
+      var on = saved[i] !== false;
+      b.textContent = (on ? "linked " : "unlinked ") + L.from + " -> " + L.to;
+      b.setAttribute("aria-pressed", String(on));
+      b.addEventListener("click", function () {
+        saved[i] = !(saved[i] !== false);
+        localStorage.setItem("jc-links-v1", JSON.stringify(saved)); renderLinks(); });
+      row.appendChild(b);
+      var span = document.createElement("span");
+      span.textContent = " via " + L.via; row.appendChild(span); lk.appendChild(row); });
+    var pt = $("port-list"); pt.innerHTML = "";
+    window.JCLinks.ports.forEach(function (P) {
+      var card = document.createElement("article"); card.className = "card";
+      var h = document.createElement("h3"); h.textContent = P.name; card.appendChild(h);
+      [["bits", P.bits], ["use", P.use], ["rule", P.rule]].forEach(function (kv) {
+        var pp = document.createElement("p"); pp.textContent = kv[0] + ": " + kv[1];
+        card.appendChild(pp); });
+      pt.appendChild(card); });
+  }
   function renderIndex() {
     var host = $("subindex"); host.innerHTML = "";
     var letters = {};
@@ -130,9 +159,11 @@
     if (state.tab === "index") renderIndex();
     if (state.tab === "deck") renderDeck(state.sub || "capability");
     if (state.tab === "models") renderModels();
+    if (state.tab === "links") renderLinks();
   }
   var COMMANDS = [
-    { name: "Go: Local Models tab", run: function () { state.tab = "models"; sync(); } },    { name: "Go: Deck tab — capability schematic", run: function () { state.tab = "deck"; state.sub = "capability"; sync(); } },
+    { name: "Go: Local Models tab", run: function () { state.tab = "models"; sync(); } },
+    { name: "Go: MCP / Linking / Ports tab", run: function () { state.tab = "links"; sync(); } },    { name: "Go: Deck tab — capability schematic", run: function () { state.tab = "deck"; state.sub = "capability"; sync(); } },
     { name: "Go: Deck tab — Geode pinout", run: function () { state.tab = "deck"; state.sub = "geode"; sync(); } },
     { name: "Go: Deck tab — pin core", run: function () { state.tab = "deck"; state.sub = "pincore"; sync(); } },
     { name: "Go: Modules tab", run: function () { state.tab = "modules"; sync(); } },
@@ -177,6 +208,7 @@
       if (ev.key === "3" && ev.altKey) { state.tab = "index"; sync(); }
       if (ev.key === "4" && ev.altKey) { state.tab = "deck"; sync(); }
       if (ev.key === "5" && ev.altKey) { state.tab = "models"; sync(); }
+      if (ev.key === "6" && ev.altKey) { state.tab = "links"; sync(); }
     });
     var sealBtn = $("admin-seal");
     if (sealBtn) sealBtn.addEventListener("click", function () {
