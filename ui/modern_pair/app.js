@@ -254,6 +254,10 @@
       row.appendChild(b);
       var span = document.createElement("span");
       span.textContent = " via " + L.via; row.appendChild(span); lk.appendChild(row); });
+    var bs = $("base-list"); if (bs) { bs.innerHTML = "";
+      window.JCLinks.bases.forEach(function (B) {
+        var li = document.createElement("li");
+        li.textContent = B.name + " - " + B.kind + " - " + B.note; bs.appendChild(li); }); }
     var pt = $("port-list"); pt.innerHTML = "";
     window.JCLinks.ports.forEach(function (P) {
       var card = document.createElement("article"); card.className = "card";

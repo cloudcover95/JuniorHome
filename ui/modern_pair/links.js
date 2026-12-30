@@ -36,8 +36,21 @@
     { name: "INT8 bypass", bits: "8-bit int accumulator",
       use: "Stage 03 FP16/INT8 accumulator bypass (schematic)",
       rule: "blueprint surface — bypass only, weights stay ternary" },
+    { name: "F64 port", bits: "64-bit float",
+      use: "audit/reference only (parity proofs, offline reconciliation)",
+      rule: "never in the scoring path; results re-derived in integer trit math" },
+    { name: "Base dims", bits: "dim64 canonical route space",
+      use: "route keys 11*dot - 9*ham at dim64; stellation views fold to dim64",
+      rule: "other dims are views, never separate scoring spaces" },
     { name: "BITCOS/CSR ports", bits: "bitmap+signs / sparse positions",
       use: "block-box winners on sparse blocks (19/20 csr on seeded sparse)",
       rule: "per-block argmin by exact byte cost, never by scoring key" }];
-  w.JCLinks = { mcp: MCP, links: LINKS, ports: PORTS };
+  var BASES = [
+    { name: "osai", kind: "base core", note: "protocol core goldend-osai-omega/1 - gates + Flagstaff; not a slot" },
+    { name: "junioros", kind: "base core", note: "OS plane base; slot held by JuniorHome" },
+    { name: "juniorstonefield", kind: "component", note: "StoneField 12x8 cold anchor inside SceneForge/Omega" },
+    { name: "juniorastra", kind: "web3node inference", note: "terrain -> StoneField binning; usgs_fetch=false; probe-only" },
+    { name: "juniornavmesh", kind: "web3node inference", note: "deterministic BFS pathing over trit cost grid; probe-only" },
+    { name: "juniorxr", kind: "web3node inference", note: "sensing frames -> junior_absmean trit filter; probe-only" }];
+  w.JCLinks = { mcp: MCP, links: LINKS, ports: PORTS, bases: BASES };
 })(window);
