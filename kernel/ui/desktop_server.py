@@ -46,6 +46,37 @@ from typing import Any, Dict, List, Optional
 from urllib.parse import parse_qs, urlparse
 
 HERE = Path(__file__).resolve()
+MODULE_STATUS120 = {
+    "juniorhome": {"slot": 1, "name": "JuniorHome", "plane": "os", "pin": "live"},
+    "bitnet-mlx": {"slot": 2, "name": "BitNet-mlx", "plane": "os", "pin": "live"},
+    "frameforge2d": {"slot": 3, "name": "FrameForge2D", "plane": "media", "pin": "live"},
+    "juniorcoach": {"slot": 4, "name": "JuniorCoach", "plane": "notes", "pin": "live"},
+    "juniormemsys": {"slot": 5, "name": "JuniorMemSys", "plane": "vault", "pin": "live"},
+    "juniorfetch": {"slot": 6, "name": "JuniorFetch", "plane": "os", "pin": "live"},
+    "junioromega": {"slot": 7, "name": "JuniorOmega", "plane": "os", "pin": "live"},
+    "juniorengrtools": {"slot": 8, "name": "JuniorEngrTools", "plane": "cad", "pin": "live"},
+    "juniorclimbs": {"slot": 9, "name": "JuniorClimbs", "plane": "notes", "pin": "live"},
+    "juniorstock": {"slot": 10, "name": "JuniorStock", "plane": "stock", "pin": "live"},
+    "juniorquant": {"slot": 11, "name": "JuniorQuant", "plane": "stock", "pin": "live"},
+    "stocksnode": {"slot": 12, "name": "stocksnode", "plane": "stock", "pin": "live"},
+    "web3node": {"slot": 13, "name": "web3node", "plane": "os", "pin": "live"},
+    "juniorsol": {"slot": 14, "name": "JuniorSOL", "plane": "stock", "pin": "live"},
+    "agi_sdk": {"slot": 15, "name": "AGI_SDK", "plane": "os", "pin": "live"},
+    "junioragi_sdk": {"slot": 16, "name": "JuniorAGI_SDK", "plane": "os", "pin": "live"},
+    "juniordrive": {"slot": 17, "name": "JuniorDrive", "plane": "os", "pin": "live"},
+    "crispy-mouse": {"slot": 18, "name": "crispy-mouse", "plane": "media", "pin": "probe-only"},
+    "juniorpoker": {"slot": 19, "name": "JuniorPoker", "plane": "notes", "pin": "live"},
+    "juniorpython-suite": {"slot": 20, "name": "JuniorPython-Suite", "plane": "os", "pin": "live"},
+    "juniorpipython": {"slot": 21, "name": "JuniorPiPython", "plane": "os", "pin": "cooling"},
+    "juniorpithon": {"slot": 22, "name": "JuniorPiThon", "plane": "os", "pin": "cooling"},
+    "frameforge": {"slot": 23, "name": "FrameForge", "plane": "media", "pin": "gated"},
+    "juniorcloud": {"slot": 24, "name": "JuniorCloud", "plane": "os", "pin": "profile"},
+    "juniorsolana": {"slot": 25, "name": "JuniorSolana", "plane": "stock", "pin": "archived"},
+    "juniorland": {"slot": 26, "name": "JuniorLand", "plane": "os", "pin": "live"},
+    "juniorsea": {"slot": 27, "name": "JuniorSea", "plane": "os", "pin": "live"},
+    "goldend": {"slot": 28, "name": "goldend", "plane": "os", "pin": "live"},
+}
+
 REPO_ROOT = HERE.parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
@@ -2638,37 +2669,6 @@ def make_handler(bound_port_box: Dict[str, int]):
             self.close_connection = True
             self._send_json(verdict["status"], {"error": verdict["reason"], "guard": "loopback_guard"})
             return False
-
-MODULE_STATUS120 = {
-    "juniorhome": {"slot": 1, "name": "JuniorHome", "plane": "os", "pin": "live"},
-    "bitnet-mlx": {"slot": 2, "name": "BitNet-mlx", "plane": "os", "pin": "live"},
-    "frameforge2d": {"slot": 3, "name": "FrameForge2D", "plane": "media", "pin": "live"},
-    "juniorcoach": {"slot": 4, "name": "JuniorCoach", "plane": "notes", "pin": "live"},
-    "juniormemsys": {"slot": 5, "name": "JuniorMemSys", "plane": "vault", "pin": "live"},
-    "juniorfetch": {"slot": 6, "name": "JuniorFetch", "plane": "os", "pin": "live"},
-    "junioromega": {"slot": 7, "name": "JuniorOmega", "plane": "os", "pin": "live"},
-    "juniorengrtools": {"slot": 8, "name": "JuniorEngrTools", "plane": "cad", "pin": "live"},
-    "juniorclimbs": {"slot": 9, "name": "JuniorClimbs", "plane": "notes", "pin": "live"},
-    "juniorstock": {"slot": 10, "name": "JuniorStock", "plane": "stock", "pin": "live"},
-    "juniorquant": {"slot": 11, "name": "JuniorQuant", "plane": "stock", "pin": "live"},
-    "stocksnode": {"slot": 12, "name": "stocksnode", "plane": "stock", "pin": "live"},
-    "web3node": {"slot": 13, "name": "web3node", "plane": "os", "pin": "live"},
-    "juniorsol": {"slot": 14, "name": "JuniorSOL", "plane": "stock", "pin": "live"},
-    "agi_sdk": {"slot": 15, "name": "AGI_SDK", "plane": "os", "pin": "live"},
-    "junioragi_sdk": {"slot": 16, "name": "JuniorAGI_SDK", "plane": "os", "pin": "live"},
-    "juniordrive": {"slot": 17, "name": "JuniorDrive", "plane": "os", "pin": "live"},
-    "crispy-mouse": {"slot": 18, "name": "crispy-mouse", "plane": "media", "pin": "probe-only"},
-    "juniorpoker": {"slot": 19, "name": "JuniorPoker", "plane": "notes", "pin": "live"},
-    "juniorpython-suite": {"slot": 20, "name": "JuniorPython-Suite", "plane": "os", "pin": "live"},
-    "juniorpipython": {"slot": 21, "name": "JuniorPiPython", "plane": "os", "pin": "cooling"},
-    "juniorpithon": {"slot": 22, "name": "JuniorPiThon", "plane": "os", "pin": "cooling"},
-    "frameforge": {"slot": 23, "name": "FrameForge", "plane": "media", "pin": "gated"},
-    "juniorcloud": {"slot": 24, "name": "JuniorCloud", "plane": "os", "pin": "profile"},
-    "juniorsolana": {"slot": 25, "name": "JuniorSolana", "plane": "stock", "pin": "archived"},
-    "juniorland": {"slot": 26, "name": "JuniorLand", "plane": "os", "pin": "live"},
-    "juniorsea": {"slot": 27, "name": "JuniorSea", "plane": "os", "pin": "live"},
-    "goldend": {"slot": 28, "name": "goldend", "plane": "os", "pin": "live"},
-}
 
         def _module_status(self, slug):
             m = MODULE_STATUS120.get(slug)
