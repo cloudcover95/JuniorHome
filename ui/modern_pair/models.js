@@ -45,6 +45,17 @@
     { name: "Drive packs stream", state: "packs95-118 verified; pack119 staged" }];
   var FLAGS = ["mint", "socket", "fetch", "model_pull", "ue5_launch",
                "ml_kem", "train"];
+  var OVERLAY = {
+    name: "JuniorLLM companion overlay", slot: "None",
+    state: "absent",
+    placement: "spec goldend overlay121 / mount JuniorHome runtime / artifact private JuniorLLM repo (absent, never packed, model_pull=false)",
+    entries: [],
+    mount_votes: ["manifest_complete", "hashes_verified",
+      "plane_private", "no_pull_required",
+      "portal_registerable", "operator_present"],
+    mcp_tools: ["overlay_status (read)", "overlay_verify (read)"],
+    mount_via: "local admin only — never an MCP write (JuniorMCE read-only by construction)",
+    portal: "Track A registration only when mounted AND a host loader is supplied; otherwise deterministic fallback, no silent cross-fallback" };
   w.JCModels = { models: MODELS, injections: INJECTIONS,
-                 streams: STREAMS, flags: FLAGS };
+                 streams: STREAMS, flags: FLAGS, overlay: OVERLAY };
 })(window);

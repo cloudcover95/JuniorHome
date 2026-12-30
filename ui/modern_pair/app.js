@@ -93,6 +93,26 @@
     window.JCModels.streams.forEach(function (r) {
       var li = document.createElement("li");
       li.textContent = r.name + " — " + r.state; st.appendChild(li); });
+    var ov = $("overlay-panel"); ov.innerHTML = "";
+    var O = window.JCModels.overlay;
+    [["state", O.state], ["slot", O.slot],
+     ["placement", O.placement], ["portal", O.portal],
+     ["mount via", O.mount_via]].forEach(function (kv) {
+      var p = document.createElement("p");
+      p.textContent = kv[0] + ": " + kv[1]; ov.appendChild(p); });
+    var vt = document.createElement("p");
+    vt.textContent = "mount votes (Flagstaff 6-vote AND, all required):";
+    ov.appendChild(vt);
+    O.mount_votes.forEach(function (v) {
+      var row = document.createElement("p");
+      var b = document.createElement("button"); b.className = "jc-btn";
+      b.textContent = v; b.disabled = true;
+      b.title = "Admin mount executes in the local JuniorHome runtime (goldend overlay121), never from this static panel";
+      row.appendChild(b); ov.appendChild(row); });
+    var mt = document.createElement("p");
+    mt.textContent = "MCP tools: " + O.mcp_tools.join(", ") +
+      " — write tools: none";
+    ov.appendChild(mt);
     var fl = $("admin-flags"); fl.innerHTML = "";
     window.JCModels.flags.forEach(function (f) {
       var row = document.createElement("p");
