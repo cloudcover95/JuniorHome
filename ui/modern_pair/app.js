@@ -258,6 +258,14 @@
       window.JCLinks.bases.forEach(function (B) {
         var li = document.createElement("li");
         li.textContent = B.name + " - " + B.kind + " - " + B.note; bs.appendChild(li); }); }
+    var pu = $("purity-list"); if (pu) { pu.innerHTML = "";
+      window.JCLinks.purity.forEach(function (P) {
+        var li = document.createElement("li");
+        li.textContent = P.rule + " - " + P.state; pu.appendChild(li); }); }
+    var pp = $("pipe-list"); if (pp) { pp.innerHTML = "";
+      window.JCLinks.pipes.forEach(function (P) {
+        var li = document.createElement("li");
+        li.textContent = P.pipe + " - " + P.state; pp.appendChild(li); }); }
     var pt = $("port-list"); pt.innerHTML = "";
     window.JCLinks.ports.forEach(function (P) {
       var card = document.createElement("article"); card.className = "card";

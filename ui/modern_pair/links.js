@@ -52,5 +52,27 @@
     { name: "juniorastra", kind: "web3node inference", note: "terrain -> StoneField binning; usgs_fetch=false; probe-only" },
     { name: "juniornavmesh", kind: "web3node inference", note: "deterministic BFS pathing over trit cost grid; probe-only" },
     { name: "juniorxr", kind: "web3node inference", note: "sensing frames -> junior_absmean trit filter; probe-only" }];
-  w.JCLinks = { mcp: MCP, links: LINKS, ports: PORTS, bases: BASES };
+  var PURITY = [
+    { rule: "No unlabelled synthetic data in training or scoring",
+      state: "ENFORCED - corpus5445 audit: 5,445/5,445 records file-derived (path + sha256); 0 unlabelled synthetic (purity_gate120)" },
+    { rule: "Synthetic surfaces carry their label at the source",
+      state: "JEPA synthetic_reproduce labelled not-a-benchmark; jepa_train rows event=jepa_synthetic; GEP synthetic labelled not-a-learned-claim; seeded mocks labelled fallback" },
+    { rule: "Synthetic word in a record != synthetic record",
+      state: "88 corpus records discuss synthetic data in real source files - provenance holds on all 88" },
+    { rule: "Ledgers close-chained, schemas censused, never silently skipped",
+      state: "shard ledger chain ok; chat ledger 51 rows (50 numeric + 1 filename schema, censused); drive deployments 32/32 verified" },
+    { rule: "MCE gate is read-only",
+      state: "JuniorMCE write_tools=[]; osai/mce write_ledger=False on all calls; no MCE write path audited" },
+    { rule: "External figures are reported, never measured claims",
+      state: "Antigravity/M4 figures labelled reported-not-Phoenix-measured; watts unmeasured" }];
+  var PIPES = [
+    { pipe: "config/variant_pipes.toml", state: "MISSING - declared in mcp.toml [registry], file absent" },
+    { pipe: "per-module /api/<slug>/status", state: "MISSING 28/28 - live surface is subsystem endpoints only; module Refresh uses compiled fallback (labelled)" },
+    { pipe: "registry mcp interface", state: "declared 3/28 (JuniorHome, BitNet-mlx, JuniorCoach); GEP pipes 5 modules the registry does not declare" },
+    { pipe: "in_tree_binding omni_svd_tda.py", state: "COLLISION - binds slots 2 + 5 (legacy SVD-named engine, see SVD redundancy archive)" },
+    { pipe: "in_tree_binding ports/osai/catalogue.py", state: "SHARED - binds slots 8, 18, 19, 21, 22" },
+    { pipe: "in_tree_binding kernel/ui/envelope_parity.py", state: "SHARED - binds slots 26, 27, 28" },
+    { pipe: "companion_overlay JuniorLLM", state: "DECLARED, ABSENT - overlay slot=None, never invented" },
+    { pipe: "mcp.toml toggles (juniorosai bases)", state: "6 unslotted names; dispositions in juniorosai_base120" }];
+  w.JCLinks = { mcp: MCP, links: LINKS, ports: PORTS, bases: BASES, purity: PURITY, pipes: PIPES };
 })(window);
