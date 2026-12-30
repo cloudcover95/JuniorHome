@@ -2,10 +2,8 @@ cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
 title: "JuniorHome — local-first JuniorCloud OS hub"
 authors:
-  - family-names: "Regoli"
-    given-names: "Nicolas John"
+  - name: "JuniorCloud LLC"
     alias: "cloudcover95"
-    affiliation: "JuniorCloud LLC"
 repository-code: "https://github.com/cloudcover95/JuniorHome"
 license: MIT
 date-released: "2026-12-30"
