@@ -4,7 +4,7 @@
 """Olympus Closed-Loop AGI Swarm Runner (Land: Hephaestus x Sea: Poseidon).
 
 Cycle: Prometheus (plan) -> Hephaestus (omega dry-run CAD) || Poseidon (5-viewport + paper gate)
-       -> Athena (JEPA + Ternary TDA critic, cavity rollback on shear > 0.85) -> Themis (Flagstaff 6/6)
+       -> Athena (JEPA + Ternary TDA critic, cavity rollback on shear > 0.85) -> Chronus (Flagstaff 6/6)
 """
 from __future__ import annotations
 
@@ -103,7 +103,7 @@ def _athena_critic(plan: Dict[str, Any], land: Dict[str, Any], sea: Dict[str, An
     jepa_err = round(ham_pq(plan["z_hat"], z_obs) / 64.0, 4)
     shear = float(sea["cavity_shear"])
     passed = land["ok"] and sea["ok"] and jepa_err <= 0.60 and shear <= 0.85
-    action = "COMMIT_TO_THEMIS" if passed else ("CAVITY_QUARANTINE_ROLLBACK" if shear > 0.85 else "RETRY_PLAN")
+    action = "COMMIT_TO_CHRONUS" if passed else ("CAVITY_QUARANTINE_ROLLBACK" if shear > 0.85 else "RETRY_PLAN")
     return {
         "agent": "athena",
         "land_ok": land["ok"],
@@ -146,25 +146,25 @@ def run_olympus_cycle(
         prior_delta = float(critic["jepa_loss"])
         rounds_log.append({"round": r, "land": land, "sea": sea, "athena": critic})
         if critic["passed"]:
-            final_status = "SEALED_BY_THEMIS"
+            final_status = "SEALED_BY_CHRONUS"
             break
         if critic["action"] == "CAVITY_QUARANTINE_ROLLBACK":
             final_status = "CAVITY_QUARANTINE_ROLLBACK"
             break
 
-    themis_votes = {
+    chronus_votes = {
         "V1_loopback_policy": (BIND_HOST == "127.0.0.1") and (not FLAGS["ue5_launch"]) and (not FLAGS["ml_kem"]),
         "V2_bounded_rounds": len(rounds_log) <= max(1, min(3, int(max_rounds))),
         "V3_land_hephaestus_ok": bool(rounds_log and rounds_log[-1].get("athena", {}).get("land_ok")),
         "V4_sea_poseidon_ok": bool(rounds_log and rounds_log[-1].get("athena", {}).get("sea_ok")),
-        "V5_athena_critic_pass": final_status == "SEALED_BY_THEMIS",
+        "V5_athena_critic_pass": final_status == "SEALED_BY_CHRONUS",
         "V6_paper_only_no_live_exec": True,
     }
     elapsed_ms = (time.perf_counter() - t0) * 1000.0
     obs_hex = str(rounds_log[-1]["athena"]["observed_i2s_hex"]) if (rounds_log and "athena" in rounds_log[-1]) else "00"
     note = (
         f"receipt: olympus_swarm_runner | status={final_status} | rounds={len(rounds_log)} "
-        f"| themis={all(themis_votes.values())} | rate={RATE}"
+        f"| chronus={all(chronus_votes.values())} | rate={RATE}"
     )
     record: Dict[str, Any] = {
         "ledger": "olympus_swarm",
@@ -172,8 +172,8 @@ def run_olympus_cycle(
         "kingdoms": ["land:hephaestus", "sea:poseidon"],
         "rounds_executed": len(rounds_log),
         "status": final_status,
-        "themis_flagstaff_6_votes": themis_votes,
-        "themis_and_pass": all(themis_votes.values()),
+        "chronus_flagstaff_6_votes": chronus_votes,
+        "chronus_and_pass": all(chronus_votes.values()),
         "rounds": rounds_log,
         "bench_pipe_ms_per_note": round(elapsed_ms / max(1, len(rounds_log) * 2), 4),
         "note": note,
@@ -188,14 +188,14 @@ def run_olympus_cycle(
 def selftest() -> Dict[str, Any]:
     with tempfile.TemporaryDirectory() as td:
         rec = run_olympus_cycle(max_rounds=3, mesh_dir=Path(td), write_ledgers=True)
-    assert rec["themis_and_pass"] is True and rec["status"] == "SEALED_BY_THEMIS"
+    assert rec["chronus_and_pass"] is True and rec["status"] == "SEALED_BY_CHRONUS"
     assert rec["receipt"]["ml_kem"] is False
     return {
         "protocol": PROTOCOL,
         "selftest": "PASS",
         "status": rec["status"],
         "rounds_executed": rec["rounds_executed"],
-        "themis_and_pass": rec["themis_and_pass"],
+        "chronus_and_pass": rec["chronus_and_pass"],
         "bench_pipe_ms_per_note": rec["bench_pipe_ms_per_note"],
         "note": rec["note"],
         "close": rec["close"],
@@ -215,7 +215,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 0
     rec = run_olympus_cycle(args.recipe, args.max_rounds, args.mesh_dir, args.write_ledger)
     print(json.dumps(rec, indent=2))
-    return 0 if rec["themis_and_pass"] else 1
+    return 0 if rec["chronus_and_pass"] else 1
 
 
 if __name__ == "__main__":

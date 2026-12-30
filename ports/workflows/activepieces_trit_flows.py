@@ -57,7 +57,7 @@ QUANT_WINDOW_END_MIN = 9 * 60 + 5     # 09:05 ET
 
 def probe_activepieces_loopback(host: str = BIND_HOST, port: int = ACTIVEPIECES_PORT) -> Dict[str, Any]:
     if host not in _LOOPBACK_HOSTS:
-        raise ValueError(f"themis_veto: Activepieces probe must use loopback host, got {host}")
+        raise ValueError(f"chronus_veto: Activepieces probe must use loopback host, got {host}")
     reachable = False
     try:
         with socket.create_connection((host, port), timeout=0.25):
@@ -214,7 +214,7 @@ class ActivepiecesTritHub:
             from brain.olympus_swarm_runner import run_olympus_cycle
 
             r = run_olympus_cycle(max_rounds=2, mesh_dir=self.mesh_dir, write_ledgers=False)
-            return {"ok": bool(r["themis_and_pass"]), "status": r["status"], "close": r["close"]}
+            return {"ok": bool(r["chronus_and_pass"]), "status": r["status"], "close": r["close"]}
 
         self.pieces["piece:subagent-swarm"] = {
             "run_4b_swarm": _run_4b_sw,

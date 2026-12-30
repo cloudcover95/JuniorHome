@@ -3,7 +3,7 @@
 # Protocol: goldend-osai-omega/1
 """Bounded 5-Subagent Swarm Coordinator for 4B Local Ternary Inference.
 
-Subagents: packer -> router -> stellation_critic -> memsys_ledger -> mce_themis_gate
+Subagents: packer -> router -> stellation_critic -> memsys_ledger -> mce_chronus_gate
 Policy:    127.0.0.1 loopback, zero SVD, max_rounds=3, model_pull=False, ml_kem=False
 """
 from __future__ import annotations
@@ -155,7 +155,7 @@ def run_4b_swarm(
     elapsed_ms = (time.perf_counter() - t0) * 1000.0
     swarm_digest = hashlib.blake2b(json.dumps(rounds, sort_keys=True).encode("utf-8"), digest_size=16).hexdigest()
     is_converged = converged or (len(rounds) == 1 and bool(rounds[0]["ok"]))
-    themis_ok = bool(mce_gate["flagstaff_and_pass"]) and is_converged and all(r["ok"] for r in rounds)
+    chronus_ok = bool(mce_gate["flagstaff_and_pass"]) and is_converged and all(r["ok"] for r in rounds)
     note = (
         f"receipt: subagent_4b_swarm | rounds={len(rounds)} | converged={is_converged} "
         f"| mce_gate={mce_gate['flagstaff_and_pass']} | svd_removed=true | rate={RATE}"
@@ -166,13 +166,13 @@ def run_4b_swarm(
         "protocol": PROTOCOL,
         "bind_host": BIND_HOST,
         "model_target": "junior-inhouse-4b",
-        "subagents": ["packer", "router", "stellation_critic", "memsys_ledger", "mce_themis_gate"],
+        "subagents": ["packer", "router", "stellation_critic", "memsys_ledger", "mce_chronus_gate"],
         "svd_removed": True,
         "model_pull": False,
         "rounds_executed": len(rounds),
         "converged": is_converged,
-        "mce_themis_gate_ok": bool(mce_gate["flagstaff_and_pass"]),
-        "ok": themis_ok,
+        "mce_chronus_gate_ok": bool(mce_gate["flagstaff_and_pass"]),
+        "ok": chronus_ok,
         "swarm_digest_blake2b": swarm_digest,
         "rounds": rounds,
         "bench_pipe_ms_per_note": round(elapsed_ms / max(1, len(rounds)), 4),
@@ -189,7 +189,7 @@ def selftest() -> Dict[str, Any]:
     with tempfile.TemporaryDirectory() as td:
         rec = run_4b_swarm("4B local tri-pack swarm selftest", prefer="fallback", max_rounds=3, mesh_dir=Path(td), write_ledger=True)
     assert rec["ok"] is True and rec["converged"] is True
-    assert rec["mce_themis_gate_ok"] is True and rec["model_pull"] is False
+    assert rec["mce_chronus_gate_ok"] is True and rec["model_pull"] is False
     assert rec["receipt"]["ml_kem"] is False
     return {
         "protocol": PROTOCOL,
@@ -197,7 +197,7 @@ def selftest() -> Dict[str, Any]:
         "subagents": rec["subagents"],
         "rounds_executed": rec["rounds_executed"],
         "converged": rec["converged"],
-        "mce_themis_gate_ok": rec["mce_themis_gate_ok"],
+        "mce_chronus_gate_ok": rec["mce_chronus_gate_ok"],
         "bench_pipe_ms_per_note": rec["bench_pipe_ms_per_note"],
         "note": rec["note"],
         "close": rec["close"],

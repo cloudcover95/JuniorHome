@@ -82,7 +82,7 @@ def probe_temporal_loopback(
 ) -> Dict[str, Any]:
     """Probe optional self-hosted MIT Temporal server strictly on loopback."""
     if host not in _LOOPBACK_HOSTS:
-        raise ValueError(f"themis_veto: Temporal probe must use loopback host, got {host}")
+        raise ValueError(f"chronus_veto: Temporal probe must use loopback host, got {host}")
     grpc_up = _check_tcp(host, grpc_port)
     ui_up = _check_tcp(host, ui_port)
     return {
@@ -560,7 +560,7 @@ def build_olympus_steps(mesh_dir: Path) -> List[ActivitySpec]:
     def _athena(ctx: Dict[str, Any]) -> Dict[str, Any]:
         return {"ok": bool(ctx["results"]["hephaestus_omega_cad"]["ok"] and ctx["results"]["poseidon_5viewport_quant"]["ok"])}
 
-    def _themis(ctx: Dict[str, Any]) -> Dict[str, Any]:
+    def _chronus(ctx: Dict[str, Any]) -> Dict[str, Any]:
         return {"ok": bool(ctx["results"]["athena_jepa_critic"]["ok"]), "sealed": True}
 
     return [
@@ -568,7 +568,7 @@ def build_olympus_steps(mesh_dir: Path) -> List[ActivitySpec]:
         ActivitySpec("hephaestus_omega_cad", _land),
         ActivitySpec("poseidon_5viewport_quant", _sea),
         ActivitySpec("athena_jepa_critic", _athena),
-        ActivitySpec("themis_flagstaff_seal", _themis),
+        ActivitySpec("chronus_flagstaff_seal", _chronus),
     ]
 
 

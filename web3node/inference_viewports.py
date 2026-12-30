@@ -207,7 +207,7 @@ def compute_web3node_viewports(
             "protocol": PROTOCOL,
             "ok": False,
             "svd_removed": True,
-            "veto_reason": "themis_veto: SVD removed across all Web3Node viewport paths",
+            "veto_reason": "chronus_veto: SVD removed across all Web3Node viewport paths",
             "ml_kem": False,
         }
         veto["receipt"] = seal_hashlib(veto)
@@ -412,7 +412,7 @@ def selftest() -> Dict[str, Any]:
     assert frame["rotations"]["float_stellation_exception"]["scope"] == FLOAT_EXCEPTION_SCOPE
 
     veto = compute_web3node_viewports(sig, request_svd=True)
-    assert veto["ok"] is False and "themis_veto" in veto["veto_reason"]
+    assert veto["ok"] is False and "chronus_veto" in veto["veto_reason"]
 
     note = (
         f"receipt: inference_viewports selftest | viewports=5 | svd_removed=true "

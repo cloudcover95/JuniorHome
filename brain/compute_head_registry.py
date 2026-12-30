@@ -73,9 +73,9 @@ def load_head_registry(config_path: Path = DEFAULT_CONFIG) -> Dict[str, Any]:
     except ModuleNotFoundError:
         data = _parse_toml_stdlib_fallback(raw_text)
     if data.get("svd_policy") != "removed":
-        raise ValueError("themis_veto: compute_heads.toml must declare svd_policy = 'removed'")
+        raise ValueError("chronus_veto: compute_heads.toml must declare svd_policy = 'removed'")
     if data.get("bind_host") != "127.0.0.1":
-        raise ValueError("themis_veto: compute_heads.toml must bind strictly to 127.0.0.1")
+        raise ValueError("chronus_veto: compute_heads.toml must bind strictly to 127.0.0.1")
     return data
 
 
@@ -86,7 +86,7 @@ def resolve_head_for_task(
     config_path: Path = DEFAULT_CONFIG,
 ) -> Dict[str, Any]:
     if requested_svd:
-        return {"ok": False, "error": "themis_veto: SVD removed; pure trit-pack scoring only"}
+        return {"ok": False, "error": "chronus_veto: SVD removed; pure trit-pack scoring only"}
     if governor_state not in GOV_RANK:
         return {"ok": False, "error": f"unknown_governor_state: {governor_state}"}
 

@@ -60,7 +60,7 @@ LEDGER_REGISTRY: Dict[str, Dict[str, str]] = {
     "brain_activity_ledger.jsonl":     {"kingdom": "Land/Chronos",        "runtime": "notes", "folder": "01_Brain_Activity"},
     "web3node_gravity_ledger.jsonl":   {"kingdom": "Sea/Poseidon",        "runtime": "vault", "folder": "02_Web3Node_Gravity"},
     "quant_brain_vault.jsonl":         {"kingdom": "Land/Mnemosyne",      "runtime": "vault", "folder": "03_Quant_Brain_Vault"},
-    "agi_decision_ledger.jsonl":       {"kingdom": "Land/Themis",         "runtime": "os",    "folder": "04_AGI_Decisions"},
+    "agi_decision_ledger.jsonl":       {"kingdom": "Land/Chronus",         "runtime": "os",    "folder": "04_AGI_Decisions"},
     "juniorstock_paper_gate.jsonl":    {"kingdom": "Sea/Poseidon",        "runtime": "stock", "folder": "05_JuniorStock_Paper"},
     "hephaestus_cad_ledger.jsonl":     {"kingdom": "Land/Hephaestus",     "runtime": "cad",   "folder": "06_Hephaestus_CAD"},
     "olympus_swarm_ledger.jsonl":      {"kingdom": "LandxSea/Olympus",    "runtime": "os",    "folder": "07_Olympus_Swarms"},

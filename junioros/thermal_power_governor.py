@@ -110,7 +110,7 @@ def assert_safe_wired_device(device_ref: str) -> str:
     low = device_ref.strip().lower()
     for bad in _FORBIDDEN_DEV_SUBSTRINGS:
         if bad in low:
-            raise ValueError(f"themis_veto: forbidden device path rejected: {device_ref}")
+            raise ValueError(f"chronus_veto: forbidden device path rejected: {device_ref}")
     return device_ref.strip()
 
 

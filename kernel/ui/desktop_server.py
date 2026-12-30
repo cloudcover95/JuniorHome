@@ -458,7 +458,7 @@ def synthesize_sandbox_response(prompt: str) -> Dict[str, Any]:
                 "subagents": sw["subagents"],
                 "rounds_executed": sw["rounds_executed"],
                 "converged": sw["converged"],
-                "mce_themis_gate_ok": sw["mce_themis_gate_ok"],
+                "mce_chronus_gate_ok": sw["mce_chronus_gate_ok"],
                 "close": sw["close"],
             },
             indent=2,

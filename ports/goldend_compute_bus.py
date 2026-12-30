@@ -744,7 +744,7 @@ def selftest() -> Dict[str, Any]:
         bad_cross = bus.dispatch(
             runtime="vault",
             kingdom="Sea/Poseidon",
-            target_kingdom="Land/Themis",
+            target_kingdom="Land/Chronus",
             mce_bridge_mediated=False,
             signal="illegal direct sea to land write",
         )

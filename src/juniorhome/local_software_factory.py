@@ -9,7 +9,7 @@ Routes tasks deterministically across:
 - Frontier Architect (Antigravity Carbon / Neon + Safety Portal check)
 - Local Ternary Execution (BitNet-mlx / 4B 5-Subagent Swarm / C11 junior_trit_mcpd)
 - Olympus Land x Sea Research & CAD/Viewport Swarm (`brain.olympus_swarm_runner`)
-- Themis MCE 6-Vote Review Gate (`brain.mce_contract`)
+- Chronus MCE 6-Vote Review Gate (`brain.mce_contract`)
 
 Preserves 100% backwards-compatible `LocalSoftwareFactory.route_task(...)` and
 `LocalSoftwareFactory.build_with_factory(...)` signatures while eliminating all stubs.
@@ -47,14 +47,14 @@ PORTAL_ROUTING_TABLE: Dict[str, Dict[str, str]] = {
     "boilerplate": {"portal": "junior-gemma4", "tier": "local_bitnet_mlx", "model": "junior-bitnet-4b-tq2"},
     "iteration": {"portal": "junior-gemma4", "tier": "local_bitnet_mlx", "model": agy_local.DEFAULT_MODEL},
     "research": {"portal": "juniorportal-k3", "tier": "olympus_research_swarm", "model": "qwen3.5:9b"},
-    "review": {"portal": "themis-mce-gate", "tier": "themis_mce_verifier", "model": "gemma4:12b"},
+    "review": {"portal": "chronus-mce-gate", "tier": "chronus_mce_verifier", "model": "gemma4:12b"},
 }
 
 
 class LocalSoftwareFactory:
     """
     Production local-first software factory bridging Antigravity Frontier Architect,
-    4B Ternary Subagent Swarms, Olympus Land x Sea Swarms, and Themis MCE verification.
+    4B Ternary Subagent Swarms, Olympus Land x Sea Swarms, and Chronus MCE verification.
     """
 
     def __init__(self, bitnet_bridge: Any = None, memory: Any = None):
@@ -149,8 +149,8 @@ class LocalSoftwareFactory:
                 "portal": route_meta["portal"],
                 "swarm": "olympus_land_x_sea",
                 "status": olymp["status"],
-                "themis_and_pass": olymp["themis_and_pass"],
-                "ok": olymp["themis_and_pass"],
+                "chronus_and_pass": olymp["chronus_and_pass"],
+                "ok": olymp["chronus_and_pass"],
                 "close": olymp["close"],
             }
 
@@ -159,7 +159,7 @@ class LocalSoftwareFactory:
                 mce = evaluate_mce_contract(Path(td) / "mesh", Path(td) / "vault", write_ledger=False)
             return {
                 "protocol": PROTOCOL,
-                "routed_to": "themis_mce_verifier",
+                "routed_to": "chronus_mce_verifier",
                 "portal": route_meta["portal"],
                 "task_type": "review",
                 "flagstaff_6_votes": mce["flagstaff_6_votes"],
@@ -213,10 +213,10 @@ def run_selftest() -> Dict[str, Any]:
     refused = factory.route_task("implementation", bad_prompt)
     assert refused["ok"] is False and refused["routed_to"] == "safety_portal_refusal"
 
-    # 2. Full 4-stage factory cycle (Architect -> Olympus Research -> 4B Implementation -> Themis MCE Review)
+    # 2. Full 4-stage factory cycle (Architect -> Olympus Research -> 4B Implementation -> Chronus MCE Review)
     res = factory.build_with_factory("Add offline ternary telemetry check on 127.0.0.1")
     assert res["ok"] is True and res["status"] == "completed_via_factory"
-    assert res["research"]["themis_and_pass"] is True
+    assert res["research"]["chronus_and_pass"] is True
     assert res["implementation"]["swarm_4b_converged"] is True
     assert res["review"]["ok"] is True
 
@@ -224,7 +224,7 @@ def run_selftest() -> Dict[str, Any]:
         "protocol": PROTOCOL,
         "selftest": "PASS",
         "status": res["status"],
-        "stages_verified": ["frontier_architect", "olympus_land_x_sea", "subagent_4b", "themis_mce_verifier"],
+        "stages_verified": ["frontier_architect", "olympus_land_x_sea", "subagent_4b", "chronus_mce_verifier"],
         "note": res["note"],
         "close": res["close"],
     }

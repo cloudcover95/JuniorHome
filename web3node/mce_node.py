@@ -59,16 +59,16 @@ class Web3NodeMCEClone:
 
     def _check_envelope_inputs(self, refs: Sequence[str], request_svd: bool) -> Tuple[bool, Optional[str]]:
         if request_svd:
-            return False, "themis_veto: SVD removed in Web3Node MCE clone; trit-pack scoring only"
+            return False, "chronus_veto: SVD removed in Web3Node MCE clone; trit-pack scoring only"
         if BIND_HOST != "127.0.0.1" or FLAGS.get("ue5_launch") or FLAGS.get("ml_kem"):
-            return False, "themis_veto: loopback/flag invariant violated"
+            return False, "chronus_veto: loopback/flag invariant violated"
         for ref in refs:
             low = str(ref).lower()
             parts = {p.lower() for p in Path(low).parts}
             if parts & ZERO_TRUST_SKIP_DIRS:
-                return False, f"themis_veto: zero-trust path rejected: {ref}"
+                return False, f"chronus_veto: zero-trust path rejected: {ref}"
             if any(tok in low for tok in _FORBIDDEN_TOKENS):
-                return False, f"themis_veto: forbidden token rejected: {ref}"
+                return False, f"chronus_veto: forbidden token rejected: {ref}"
         return True, None
 
     def step(

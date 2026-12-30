@@ -340,7 +340,7 @@ require_agent_extras_prefix = "agent_"       # All glTF extras strictly namespac
 blender_mcp_live_session = 0                 # Headless CLI only (--background --factory-startup)
 blender_render_engine = "CYCLES"
 fds_late_fusion_threshold = 0.45             # JuniorDrive FDS switch: mid-level vs late-level fusion
-max_swarm_rounds = 3                         # Bounded Prometheus -> Hephaestus -> Athena -> Themis
+max_swarm_rounds = 3                         # Bounded Prometheus -> Hephaestus -> Athena -> Chronus
 thermal_shed_cad_c = 72.0                    # >=72C sheds Blender render to manifest-only
 survival_track_c = 84.0                      # >=84C or <20% SoC drops to Track C survival
 frameforge_arena_isolated = true             # Never route CAD/robotics scenes into FrameForge fighter core
