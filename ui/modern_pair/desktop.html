@@ -16,7 +16,14 @@ body{background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;marg
  border:1px solid var(--accent);display:none;z-index:50}
 .jc-panel.open{display:block}.jc-field{display:block;margin:.5rem 0}
 .jc-gear{position:fixed;right:1rem;top:1rem;z-index:51}
+#palette{position:fixed;left:50%;top:15%;transform:translateX(-50%);width:min(34rem,90vw);
+ background:var(--panel);border:1px solid var(--accent);border-radius:.75rem;
+ padding:1rem;display:none;z-index:60}
+#palette.open{display:block}
+.jc-cmd{display:block;width:100%;text-align:left;margin:.25rem 0}
 main{max-width:80rem;margin:0 auto;padding:2rem 1rem}
+nav[role="tablist"]{display:flex;gap:.5rem;margin:1rem 0}
+button[aria-selected="true"]{background:var(--accent);color:var(--bg)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(13rem,1fr));gap:1rem}
 [data-density="compact"] .grid{gap:.4rem}
 [data-density="spacious"] .grid{gap:1.6rem}
@@ -29,39 +36,42 @@ main{max-width:80rem;margin:0 auto;padding:2rem 1rem}
 <body>
 <main>
 <h1>JuniorHome Desktop</h1>
-<p>Compiled modern pair, page 2 of 2. Fifteen module cards
-(registry slots 1-15 of 28, 22 pin:live), adroit-equal: MIT,
-single-file pages, no account, no cloud, no telemetry, end user as
-peer operator. Status reads loopback
-<code>/api/*/status</code> when served by the desktop server;
-standalone file mode shows the compiled fallback state.</p>
-<div class="grid" id="modules" role="list"></div>
+<p>Compiled modern pair, page 2 of 2 — full build-out. All 28
+registry modules with plane filter and search, all JuniorMCE rails
+(filters, temporals, actives, packers, converters, harness/MCP,
+pipelines/GEP, receipts), an A–Z sub-index, per-module status
+buttons, and a command palette (<kbd>Ctrl</kbd>+<kbd>K</kbd>;
+tabs also on <kbd>Alt</kbd>+<kbd>1/2/3</kbd>). Adroit-equal: MIT,
+no account, no cloud, no telemetry, peer operator.</p>
+<button id="cmdk" class="jc-btn">Command palette (Ctrl+K)</button>
+<nav role="tablist" aria-label="Desktop sections">
+  <button data-tab="modules" aria-selected="true">Modules</button>
+  <button data-tab="rails" aria-selected="false">JuniorMCE Rails</button>
+  <button data-tab="index" aria-selected="false">Sub-index</button>
+</nav>
+<section id="modules">
+  <label>Plane
+    <select id="plane" aria-label="Filter by plane">
+      <option value="all">all planes</option><option>os</option>
+      <option>vault</option><option>notes</option><option>media</option>
+      <option>cad</option><option>stock</option>
+    </select></label>
+  <label>Search <input id="q" type="search" aria-label="Search modules"></label>
+  <p id="modcount" aria-live="polite"></p>
+  <div class="grid" id="modules-grid" role="list"></div>
+</section>
+<section id="rails" hidden><div class="grid" id="rails-grid"></div></section>
+<section id="index" hidden><div id="subindex"></div></section>
 <p><a href="architecture.html">Open the architecture page (page 1 of 2)</a></p>
 </main>
+<div id="palette" role="dialog" aria-label="Command palette">
+  <input id="palette-input" type="text" aria-label="Command search"
+    placeholder="Type a command…">
+  <div id="palette-list"></div>
+</div>
 <script src="options.js"></script>
 <script src="settings.js"></script>
-<script>
-(function () {
-  var MODS = ["JuniorHome","BitNet-mlx","FrameForge2D","JuniorCoach",
-    "JuniorMemSys","JuniorFetch","JuniorOmega","JuniorEngrTools",
-    "JuniorClimbs","JuniorStock","JuniorQuant","stocksnode",
-    "web3node","JuniorSOL","AGI_SDK"];
-  var grid = document.getElementById("modules");
-  MODS.forEach(function (name, i) {
-    var card = document.createElement("article"); card.className = "card";
-    card.setAttribute("role", "listitem");
-    card.innerHTML = "<h3></h3><p>slot " + (i + 1) + " · pin:live</p>" +
-      "<p class='st'>fallback: compiled pack118 state</p>";
-    card.querySelector("h3").textContent = name;
-    grid.appendChild(card);
-    if (location.protocol.indexOf("http") === 0) {
-      fetch("/api/" + name.toLowerCase() + "/status").then(function (r) {
-        return r.ok ? r.json() : null; }).then(function (j) {
-        if (j) card.querySelector(".st").textContent = "live: " + JSON.stringify(j).slice(0, 80);
-      }).catch(function () {});
-    }
-  });
-})();
-</script>
+<script src="rails.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

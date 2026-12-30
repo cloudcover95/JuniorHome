@@ -23,3 +23,16 @@ Domain = goldend proof/registry invariants the pages state;
 Infrastructure = options.js; Shared Kernel = vendor + options.
 WCAG: focus-visible rings, aria labels, reduced-motion honoured.
 Protocol goldend-osai-omega/1 rate 0.05 loopback, JUNIOR_SVD=0.
+
+## Full build-out (2026-12-30)
+- rails.js — Domain Layer data: 8 JuniorMCE rails (filters,
+  temporals, actives, packers, converters, harness/MCP,
+  pipelines/GEP, receipts) + all 28 registry modules with
+  slot/plane/pin + pure search/byPlane resolvers.
+- app.js — Interaction Layer: tab controller (Modules / Rails /
+  Sub-index), plane filter, live search, per-module Refresh
+  status buttons (loopback /api/*/status, compiled fallback in
+  file mode), A-Z sub-index with jump-to-module, command palette
+  (Ctrl+K, Esc closes) with 11 commands, Alt+1/2/3 tab hooks.
+- desktop.html — hosts the tabs, palette dialog, filter/search
+  controls and aria-live module count.
