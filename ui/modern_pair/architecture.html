@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JuniorHome — Production Linux OS &amp; Tanimoto Architecture</title>
+<link rel="stylesheet" href="vendor/jc-tailwind.css">
+<style>
+:root{--bg:#0b0e1a;--panel:#141830;--ink:#e8eaf6;--accent:#8f9ff0;--gold:#d4af37}
+[data-theme="light"]{--bg:#f4f5fb;--panel:#ffffff;--ink:#141830}
+[data-accent="gold"]{--accent:#d4af37}[data-accent="cyan"]{--accent:#22d3ee}
+[data-accent="burgundy"]{--accent:#c2557a}
+[data-contrast="high"]{--ink:#ffffff}
+body{background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;margin:0}
+.jc-panel{position:fixed;right:1rem;top:4rem;background:var(--panel);padding:1rem;
+ border:1px solid var(--accent);display:none;z-index:50}
+.jc-panel.open{display:block}.jc-field{display:block;margin:.5rem 0}
+.jc-gear{position:fixed;right:1rem;top:1rem;z-index:51}
+main{max-width:72rem;margin:0 auto;padding:2rem 1rem}
+section{background:var(--panel);border-radius:.75rem;padding:1rem 1.25rem;margin:1rem 0}
+h1{color:var(--accent)} code{color:var(--gold)}
+[data-density="compact"] section{margin:.4rem 0;padding:.6rem 1rem}
+[data-motion="reduced"] *{transition:none!important;animation:none!important}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+canvas{width:100%;height:320px;display:block}
+</style>
+</head>
+<body>
+<main>
+<h1>JuniorHome Production Linux OS — Tanimoto Integration</h1>
+<p>Compiled modern pair, page 1 of 2 (architecture). Layered per the
+modernization contract: Presentation (this document + tokens),
+Interaction (<code>settings.js</code>), Domain (proof invariants
+below), Infrastructure (<code>options.js</code> persistence),
+Shared Kernel (vendor assets, local only, zero CDN).</p>
+<canvas id="stars" aria-label="STARS stellation wireframe"></canvas>
+<section><h2>L0 Edge Substrate</h2><p>JuniorOS Linux UKI targets,
+immutable edge boot, thermal guard shedding at 72&deg;C / 84&deg;C,
+48V LiFePO4 monitoring. Heterogeneous: Pi 5, Orin Nano, RP2040.</p></section>
+<section><h2>L1 Transport &amp; Fabric Isolation</h2><p>Loopback
+127.0.0.1 only, AF_VSOCK, MCP 2026-07-28 daemon isolation.
+No 0.0.0.0 bind, ever.</p></section>
+<section><h2>L2 Ternary Inference Math Core</h2>
+<p>1.58-bit multiplier-free quantization: Winsor-P95 &rarr;
+<code>junior_absmean</code> &rarr; {-1,0,+1}. Adaptive trit packing:
+gaia_i2s hot, base243 (1.6 bpw, z&le;0.375), BITCOS (2&minus;z,
+z&ge;0.40, hysteresis [0.375,0.40]), CSR (z&gt;0.85). Zero-FN
+energy pruning preserves 100% true positives.</p>
+<p>Dual-parity signed-ternary Tanimoto
+J(q,r) = (a&minus;d)/U, exact rational, parity-proven
+(parity_tanimoto120, exhaustive 531,441 pairs): J(&minus;q,&minus;r)
+= +J, J(q,&minus;r) = &minus;J, zero-non disjoint rejection, zero-FN
+energy window E_r &isin; [&lceil;&tau;E_q&rceil;,
+&lfloor;E_q/&tau;&rfloor;], zero-float cross-multiplication gate.
+Legacy key = 20(a&minus;d) &minus; 9U keeps both defects labelled.</p></section>
+<section><h2>L3 Matrix MemSys &amp; Field Pipes</h2><p>FieldCore
+32-node hot ring (cap 64), StoneField cold anchor with close_256
+seals, JSONL memory palace: wings &rarr; halls &rarr; rooms.
+Two-stage retrieval: trit scan top-50 &rarr; Tanimoto rerank
+(@5 0.5315 vs canonical 0.5209, candidate).</p></section>
+<section><h2>L4 Land Compute &amp; Execution Planes</h2><p>Apple
+Silicon M4 unified memory, MLX + C11 NEON/bitnet.cpp routes, six
+runtime planes: os, vault, notes, stock, cad, media.</p></section>
+<section><h2>L5 Sovereign Control &amp; Security Gate</h2>
+<p>Flagstaff 6-vote AND, hash-chained close_256 receipt seals,
+air-gapped asset isolation: 01_Legal / 02_Assets / Financial
+quarantined. Protocol goldend-osai-omega/1, rate 0.05,
+JUNIOR_SVD=0, flags mint/socket/fetch/model_pull/ue5_launch/
+ml_kem = false.</p></section>
+<p><a href="desktop.html">Open the desktop UI (page 2 of 2)</a></p>
+</main>
+<script src="options.js"></script>
+<script src="settings.js"></script>
+<script src="vendor/jc-three.js"></script>
+<script>
+(function () {
+  var T = window.THREE; if (!T || !window.JC_THREE_LOCAL) return;
+  var cv = document.getElementById("stars");
+  var renderer = new T.WebGLRenderer({ canvas: cv });
+  var scene = new T.Scene();
+  var cam = new T.PerspectiveCamera(50, 2, 0.1, 100); cam.position.z = 4;
+  var geo = new T.IcosahedronGeometry(1.4, 1);
+  var mat = new T.MeshBasicMaterial({ color: 0x8f9ff0, wireframe: true });
+  var mesh = new T.Mesh(geo, mat); scene.add(mesh);
+  var reduced = document.documentElement.getAttribute("data-motion") === "reduced";
+  (function tick() { if (!reduced) { mesh.rotation.y += 0.005; mesh.rotation.x += 0.002; }
+    renderer.render(scene, cam); requestAnimationFrame(tick); })();
+})();
+</script>
+</body>
+</html>

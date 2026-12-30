@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JuniorHome Desktop — Compiled UI</title>
+<link rel="stylesheet" href="vendor/jc-tailwind.css">
+<style>
+:root{--bg:#0b0e1a;--panel:#141830;--ink:#e8eaf6;--accent:#8f9ff0;--gold:#d4af37}
+[data-theme="light"]{--bg:#f4f5fb;--panel:#ffffff;--ink:#141830}
+[data-accent="gold"]{--accent:#d4af37}[data-accent="cyan"]{--accent:#22d3ee}
+[data-accent="burgundy"]{--accent:#c2557a}
+[data-contrast="high"]{--ink:#ffffff}
+body{background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;margin:0}
+.jc-panel{position:fixed;right:1rem;top:4rem;background:var(--panel);padding:1rem;
+ border:1px solid var(--accent);display:none;z-index:50}
+.jc-panel.open{display:block}.jc-field{display:block;margin:.5rem 0}
+.jc-gear{position:fixed;right:1rem;top:1rem;z-index:51}
+main{max-width:80rem;margin:0 auto;padding:2rem 1rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(13rem,1fr));gap:1rem}
+[data-density="compact"] .grid{gap:.4rem}
+[data-density="spacious"] .grid{gap:1.6rem}
+.card{background:var(--panel);border-radius:.75rem;padding:1rem}
+.card h3{color:var(--accent);margin:.2rem 0}
+[data-motion="reduced"] *{transition:none!important;animation:none!important}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<h1>JuniorHome Desktop</h1>
+<p>Compiled modern pair, page 2 of 2. Fifteen module cards
+(registry slots 1-15 of 28, 22 pin:live), adroit-equal: MIT,
+single-file pages, no account, no cloud, no telemetry, end user as
+peer operator. Status reads loopback
+<code>/api/*/status</code> when served by the desktop server;
+standalone file mode shows the compiled fallback state.</p>
+<div class="grid" id="modules" role="list"></div>
+<p><a href="architecture.html">Open the architecture page (page 1 of 2)</a></p>
+</main>
+<script src="options.js"></script>
+<script src="settings.js"></script>
+<script>
+(function () {
+  var MODS = ["JuniorHome","BitNet-mlx","FrameForge2D","JuniorCoach",
+    "JuniorMemSys","JuniorFetch","JuniorOmega","JuniorEngrTools",
+    "JuniorClimbs","JuniorStock","JuniorQuant","stocksnode",
+    "web3node","JuniorSOL","AGI_SDK"];
+  var grid = document.getElementById("modules");
+  MODS.forEach(function (name, i) {
+    var card = document.createElement("article"); card.className = "card";
+    card.setAttribute("role", "listitem");
+    card.innerHTML = "<h3></h3><p>slot " + (i + 1) + " · pin:live</p>" +
+      "<p class='st'>fallback: compiled pack118 state</p>";
+    card.querySelector("h3").textContent = name;
+    grid.appendChild(card);
+    if (location.protocol.indexOf("http") === 0) {
+      fetch("/api/" + name.toLowerCase() + "/status").then(function (r) {
+        return r.ok ? r.json() : null; }).then(function (j) {
+        if (j) card.querySelector(".st").textContent = "live: " + JSON.stringify(j).slice(0, 80);
+      }).catch(function () {});
+    }
+  });
+})();
+</script>
+</body>
+</html>
