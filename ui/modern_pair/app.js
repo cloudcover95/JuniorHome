@@ -101,6 +101,139 @@
       b.title = "Hard flag: flips only via goldend Flagstaff receipt, never from this panel";
       row.appendChild(b); fl.appendChild(row); });
   }
+  var globeRAF = null, globeLock = null;
+  var editorCells = null, editorEdits = 0;
+  function editorSeed() {
+    var cells = new Array(96).fill(null);
+    window.JCGlobe.nodes.forEach(function (n) {
+      var cx = Math.min(11, Math.max(0, Math.floor((n.lon + 180) / 360 * 12)));
+      var cy = Math.min(7, Math.max(0, Math.floor((n.lat + 60) / 120 * 8)));
+      var i = cy * 12 + cx;
+      cells[i] = cells[i] === null ? n.trit : (cells[i] + n.trit) / 2; });
+    return cells; }
+  function juniorAbsmeanJS(values) {
+    var sorted = values.slice().sort(function (a, b) { return Math.abs(a) - Math.abs(b); });
+    var p95 = sorted[Math.min(sorted.length - 1, Math.floor(0.95 * sorted.length))];
+    var cap = Math.abs(p95);
+    var clipped = values.map(function (v) { return Math.max(-cap, Math.min(cap, v)); });
+    var scale = clipped.reduce(function (a, v) { return a + Math.abs(v); }, 0) / clipped.length;
+    var trits = clipped.map(function (v) { return scale === 0 ? 0 : (v > 0.5 * scale ? 1 : (v < -0.5 * scale ? -1 : 0)); });
+    return {scale: scale, trits: trits, active: trits.filter(function (t) { return t !== 0; }).length}; }
+  function renderEditor() {
+    var g = document.getElementById("editorGrid"); if (!g) return;
+    if (editorCells === null) editorCells = editorSeed();
+    g.innerHTML = "";
+    editorCells.forEach(function (c, i) {
+      var b = document.createElement("button");
+      b.textContent = c === null ? "." : (c > 0 ? "+1" : (c < 0 ? "-1" : "0"));
+      b.style.background = c === null ? "#27272a" : (c > 0 ? "#ffd700" : (c < 0 ? "#f87171" : "#a1a1aa"));
+      b.style.color = "#111"; b.style.fontSize = "10px"; b.style.padding = "4px 0";
+      b.addEventListener("click", function () {
+        editorCells[i] = c === null ? 1 : (c === 1 ? 0 : (c === 0 ? -1 : null));
+        editorEdits++; renderEditor(); });
+      g.appendChild(b); });
+    document.getElementById("editorApply").onclick = function () {
+      var covered = editorCells.filter(function (c) { return c !== null; });
+      var coverage = covered.length / 96;
+      var filled = editorCells.map(function (c) { return c === null ? 0 : c; });
+      var mean = filled.reduce(function (a, v) { return a + v; }, 0) / 96;
+      var res = juniorAbsmeanJS(filled.map(function (v) { return v - mean; }));
+      var lod = res.active > 48 ? 1 : (res.active > 0 ? 0 : -1);
+      var dims = lod === 1 ? "24x16 (384)" : (lod === 0 ? "12x8 (96)" : "6x4 (24)");
+      var gate = coverage >= 0.5 && res.active > 0;
+      document.getElementById("editorOut").innerHTML =
+        "<p>coverage " + coverage.toFixed(4) + " .. active " + res.active +
+        " .. scale " + res.scale.toFixed(4) + "<br>LOD trit " + lod + " .. mesh " + dims +
+        "<br>scene gate: <strong>" + (gate ? "ACCEPT" : "REJECT") + "</strong>" +
+        " .. edits " + editorEdits + " (sandbox)</p>"; };
+    document.getElementById("editorReset").onclick = function () {
+      editorCells = editorSeed(); editorEdits = 0; renderEditor();
+      document.getElementById("editorOut").innerHTML = '<p class="dim">Reset to node seed.</p>'; }; }
+  function globeSettings() {
+    try { return Object.assign({routes:true, movers:true, rotate:true, labels:true},
+      JSON.parse(localStorage.getItem("jc-globe-v1") || "{}")); }
+    catch (e) { return {routes:true, movers:true, rotate:true, labels:true}; } }
+  function seededMovers(G) {
+    var seed = G.movers.seed >>> 0;
+    function rnd() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
+    var out = [];
+    for (var i = 0; i < G.movers.count; i++) {
+      var ph = G.phases[Math.floor(rnd() * G.phases.length)];
+      out.push({phase: ph[0], color: ph[1], bayes: rnd(), z: rnd() * 50,
+        x: (rnd() - 0.5) * 40, y: (rnd() - 0.5) * 40,
+        la: (rnd() - 0.5) * 2.4, lo: rnd() * 6.2832,
+        stance: rnd() > 0.8 ? "STRATEGIC_ACCUMULATE" : "HOLD"}); }
+    return out; }
+  function renderGlobe() {
+    var G = window.JCGlobe; if (!G) return;
+    var st = globeSettings();
+    ["routes","movers","rotate","labels"].forEach(function (k) {
+      var el = document.getElementById("ga-" + k);
+      if (el) { el.checked = !!st[k]; el.addEventListener("change", function () {
+        st[k] = el.checked; localStorage.setItem("jc-globe-v1", JSON.stringify(st)); renderGlobe(); }); } });
+    var movers = seededMovers(G);
+    var avgB = movers.reduce(function (a, m) { return a + m.bayes; }, 0) / movers.length;
+    var avgZ = movers.reduce(function (a, m) { return a + m.z; }, 0) / movers.length;
+    var counts = {}; movers.forEach(function (m) { counts[m.phase] = (counts[m.phase] || 0) + 1; });
+    var dom = Object.keys(counts).reduce(function (a, b) { return counts[a] > counts[b] ? a : b; });
+    document.getElementById("globeMetrics").innerHTML =
+      '<p><strong>ACTIVE MOVERS:</strong> ' + movers.length + ' (seeded fallback)</p>' +
+      '<p><strong>AVG BAYESIAN PULL:</strong> ' + avgB.toFixed(4) + '</p>' +
+      '<p><strong>AVG ENTROPY (Z):</strong> ' + avgZ.toFixed(4) + '</p>' +
+      '<p><strong>DOMINANT PHASE:</strong> ' + dom + '</p>' +
+      G.metrics.map(function (m) { return '<p><strong>' + m.label + ':</strong> ' + m.value +
+        '<br><span class="dim">' + m.note + '</span></p>'; }).join("");
+    document.getElementById("globePhases").innerHTML = G.phases.map(function (p) {
+      return '<p><span style="display:inline-block;width:12px;height:12px;background:' + p[1] +
+        ';border-radius:3px"></span> ' + p[0] + ' (' + (counts[p[0]] || 0) + ')</p>'; }).join("");
+    document.getElementById("globeTicker").textContent = "TICKER  " + G.ticker;
+    var tl = document.getElementById("globeTargets"); tl.innerHTML = "";
+    G.nodes.forEach(function (n, i) {
+      var b = document.createElement("button"); b.textContent = n.id + " (slot " + n.slot + ")";
+      b.addEventListener("click", function () { globeLock = (globeLock === i ? null : i);
+        document.getElementById("globeLock").textContent = globeLock === null ?
+          "Target lock: click a target to pin the inspector." : "Target Locked: " + n.id + " (click again to release)";
+        document.getElementById("globeInspector").innerHTML =
+          "<p><strong>" + n.id + "</strong></p><p>slot " + n.slot + " .. lat " + n.lat +
+          " lon " + n.lon + "<br>trit state " + n.trit + " (+1 live route, 0 standby, -1 held)</p>" +
+          "<p class=dim>Routegraph node; routes are GEP channel edges, gated by goldend receipts.</p>";
+        document.getElementById("globeGradient").style.background =
+          "linear-gradient(90deg, rgba(20,24,34,0), " + (n.trit > 0 ? "#ffd700" : n.trit < 0 ? "#f87171" : "#a1a1aa") + ")"; });
+      tl.appendChild(b); tl.appendChild(document.createElement("br")); });
+    var cv = document.getElementById("globeCanvas"); if (!cv) return;
+    var ctx = cv.getContext("2d"); var W = cv.width, H = cv.height, R = 150;
+    if (globeRAF) cancelAnimationFrame(globeRAF);
+    var t0 = Date.now();
+    (function tick() {
+      if (document.getElementById("globe").hidden) { globeRAF = null; return; }
+      var t = (Date.now() - t0) / 1000, rot = st.rotate ? t * 0.25 : 0;
+      ctx.clearRect(0, 0, W, H); ctx.strokeStyle = "#3f3f46";
+      ctx.beginPath(); ctx.arc(W/2, H/2, R, 0, 6.2832); ctx.stroke();
+      ctx.fillStyle = "#ffea00"; ctx.beginPath(); ctx.arc(W/2, H/2, 4, 0, 6.2832); ctx.fill();
+      function proj(la, lo) { var L = lo + rot;
+        return [W/2 + R * Math.cos(la) * Math.sin(L), H/2 - R * Math.sin(la), Math.cos(la) * Math.cos(L)]; }
+      if (st.movers) movers.forEach(function (m) { var p = proj(m.la, m.lo); if (p[2] < 0) return;
+        ctx.fillStyle = m.color; ctx.fillRect(p[0] - 1.5, p[1] - 1.5, 3, 3); });
+      var P = G.nodes.map(function (n) { return proj(n.lat * Math.PI/180, n.lon * Math.PI/180); });
+      if (st.routes) { ctx.strokeStyle = "#52525b";
+        G.routes.forEach(function (e) { var a2 = P[e[0]], b2 = P[e[1]];
+          if (a2[2] > -0.2 && b2[2] > -0.2) { ctx.beginPath(); ctx.moveTo(a2[0], a2[1]); ctx.lineTo(b2[0], b2[1]); ctx.stroke(); } }); }
+      G.nodes.forEach(function (n, i) { var p = P[i]; if (p[2] < -0.2) return;
+        ctx.fillStyle = n.trit > 0 ? "#ffd700" : (n.trit < 0 ? "#f87171" : "#a1a1aa");
+        ctx.beginPath(); ctx.arc(p[0], p[1], 4, 0, 6.2832); ctx.fill();
+        if (st.labels) { ctx.fillStyle = "#e4e4e7"; ctx.font = "10px sans-serif"; ctx.fillText(n.id, p[0] + 6, p[1] - 4); } });
+      globeRAF = requestAnimationFrame(tick); })();
+  }
+  function renderLegacy() {
+    var g = document.getElementById("legacyGrid"); if (!g) return;
+    g.innerHTML = "";
+    window.JCLegacy.forEach(function (l) {
+      var c = document.createElement("article"); c.className = "card";
+      var h3 = document.createElement("h3"); h3.textContent = l.name;
+      var p1 = document.createElement("p"); p1.className = "dim"; p1.textContent = l.src;
+      var p2 = document.createElement("p"); p2.textContent = l.body;
+      c.appendChild(h3); c.appendChild(p1); c.appendChild(p2); g.appendChild(c); });
+  }
   function renderLinks() {
     var mcp = $("mcp-list"); mcp.innerHTML = "";
     window.JCLinks.mcp.forEach(function (m) {
@@ -160,6 +293,8 @@
     if (state.tab === "deck") renderDeck(state.sub || "capability");
     if (state.tab === "models") renderModels();
     if (state.tab === "links") renderLinks();
+    if (state.tab === "sovereign") renderLegacy();
+    if (state.tab === "globe") { renderGlobe(); renderEditor(); }
   }
   var COMMANDS = [
     { name: "Go: Local Models tab", run: function () { state.tab = "models"; sync(); } },

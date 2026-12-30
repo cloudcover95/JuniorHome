@@ -73,6 +73,54 @@
              synced: false, flashed: false },
     package: ["JuniorLLM", "AGI_SDK", "OSai JuniorOS", "web3node obsidian"],
     osai: "OSai note / step; gamma filter clock mix" };
+
+  w.JCLegacy = [
+   {name:"JC Swarm Emulator", src:"Notion: jc swarm emulator (v300+ AttnRes)",
+    body:"AttnResSwarmAgent: attention-residual belief update over FIFO history blocks (cap 20, block 8); SwarmEmulator consensus sprint over spot/vel/acc, 12-step projection, bull/bear confidence at +/-2%, entropy = std. Legacy numpy code, recorded not ported; the svd_dev input is a legacy-named field - JUNIOR_SVD=0 stands."},
+   {name:"FSD Heart / QuartzMemoryManifold", src:"Notion: fsdheart",
+    body:"5D quartz glass store (Node, Timestamp, Freedman_Distance, Q_Mark, Bias_Theta), etch threshold q>=0.50, holographic read at min intensity. Legacy defects on record (117 audit): ring wrap loses entries, etch accepted q=inf, q_mark sign-blind. Modern counterpart: rain_mesh117 sign/magnitude separation + the shard ledger. Not revived as-is."},
+   {name:"Sov Globe HTML", src:"Notion: sov globe html (.html patched -live; grok4.4 v00 / gemini v00)",
+    body:"Globe + kinematic pipeline UI surface. FOUND in Drive: sov_globe.html newest copy 23,220B, MD5 verified on download (bench/legacy_notion120), title JC-SDK Sovereign Hegemon Lens, zero external refs (zero-CDN clean), 0 SVD mentions. Older duplicates exist in Drive; canonical pick pending. (fetch 2026-12-30 returned no readable content); this panel is a registry placeholder until the file lands via Drive or chat. Praise quotes on the Notion page are reported context, not verification."},
+   {name:"Omni Sector Board", src:"Notion: sovereign data node (omni_sector_board.html)",
+    body:"Legacy sector board UI for the Sovereign Omni Node lineage. Modern line: omni_legacy117 (robust-Z, bounded AR2, exact ProfitOracle). PIN NOTE (pin-driven): codebase UNFOUND in Drive, packs, or bench as of 2026-12-30; entry held pin:probe-only, board not fabricated. Note clears when the file surfaces via Drive or chat."},
+   {name:"April Desktop (restored 12/26)", src:"Notion: sovereign data node screenshots",
+    body:"Restored April desktop layout + AI model structure screenshots (12/26); ledgers restored 2/27/26 per page note. The modern pair is the successor surface; the April layout is kept as a named sub-layer for parity reference."}
+  ];
+
+  /* Sov Globe modernized sub-layer: the legacy Hegemon Lens elements
+     compiled onto the modern pair. Nodes = registry modules placed
+     on the sphere; routes = GEP channel edges (routegraph, not a
+     picture). Metrics map the legacy lens fields onto modern
+     inference quantities. Data only; rendering in app.js. */
+  w.JCGlobe = {
+    nodes: [
+      {id:"JuniorHome", slot:1, lat:38, lon:-40, trit:1},
+      {id:"web3node", slot:13, lat:24, lon:30, trit:1},
+      {id:"goldend", slot:28, lat:52, lon:110, trit:1},
+      {id:"JuniorMemSys", slot:5, lat:-12, lon:-70, trit:0},
+      {id:"JuniorOmega", slot:7, lat:8, lon:150, trit:0},
+      {id:"JuniorStock", slot:10, lat:-30, lon:20, trit:1},
+      {id:"JuniorQuant", slot:11, lat:-44, lon:80, trit:0},
+      {id:"JuniorDrive", slot:17, lat:16, lon:-130, trit:1},
+      {id:"JuniorFetch", slot:6, lat:60, lon:-110, trit:0},
+      {id:"JuniorLand", slot:26, lat:-58, lon:-30, trit:1},
+      {id:"JuniorSea", slot:27, lat:44, lon:-170, trit:1},
+      {id:"AGI_SDK", slot:15, lat:-4, lon:170, trit:-1}
+    ],
+    routes: [[0,1],[1,2],[0,4],[4,5],[5,6],[0,7],[7,8],[0,9],[0,10],[4,11],[1,3],[3,7]],
+    metrics: [
+      {id:"g-count", label:"Nodes / routes", value:"12 / 12", note:"registry modules on sphere / GEP edges"},
+      {id:"g-bayes", label:"Consensus (modern)", value:"ProfitOracle exact", note:"replaces legacy bayes field; omni_legacy117 consensus, no float posterior"},
+      {id:"g-entropy", label:"Corpus entropy surface", value:"full@5 0.5209", note:"corpus5445 canonical retrieval; candidate6097 0.5148 not adopted"},
+      {id:"g-phase", label:"Phase / gate", value:"gate -320 zero-FN", note:"parity_tanimoto120 window verified 48,000 checks, 0 violations"}
+    ],
+    phases: [
+      ["EARLY_RECOVERY","#00ff88"],["BULL_MARKET","#00e600"],["MARKET_TOP","#ffd700"],
+      ["EARLY_RECESSION","#ff9900"],["FULL_RECESSION","#ff3333"],["BEAR_MARKET","#ff0066"],
+      ["LATE_BEAR","#9966ff"],["MARKET_BOTTOM","#3399ff"]],
+    movers: {count: 320, seed: 119, note:"seeded LCG movers (deterministic stand-in for the live node feed; legacy V136 used unseeded Math.random + 1200 mock movers and polled localhost:8080/api/state every 5s - the modern layer reads loopback status with this seeded fallback, labelled)"},
+    ticker: "RAIN etched146 photon8 passed7 .. GATE -320 .. SHARD LEDGER wikitext trainable=false (shard1 missing) .. STELLATION block-box base243 1.625bpw dense .. OMEGA job receipts close-chained .. LAND 484/513.16 SEA 561/427.94 .."
+  };
   w.JCRails = { rails: RAILS, modules: MODULES, planes: PLANES, pinout: PINOUT,
     byPlane: function (p) { return MODULES.filter(function (m) { return !p || p === "all" || m.plane === p; }); },
     search: function (q) { q = (q || "").toLowerCase();

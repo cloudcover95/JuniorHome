@@ -51,6 +51,8 @@ no account, no cloud, no telemetry, peer operator.</p>
   <button data-tab="deck" aria-selected="false">Deck</button>
   <button data-tab="models" aria-selected="false">Local Models</button>
   <button data-tab="links" aria-selected="false">MCP / Links / Ports</button>
+  <button data-tab="sovereign" aria-selected="false">Sovereign (legacy)</button>
+  <button data-tab="globe" aria-selected="false">Sov Globe</button>
 </nav>
 <section id="modules">
   <label>Plane
@@ -107,6 +109,49 @@ and never invented.</p>
   <div class="grid" id="port-list"></div>
 </section>
 <p><a href="architecture.html">Open the architecture page (page 1 of 2)</a></p>
+<section id="globe" hidden>
+ <h2>Sov Globe — Hegemon Lens, modernized</h2>
+ <p>The legacy sov_globe.html elements compiled onto the modern pair as an added
+ sub-layer (nothing replaced): lens metrics, target list, inspector, ticker.
+ The sphere renders the registry ROUTEGRAPH — nodes are modules, edges are GEP
+ routes, trit state colours the node (gold +1, zinc 0, red -1). Zero CDN; the
+ wireframe is drawn locally, no three.js payload. Inference values are the
+ modern measured ones, labelled in each metric card.</p>
+ <div class="grid">
+  <article class="card"><h3>Global Lens Metrics</h3><div id="globeMetrics"></div></article>
+  <article class="card"><h3>Lens</h3><canvas id="globeCanvas" width="520" height="380"></canvas>
+  <p id="globeTicker" class="dim"></p></article>
+  <article class="card"><h3>Targets (routegraph nodes)</h3><div id="globeTargets"></div></article>
+  <article class="card"><h3>Inspector</h3><div id="globeInspector"><p class="dim">Select a target.</p></div>
+  <div id="globeGradient" style="height:8px;border-radius:4px;margin-top:8px"></div>
+  <p id="globeLock" class="dim">Target lock: click a target to pin the inspector.</p></article>
+  <article class="card"><h3>Hilbert Phase Spectrum</h3><div id="globePhases"></div>
+  <p class="dim">Legacy V136 legend, verbatim phase names and colours. Node trit state
+  stays the modern routing signal; phase is the market-cycle lens label.</p></article>
+  <article class="card"><h3>SceneForge Editor (sandbox)</h3>
+ <p class="dim">The entire filter as an editor: StoneField 12x8 seeded from the
+ routegraph nodes. Click a cell to cycle empty / +1 / 0 / -1. Apply Filter runs
+ coverage mask, centred anomaly, junior_absmean, LOD scaling and the scene gate.
+ Sandbox emulation only - no live links touched. Core: goldend sov_editor120.</p>
+ <div id="editorGrid" style="display:grid;grid-template-columns:repeat(12,1fr);gap:2px"></div>
+ <p><button id="editorApply">Apply Filter</button> <button id="editorReset">Reset seed</button></p>
+ <div id="editorOut"><p class="dim">No filter run yet.</p></div></article>
+ <article class="card"><h3>Globe admin (layer controls)</h3>
+  <label><input type="checkbox" id="ga-routes" checked> Show GEP routes</label><br>
+  <label><input type="checkbox" id="ga-movers" checked> Show seeded movers</label><br>
+  <label><input type="checkbox" id="ga-rotate" checked> Rotate lens</label><br>
+  <label><input type="checkbox" id="ga-labels" checked> Node labels</label>
+  <p class="dim">Panel-local layer state (jc-globe-v1). Underlying module links and
+  flags change only via goldend receipts - see Local Models admin.</p></article>
+ </div>
+</section>
+<section id="sovereign" hidden>
+ <h2>Lost UI sub-layers - Sovereign Data Node (Notion pull 2026-12-30)</h2>
+ <p>Recovered registry entries for Home module sub-layers that lived only on the
+ Sovereign Data Node Notion page. Legacy code is recorded, not ported; defects stay
+ labelled. Held for git commit pending modernization development (Cloud, 2026-12-30).</p>
+ <div id="legacyGrid" class="grid"></div>
+</section>
 </main>
 <div id="palette" role="dialog" aria-label="Command palette">
   <input id="palette-input" type="text" aria-label="Command search"
