@@ -326,7 +326,7 @@ def test_stock_research_labelled_and_deterministic():
     assert a["risk"]["error_bound"]["ok"] is True
     kp = {k["item"]: k["status"] for k in a["known_problems"]}
     assert kp["examples/portfolio_run.py"] == "placeholder"
-    assert kp["agents/fable_sovereign_long_horizon_agent.py"] == "broken"
+    assert kp["agents/safety_sovereign_long_horizon_agent.py"] == "broken"
 
 
 # ---------------- catalogue / pagedata ----------------

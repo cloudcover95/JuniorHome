@@ -53,8 +53,8 @@ def pick_juniorllm_port(task: str) -> str:
         return "JuniorBitNetDraft"
     if "astra" in t or "reason" in t:
         return "JuniorAstraReason"
-    if "safety" in t or "fable" in t:
-        return "JuniorFable"
+    if "safety" in t:
+        return "JuniorSafetyPortal"
     return JUNIORLLM_FIELD_PORT
 
 

@@ -115,9 +115,9 @@ def known_problems():
     if config.repo("JuniorStock") is None:
         return [{"item": "JuniorStock", "status": "missing", "detail": MISSING}]
     out = []
-    f = _stock() / "agents/fable_sovereign_long_horizon_agent.py"
+    f = _stock() / "agents/safety_sovereign_long_horizon_agent.py"
     r = subprocess.run([sys.executable, "-m", "py_compile", str(f)], capture_output=True, text=True, env=config.env())
-    out.append({"item": "agents/fable_sovereign_long_horizon_agent.py", "status": "broken" if r.returncode else "compiles", "detail": _tail(r)})
+    out.append({"item": "agents/safety_sovereign_long_horizon_agent.py", "status": "broken" if r.returncode else "compiles", "detail": _tail(r)})
     p = _stock() / "examples/portfolio_run.py"
     txt = p.read_text(errors="ignore").strip() if p.exists() else "missing"
     out.append({"item": "examples/portfolio_run.py", "status": "placeholder" if len(txt) < 40 else "present", "detail": f"{len(txt)} bytes: {txt[:40]!r}"})

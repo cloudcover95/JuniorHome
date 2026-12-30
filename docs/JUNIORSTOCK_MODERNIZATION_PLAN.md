@@ -23,7 +23,7 @@ JuniorStock is more developed than the April 2026 JuniorStock_SDK stubs, but the
    - Remove or stub the nonexistent `parquet_schema_evolution` import.
 2. **Placeholder cleanup**
    - Replace literal placeholder text in `__init__.py`, `orchestrator.py`, `examples/portfolio_run.py`, `ROADMAP.md`, `SETUP_GITHUB.md` with minimal valid stubs or real pointers.
-   - Quarantine `agents/fable_sovereign_long_horizon_agent.py` until it parses.
+   - Quarantine `agents/safety_sovereign_long_horizon_agent.py` until it parses.
 3. **Config**
    - Align `config/loader.py` with existing `system_params.toml` (or add `config/default.yaml`).
    - Declare real deps in `pyproject.toml` (`yfinance`, `requests`, `mlx`, `pyserial` as optional).

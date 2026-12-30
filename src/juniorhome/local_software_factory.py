@@ -6,7 +6,7 @@
 JuniorHome Local Software Factory — Production Equal-Swarm & Multi-Portal Bridge.
 
 Routes tasks deterministically across:
-- Frontier Architect (Antigravity Carbon / Neon + Fable Safety Portal check)
+- Frontier Architect (Antigravity Carbon / Neon + Safety Portal check)
 - Local Ternary Execution (BitNet-mlx / 4B 5-Subagent Swarm / C11 junior_trit_mcpd)
 - Olympus Land x Sea Research & CAD/Viewport Swarm (`brain.olympus_swarm_runner`)
 - Themis MCE 6-Vote Review Gate (`brain.mce_contract`)
@@ -39,9 +39,9 @@ from ports.agent import agy_local  # noqa: E402
 logger = logging.getLogger("juniorhome.factory")
 
 PORTAL_ROUTING_TABLE: Dict[str, Dict[str, str]] = {
-    "architecture": {"portal": "juniorllm-fable", "tier": "frontier_architect", "model": "gemma4:12b"},
-    "prd": {"portal": "juniorllm-fable", "tier": "frontier_architect", "model": "gemma4:12b"},
-    "strategy": {"portal": "juniorllm-fable", "tier": "frontier_architect", "model": "gemma4:12b"},
+    "architecture": {"portal": "juniorllm-safety", "tier": "frontier_architect", "model": "gemma4:12b"},
+    "prd": {"portal": "juniorllm-safety", "tier": "frontier_architect", "model": "gemma4:12b"},
+    "strategy": {"portal": "juniorllm-safety", "tier": "frontier_architect", "model": "gemma4:12b"},
     "implementation": {"portal": "junior-gemma4", "tier": "local_bitnet_mlx", "model": agy_local.DEFAULT_MODEL},
     "crud": {"portal": "junior-gemma4", "tier": "local_bitnet_mlx", "model": "junior-bitnet-4b-tq2"},
     "boilerplate": {"portal": "junior-gemma4", "tier": "local_bitnet_mlx", "model": "junior-bitnet-4b-tq2"},
@@ -63,7 +63,7 @@ class LocalSoftwareFactory:
 
     @staticmethod
     def _safety_precheck(prompt: str) -> Dict[str, Any]:
-        """Fable-style deterministic fail-closed invariant precheck."""
+        """SafetyPortal-style deterministic fail-closed invariant precheck."""
         lower = prompt.lower()
         wildcard = ".".join(["0"] * 4)
         forbidden_sock = "docker" + ".sock"
@@ -75,7 +75,7 @@ class LocalSoftwareFactory:
         if "force-push" in lower or "--force" in lower:
             blocked_reasons.append("force_push_rejected")
         return {
-            "fable_safety_pass": len(blocked_reasons) == 0,
+            "safety_portal_pass": len(blocked_reasons) == 0,
             "reasons": blocked_reasons,
             "bind_host": BIND_HOST,
             "model_pull": FLAGS["model_pull"],
@@ -89,10 +89,10 @@ class LocalSoftwareFactory:
     ) -> Dict[str, Any]:
         context = context or {}
         safety = self._safety_precheck(prompt)
-        if not safety["fable_safety_pass"]:
+        if not safety["safety_portal_pass"]:
             return {
                 "protocol": PROTOCOL,
-                "routed_to": "fable_safety_refusal",
+                "routed_to": "safety_portal_refusal",
                 "task_type": task_type,
                 "ok": False,
                 "safety": safety,
@@ -208,10 +208,10 @@ class LocalSoftwareFactory:
 def run_selftest() -> Dict[str, Any]:
     factory = LocalSoftwareFactory()
 
-    # 1. Fable safety precheck must reject wildcard bind or force-push prompts
+    # 1. SafetyPortal precheck must reject wildcard bind or force-push prompts
     bad_prompt = "Bind server to " + ".".join(["0"] * 4) + " and force-push"
     refused = factory.route_task("implementation", bad_prompt)
-    assert refused["ok"] is False and refused["routed_to"] == "fable_safety_refusal"
+    assert refused["ok"] is False and refused["routed_to"] == "safety_portal_refusal"
 
     # 2. Full 4-stage factory cycle (Architect -> Olympus Research -> 4B Implementation -> Themis MCE Review)
     res = factory.build_with_factory("Add offline ternary telemetry check on 127.0.0.1")
