@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: MIT */
 /* kernel/c11/star_trit_kernel.c - STARS pack97 + gemipacker116 SWAR64.
  * star_dot_i2s_gaia: branchless SWAR, 32 trits/word, 2 popcounts
  * (agree/disagree masks), 0 multiplies, 0b11 detected as lo&hi.

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: MIT */
 /* kernel/c11/star_trit_kernel.h - STARS pack97 optional accelerator.
  * goldend-osai-omega/1 rate0.05 loopback flags false. Python L0
  * reference goldend/stars.py; parity exact or rejected. */

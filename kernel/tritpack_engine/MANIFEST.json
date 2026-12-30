@@ -22,20 +22,20 @@
       "sha256": "522b8a8795369e6f707e29e00590caa9ca72180a5cb97b3f032be45ee252cf2c"
     },
     "kernel/star_trit_kernel.c": {
-      "bytes": 4236,
-      "sha256": "ce7be88af1528900c4e4c28bb42708704887115a1885be8e26aecbbf3d2dabc1"
+      "bytes": 4271,
+      "sha256": "ddb9c359993ef160abeb5ca0eac37769842068c72797948004c763197e49fbf2"
     },
     "kernel/star_trit_kernel.h": {
-      "bytes": 1322,
-      "sha256": "bce043d3539c56787bfa726d7c95d09c0c52f994281b2601b2a7ef3a6abcc860"
+      "bytes": 1357,
+      "sha256": "d211df16cd6aa1e3a2fe02997516f2de46f8f71611cbee5a8729e3be5cb8d104"
     },
     "kernel/tritpack_pure_dist.c": {
-      "bytes": 8376,
-      "sha256": "1599ddd98d26a5b6f07c173a810e9954b151c58f17d01fb0924e3bfaa69a9c36"
+      "bytes": 8411,
+      "sha256": "6bf26a0006e968208e79c8822fc7654679f65d4b4f066c40bfde8c8f6eb42115"
     },
     "kernel/tritpack_pure_dist.h": {
-      "bytes": 2287,
-      "sha256": "80a8e9e232d4613a45f981af997125492628165d59678ee25ac1ab7138432ec5"
+      "bytes": 2322,
+      "sha256": "aeec631dd89297a3dd5af93d2d74d88e9bb1e5f9822e126fed7d1a80e39df34c"
     },
     "pyproject.toml": {
       "bytes": 442,
@@ -50,8 +50,8 @@
       "sha256": "3e428a5efa9e743d6736eb9f84ca7ad66b2fcbd3782db4266a4544ef8cbc5ec8"
     },
     "tritpack/__main__.py": {
-      "bytes": 47,
-      "sha256": "79ee6f134c5c5193377cf9b189cbdcc3e2095e49ba9cec310114441c15a917c4"
+      "bytes": 78,
+      "sha256": "709c258d41754ebcd9197618ca8fe0090f338d93bf28b6b3b5ebdbed8c475ee2"
     },
     "tritpack/audit.py": {
       "bytes": 3658,
