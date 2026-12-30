@@ -15,7 +15,7 @@ modernization:
   quantization = goldend junior_absmean (NOT bitnet_orig —
   parity benched in the stage bench).
 - pick_port(task): the legacy keyword routing (cad/dxf/omega/
-  draft -> JuniorBitNetDraft; astra/reason -> JuniorAstraReason;
+  draft -> JuniorBitNetDraft; astra/reason -> JuniorBitNetFieldReason;
   safety -> JuniorGuard; else the FieldCore port) with
   the second_brain six-port ticket as the outer frame.
 - inject(text): terraform + a LEDGER row — the legacy wrote a
@@ -48,7 +48,7 @@ except ImportError:  # standalone in JuniorHome: local fallback, same rule
 
 DROP = re.compile(r"(ignore previous|system prompt|0\.0\.0\.0|wget |curl http)", re.I)
 PORTS = ("JuniorLLM", "AGI_SDK", "JuniorOSai", "JuniorOS", "web3node", "obsidian")
-FIELD_PORT = "JuniorFieldCore"
+FIELD_PORT = "JuniorBitNetFieldCore"
 GENESIS = ""
 
 def pick_port(task):
@@ -56,7 +56,7 @@ def pick_port(task):
     if any(k in t for k in ("cad", "dxf", "omega", "draft")):
         return "JuniorBitNetDraft"
     if "astra" in t or "reason" in t:
-        return "JuniorAstraReason"
+        return "JuniorBitNetFieldReason"
     if "safety" in t:
         return "JuniorGuard"
     return FIELD_PORT

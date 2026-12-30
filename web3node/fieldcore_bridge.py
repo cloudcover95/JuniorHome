@@ -52,7 +52,7 @@ def pick_juniorllm_port(task: str) -> str:
     if any(k in t for k in ("cad", "dxf", "omega", "draft")):
         return "JuniorBitNetDraft"
     if "astra" in t or "reason" in t:
-        return "JuniorAstraReason"
+        return "JuniorBitNetFieldReason"
     if "safety" in t:
         return "JuniorGuard"
     return JUNIORLLM_FIELD_PORT
