@@ -36,3 +36,14 @@ Protocol goldend-osai-omega/1 rate 0.05 loopback, JUNIOR_SVD=0.
   (Ctrl+K, Esc closes) with 11 commands, Alt+1/2/3 tab hooks.
 - desktop.html — hosts the tabs, palette dialog, filter/search
   controls and aria-live module count.
+
+## Deck build-out (2026-12-30)
+Modernized against JuniorDeck last commits (.trit/pin_core.toml
+d9f4192, .trit/mcp.toml d1fbe05) and the FieldCore x StoneField
+rail. Desktop gains a fourth tab, Deck, with three sub-layers:
+Capability schematic and Geode pinout (the landed SVGs, committed
+under assets/), and Pin core (rails.js pinout domain data: RP2040
+GPIO 0-29 map, ADC knob assignments, mux/DMA facts, all flags
+false, package unsynced). Architecture page embeds the Geode
+schematic in its L3 section. Alt+4 opens the Deck tab; three new
+palette commands jump to each sub-layer.

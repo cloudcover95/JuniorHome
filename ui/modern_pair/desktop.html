@@ -41,13 +41,14 @@ registry modules with plane filter and search, all JuniorMCE rails
 (filters, temporals, actives, packers, converters, harness/MCP,
 pipelines/GEP, receipts), an A–Z sub-index, per-module status
 buttons, and a command palette (<kbd>Ctrl</kbd>+<kbd>K</kbd>;
-tabs also on <kbd>Alt</kbd>+<kbd>1/2/3</kbd>). Adroit-equal: MIT,
+tabs also on <kbd>Alt</kbd>+<kbd>1/2/3/4</kbd>). Adroit-equal: MIT,
 no account, no cloud, no telemetry, peer operator.</p>
 <button id="cmdk" class="jc-btn">Command palette (Ctrl+K)</button>
 <nav role="tablist" aria-label="Desktop sections">
   <button data-tab="modules" aria-selected="true">Modules</button>
   <button data-tab="rails" aria-selected="false">JuniorMCE Rails</button>
   <button data-tab="index" aria-selected="false">Sub-index</button>
+  <button data-tab="deck" aria-selected="false">Deck</button>
 </nav>
 <section id="modules">
   <label>Plane
@@ -62,6 +63,14 @@ no account, no cloud, no telemetry, peer operator.</p>
 </section>
 <section id="rails" hidden><div class="grid" id="rails-grid"></div></section>
 <section id="index" hidden><div id="subindex"></div></section>
+<section id="deck" hidden>
+  <nav role="tablist" aria-label="Deck sub-layers">
+    <button data-sub="capability" aria-selected="true">Capability schematic</button>
+    <button data-sub="geode" aria-selected="false">Geode pinout</button>
+    <button data-sub="pincore" aria-selected="false">Pin core</button>
+  </nav>
+  <div id="deckhost"></div>
+</section>
 <p><a href="architecture.html">Open the architecture page (page 1 of 2)</a></p>
 </main>
 <div id="palette" role="dialog" aria-label="Command palette">

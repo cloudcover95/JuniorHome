@@ -35,6 +35,11 @@
       "GEP channels Fetch6 MemSys5 Omega7 Drive17 AGI15",
       "local_workflows DAG: 22 lanes Track A/B/C",
       "dual-window MemSys x Fetch culling (STOP_REDUNDANT_LOOP)"] },
+    { id: "fieldcore", name: "FieldCore x StoneField", items: [
+      "FieldCore n=32 cap=64 trit-energy tick (hot ring)",
+      "StoneField96 cycle/seed/pack cold anchor",
+      "JuniorDeck .trit/pin_core.toml + mcp.toml (last commits d9f4192/d1fbe05)",
+      "deck pages: deck.html Goldend Control, field.html StoneField"] },
     { id: "receipts", name: "Receipts", items: [
       "close_256 chain (16-hex is display alias only)",
       "Flagstaff 6-vote AND gate",
@@ -57,7 +62,18 @@
     [27,"JuniorSea","os","live"],[28,"goldend","os","live"]
   ].map(function (r) { return { slot: r[0], name: r[1], plane: r[2], pin: r[3] }; });
   var PLANES = ["os", "vault", "notes", "media", "cad", "stock"];
-  w.JCRails = { rails: RAILS, modules: MODULES, planes: PLANES,
+  var PINOUT = {
+    mcu: "RP2040 (GPIO 0-29, ADC 26-29)",
+    rows: "8x8 MX rows GPIO 0-7", cols: "8x8 MX cols GPIO 8-15",
+    padRows: "4x4 pad rows GPIO 16-19", padCols: "4x4 pad cols GPIO 20-23",
+    adc: [ [26, "gain"], [27, "filter"], [28, "tempo"], [29, "mix"] ],
+    display: "10.1 in DSI (not GPIO)",
+    mux: "FUNCSEL SIO/PIO; AINSEL 0-3 knobs; DMA 12 ch DREQ 36",
+    flags: { trit_mcu: false, dma_present: false, live: false,
+             synced: false, flashed: false },
+    package: ["JuniorLLM", "AGI_SDK", "OSai JuniorOS", "web3node obsidian"],
+    osai: "OSai note / step; gamma filter clock mix" };
+  w.JCRails = { rails: RAILS, modules: MODULES, planes: PLANES, pinout: PINOUT,
     byPlane: function (p) { return MODULES.filter(function (m) { return !p || p === "all" || m.plane === p; }); },
     search: function (q) { q = (q || "").toLowerCase();
       return MODULES.filter(function (m) { return m.name.toLowerCase().indexOf(q) >= 0; }); } };

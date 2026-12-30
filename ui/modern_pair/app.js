@@ -44,6 +44,36 @@
       sec.appendChild(ul); host.appendChild(sec);
     });
   }
+  function renderDeck(sub) {
+    var host = $("deckhost"); host.innerHTML = "";
+    document.querySelectorAll("[data-sub]").forEach(function (b) {
+      b.setAttribute("aria-selected", String(b.getAttribute("data-sub") === sub)); });
+    if (sub === "capability" || sub === "geode") {
+      var img = document.createElement("img");
+      img.src = sub === "capability" ? "assets/deck_capability.svg" : "assets/geode_schematic.svg";
+      img.alt = sub === "capability" ? "JuniorDeck capability schematic" : "JuniorDeck Geode RP2040 pinout schematic";
+      img.style.width = "100%"; host.appendChild(img);
+      var note = document.createElement("p");
+      note.textContent = "Schematic as landed (Drive dev-content + chat upload 2026-12-30). Not flashed: trit_mcu=false, live=false.";
+      host.appendChild(note); return;
+    }
+    var pin = window.JCRails.pinout;
+    var sec = document.createElement("section"); sec.className = "card";
+    var h = document.createElement("h3"); h.textContent = "Geode pin core — " + pin.mcu; sec.appendChild(h);
+    var ul = document.createElement("ul");
+    [pin.rows, pin.cols, pin.padRows, pin.padCols, pin.display, pin.mux, pin.osai]
+      .forEach(function (t) { var li = document.createElement("li"); li.textContent = t; ul.appendChild(li); });
+    pin.adc.forEach(function (a) { var li = document.createElement("li");
+      li.textContent = "ADC " + a[0] + " — " + a[1] + " knob"; ul.appendChild(li); });
+    var fl = document.createElement("li");
+    fl.textContent = "flags: " + Object.keys(pin.flags).map(function (k) {
+      return k + "=" + pin.flags[k]; }).join(" ");
+    ul.appendChild(fl);
+    var pk = document.createElement("li");
+    pk.textContent = "package: " + pin.package.join(" · ") + " (synced=false)";
+    ul.appendChild(pk);
+    sec.appendChild(ul); host.appendChild(sec);
+  }
   function renderIndex() {
     var host = $("subindex"); host.innerHTML = "";
     var letters = {};
@@ -71,8 +101,12 @@
     if (state.tab === "modules") renderModules();
     if (state.tab === "rails") renderRails();
     if (state.tab === "index") renderIndex();
+    if (state.tab === "deck") renderDeck(state.sub || "capability");
   }
   var COMMANDS = [
+    { name: "Go: Deck tab — capability schematic", run: function () { state.tab = "deck"; state.sub = "capability"; sync(); } },
+    { name: "Go: Deck tab — Geode pinout", run: function () { state.tab = "deck"; state.sub = "geode"; sync(); } },
+    { name: "Go: Deck tab — pin core", run: function () { state.tab = "deck"; state.sub = "pincore"; sync(); } },
     { name: "Go: Modules tab", run: function () { state.tab = "modules"; sync(); } },
     { name: "Go: JuniorMCE Rails tab", run: function () { state.tab = "rails"; sync(); } },
     { name: "Go: Sub-index tab", run: function () { state.tab = "index"; sync(); } },
@@ -101,6 +135,8 @@
   document.addEventListener("DOMContentLoaded", function () {
     document.querySelectorAll("[data-tab]").forEach(function (b) {
       b.addEventListener("click", function () { state.tab = b.getAttribute("data-tab"); sync(); }); });
+    document.querySelectorAll("[data-sub]").forEach(function (b) {
+      b.addEventListener("click", function () { state.sub = b.getAttribute("data-sub"); renderDeck(state.sub); }); });
     $("plane").addEventListener("change", function () { state.plane = this.value; renderModules(); });
     $("q").addEventListener("input", function () { state.query = this.value; renderModules(); });
     $("palette-input").addEventListener("input", function () { drawPalette(this.value); });
@@ -111,6 +147,7 @@
       if (ev.key === "1" && ev.altKey) { state.tab = "modules"; sync(); }
       if (ev.key === "2" && ev.altKey) { state.tab = "rails"; sync(); }
       if (ev.key === "3" && ev.altKey) { state.tab = "index"; sync(); }
+      if (ev.key === "4" && ev.altKey) { state.tab = "deck"; sync(); }
     });
     sync();
   });
