@@ -10,11 +10,11 @@ Three complementary portals inside JuniorLLM, all running on the shared BitNet 1
 - Sparse MoE + SmartExpertOffloader + rigid routing
 - Location: JuniorLLM adaptations/kimi_k3/ + junior_bitnet scaffolding
 
-### 2. JuniorLLM-Fable (Long-Horizon Rigid Safety Portal)
+### 2. JuniorLLM Safety Portal (Long-Horizon Rigid)
 - Behavioral / architectural adaptation (no public weights)
 - Long-horizon agentic reliability + transparent safety classifiers with fallback/refuse
 - **NOW WIRED** into IntentRouter (SafetyClassifier runs first on every request)
-- Location: JuniorLLM adaptations/fable/
+- Location: JuniorLLM adaptations/safety_portal/
 
 ### 3. JuniorGemma-4 (Google Gemma 4)
 - Apache 2.0 open source (April 2026)
@@ -23,7 +23,7 @@ Three complementary portals inside JuniorLLM, all running on the shared BitNet 1
 - Location: JuniorLLM adaptations/gemma4/
 
 ## Production Wiring (Completed)
-- IntentRouter updated with Fable SafetyClassifier + multi-portal selection
+- IntentRouter updated with SafetyPortal classifier + multi-portal selection
 - Unified multi_portal_production_loop.py covering all three portals
 - Agentic pipeline plan documented (AGENTIC_PIPELINES.md)
 - All commits additive; no existing files deleted
@@ -36,8 +36,8 @@ Three complementary portals inside JuniorLLM, all running on the shared BitNet 1
 - Offline-first, M4 / van compatible
 
 ## Router Flow
-1. Fable-style SafetyClassifier
-2. Portal selection (Gemma-4 default for speed, Fable for long-horizon, Kimi for long-context/MoE)
+1. SafetyPortal-style classifier
+2. Portal selection (Gemma-4 default for speed, Safety Portal for long-horizon, Kimi for long-context/MoE)
 3. Existing deterministic tools + memory + fetch preserved
 4. Fallback to manifold if needed
 
