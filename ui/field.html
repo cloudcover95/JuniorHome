@@ -63,4 +63,5 @@ const G=Array(96).fill(0);const c=cv.getContext('2d');
  cv.onclick=e=>{const r=cv.getBoundingClientRect();
  const x=Math.floor((e.clientX-r.left)/r.width*12),y=Math.floor((e.clientY-r.top)/r.height*8);
  const i=y*12+x;G[i]=G[i]===0?1:(G[i]===1?-1:0);draw();};
- clr.onclick=()=>{G.fill(0);draw();};draw();</script></body></html>
+ clr.onclick=()=>{G.fill(0);draw();};draw();</script><script src="theme_cycle.js"></script>
+</body></html>

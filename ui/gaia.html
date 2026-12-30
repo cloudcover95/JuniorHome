@@ -63,4 +63,5 @@ let seed=7;function draw(){const c=cv.getContext('2d');c.fillStyle='#0d0d10';c.f
  c.strokeStyle='#2a3358';for(let i=0;i<114;i++){const a=P[i%48],b=P[(i*7+3)%48];
  c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke();}
  P.forEach((p,i)=>{c.fillStyle=i%3?'#7ab8e0':'#e07a4a';c.beginPath();c.arc(p[0],p[1],3,0,7);c.fill();});}
- reseed.onclick=()=>{seed+=13;draw();};draw();</script></body></html>
+ reseed.onclick=()=>{seed+=13;draw();};draw();</script><script src="theme_cycle.js"></script>
+</body></html>

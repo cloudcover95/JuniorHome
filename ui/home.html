@@ -58,4 +58,5 @@ function tritPack(vals){let hex='';for(let i=0;i<vals.length;i+=4){let b=0;
 function noteTrits(text){return [...text].map(ch=>{const c=ch.charCodeAt(0)%3;return c===0?0:(c===1?1:-1);});}
 document.addEventListener('DOMContentLoaded',loadPanels);
 const w=document.getElementById('w');function upd(){const v=+w.value;wv.textContent=v+' W';
- kwh.textContent=Math.round(v*24*365/1000);ratio.textContent=(700/v).toFixed(1)+'x';}w.oninput=upd;upd();</script></body></html>
+ kwh.textContent=Math.round(v*24*365/1000);ratio.textContent=(700/v).toFixed(1)+'x';}w.oninput=upd;upd();</script><script src="theme_cycle.js"></script>
+</body></html>

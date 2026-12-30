@@ -2856,6 +2856,11 @@ def make_handler(bound_port_box: Dict[str, int]):
             if path == "/api/llm/status":
                 self._send_json(200, build_llm_status())
                 return
+            if path == "/api/ledgers/status":
+                from kernel.ledgers.ledger_pool import LedgerPool, default_root
+
+                self._send_json(200, LedgerPool(default_root()).status())
+                return
             if path == "/api/sceneforge/status":
                 from kernel.ui import sceneforge_prompt_api as _sfa
 
@@ -3161,6 +3166,27 @@ def make_handler(bound_port_box: Dict[str, int]):
                     return
                 code, payload = _co.handle_constellation_run(data)
                 self._send_json(code, payload)
+                return
+            if path in ("/api/ledgers/ingest", "/api/plugins/cad", "/api/plugins/blender"):
+                try:
+                    length = min(65536, int(self.headers.get("Content-Length", "0")))
+                    raw = self.rfile.read(length) if length > 0 else b"{}"
+                    data = json.loads(raw.decode("utf-8")) if raw.strip() else {}
+                except (ValueError, json.JSONDecodeError):
+                    self._send_json(400, {"ok": False, "error": "invalid_json"})
+                    return
+                if path == "/api/ledgers/ingest":
+                    from kernel.ledgers.ledger_pool import LedgerPool, default_root
+
+                    self._send_json(200, LedgerPool(default_root()).ingest(data))
+                elif path == "/api/plugins/cad":
+                    from kernel.plugins import cad_design
+
+                    self._send_json(200, cad_design.design(data))
+                else:
+                    from kernel.plugins import blender_sceneforge
+
+                    self._send_json(200, blender_sceneforge.generate(data))
                 return
             self._send_json(404, {"error": "not_found", "path": path})
 

@@ -51,6 +51,12 @@
   <a class="tab" href="field.html">StoneField</a><a class="tab" href="koirig.html">Koirig</a>
   <span class="proto">goldend-osai-omega/1 · rate 0.05 · loopback 127.0.0.1 · zero CDN</span>
 </header>
+<div class="modes" style="display:flex;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line)">
+  <button id="modeDeck" class="ghost">Deck</button>
+  <button id="modeForge" class="ghost">SceneForge · TDA + Collect</button>
+  <button id="modeCad" class="ghost">CAD · Design</button>
+  <span class="mut" style="margin-left:auto;font-size:12px">Stonefield is a module (Field tab) and a reskin (Theme button) — the mode bar switches dashboards, the theme button cycles colorways</span>
+</div>
 <main>
   <section>
     <div class="panel">
@@ -325,5 +331,66 @@ document.getElementById("btnRunTriPack").addEventListener("click",function(){pos
 document.getElementById("btnRunCalSlot").addEventListener("click",function(){postAction("/api/calendar/run",{slot:"Audit"},"Calendar ET");});
 draw();loadAll();
 </script>
+
+<section id="mode-sceneforge" hidden style="padding:12px;max-width:1280px;margin:0 auto">
+  <div class="panel"><h2>SceneForge — data collection (pools to ledgers)</h2>
+    <label class="sl">Module <input id="sfModule" value="web3node.inference_viewports"></label>
+    <label class="sl">Composite <input id="sfComposite" type="number" step="0.0001" value="0.6156"></label>
+    <label class="sl">Coherence <input id="sfCoherence" type="number" step="0.0001" value="0.5677"></label>
+    <label class="sl">Energy <input id="sfEnergy" type="number" step="0.0001" value="0.6875"></label>
+    <button id="btnCollect">Collect run → ledger pool</button>
+    <pre id="sfOut">runs pool into data/ledgers/{runs,lake,quant_feed}.jsonl; etch only at composite ≥ 0.85</pre>
+  </div>
+  <div class="panel"><h2>Ledger pool <span class="src" data-src="/api/ledgers/status">…</span></h2><pre data-api="/api/ledgers/status">loading…</pre></div>
+  <div class="panel"><h2>SceneForge status <span class="src" data-src="/api/sceneforge/status">…</span></h2><pre data-api="/api/sceneforge/status">loading…</pre></div>
+  <div class="panel"><h2>Blender → SceneForge generation (plugin)</h2>
+    <label class="sl">Seed text <input id="blSeed" value="golden shore"></label>
+    <label class="sl">Biome <select id="blBiome"><option>land</option><option>sea</option><option selected>shore</option><option>summit</option><option>void</option></select></label>
+    <label class="sl">Density <select id="blDensity"><option>sparse</option><option selected>medium</option><option>dense</option></select></label>
+    <button id="btnGenerate">Generate scene options</button>
+    <pre id="blOut">same options → same scene seed, on any machine</pre>
+  </div>
+</section>
+<section id="mode-cad" hidden style="padding:12px;max-width:1280px;margin:0 auto">
+  <div class="panel"><h2>CAD — design plugin</h2>
+    <label class="sl">Units <select id="cadUnits"><option>mm</option><option>inch</option></select></label>
+    <label class="sl">Material <select id="cadMaterial"><option>pla</option><option selected>petg</option><option>abs</option><option>resin</option><option>aluminum</option><option>plywood</option></select></label>
+    <label class="sl">Process <select id="cadProcess"><option selected>fdm</option><option>sla</option><option>cnc</option><option>laser</option></select></label>
+    <label class="sl">Finish <select id="cadFinish"><option selected>raw</option><option>sanded</option><option>primed</option><option>anodized</option></select></label>
+    <button id="btnDesign">Seal design token</button>
+    <pre id="cadOut">same options → same design token, on any machine; the run pools into the ledgers</pre>
+  </div>
+  <div class="panel"><h2>Ledger pool <span class="src" data-src="/api/ledgers/status">…</span></h2><pre data-api="/api/ledgers/status">loading…</pre></div>
+</section>
+<script>
+(function(){
+  var main=document.querySelector("main");
+  var secs={deck:main,forge:document.getElementById("mode-sceneforge"),cad:document.getElementById("mode-cad")};
+  function setMode(m){Object.keys(secs).forEach(function(k){if(secs[k])secs[k].hidden=(k!==m);});}
+  document.getElementById("modeDeck").addEventListener("click",function(){setMode("deck");});
+  document.getElementById("modeForge").addEventListener("click",function(){setMode("forge");});
+  document.getElementById("modeCad").addEventListener("click",function(){setMode("cad");});
+  function post(path,body,out){fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})
+    .then(function(r){return r.json();}).then(function(d){out.textContent=JSON.stringify(d,null,2);})
+    .catch(function(e){out.textContent="offline: "+e.message;});}
+  document.getElementById("btnCollect").addEventListener("click",function(){
+    post("/api/ledgers/ingest",{module:document.getElementById("sfModule").value,
+      viewports:["rotations","state","phase","integrity","match"],svd_removed:true,paper_only:false,
+      trit_pack_score:{composite_score:parseFloat(document.getElementById("sfComposite").value),
+        mean_ham_pq_coherence:parseFloat(document.getElementById("sfCoherence").value),
+        energy_density:parseFloat(document.getElementById("sfEnergy").value)}},
+      document.getElementById("sfOut"));});
+  document.getElementById("btnGenerate").addEventListener("click",function(){
+    post("/api/plugins/blender",{seed_text:document.getElementById("blSeed").value,
+      biome:document.getElementById("blBiome").value,density:document.getElementById("blDensity").value},
+      document.getElementById("blOut"));});
+  document.getElementById("btnDesign").addEventListener("click",function(){
+    post("/api/plugins/cad",{units:document.getElementById("cadUnits").value,
+      material:document.getElementById("cadMaterial").value,process:document.getElementById("cadProcess").value,
+      finish:document.getElementById("cadFinish").value},
+      document.getElementById("cadOut"));});
+})();
+</script>
+<script src="theme_cycle.js"></script>
 </body>
 </html>

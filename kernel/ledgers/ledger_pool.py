@@ -140,7 +140,12 @@ class LedgerPool:
 
 def default_root():
     """<clone>/data/ledgers — inside the JuniorHome
-    clone an end user spins up."""
+    clone an end user spins up. JUNIORHOME_LEDGER_ROOT
+    overrides (tests, sandboxes)."""
+    import os
+    override = os.environ.get("JUNIORHOME_LEDGER_ROOT")
+    if override:
+        return Path(override)
     return Path(__file__).resolve().parents[2] / "data" / "ledgers"
 
 
