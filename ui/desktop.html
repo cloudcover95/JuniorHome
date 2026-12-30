@@ -405,7 +405,7 @@
     <div class="topbar-right">
       <a class="top-btn" href="/ui/index.html" style="text-decoration:none;">Modules</a>
       <button class="top-btn" id="toggle-raw" type="button">RAW File Detail</button>
-      <button class="top-btn" id="stonefield-toggle" type="button" aria-pressed="false" title="Toggle StoneField heritage theme">StoneField</button>
+      <a class="top-btn" href="/ui/field.html" style="text-decoration:none;" title="StoneField module dashboard (Stonefield is a module and a reskin — themes live on the Theme button)">StoneField module</a>
     </div>
     <div class="raw-detail" id="raw-detail">
       <h4><span>RAW File Detail</span><span style="color:var(--cyan);font:10px var(--mono);">goldend-osai-omega/1</span></h4>
@@ -1846,5 +1846,45 @@
 })();
 </script>
 <script src="theme_cycle.js"></script>
+
+<div id="jhSettings" hidden style="position:fixed;top:0;right:0;width:360px;max-width:92vw;height:100%;overflow:auto;background:#121214;border-left:1px solid #2a2a2e;z-index:200;padding:14px;font:13px/1.5 ui-sans-serif,system-ui">
+  <h3 style="margin:0 0 8px">Settings — end user control × admin tooling</h3>
+  <p style="color:#9a9a94">Sub-layer web UI. User controls are local to this machine; admin tooling is read-only.</p>
+  <h4>End user</h4>
+  <p>Colorway: use the <b>Theme</b> button (bottom right) — Main, Stonefield, Periwinkle Array, Maroon Roue, Golden, MCE Gaia/Sea/Stars flips. Current: <span id="jhSetTheme">main</span></p>
+  <label><input type="checkbox" id="jhSetPip" checked> Mesh picture-in-picture when a module fills the viewport (Deck)</label>
+  <h4>Admin tooling (read-only)</h4>
+  <div>
+    <button type="button" data-admin="/api/audit/status">Audit</button>
+    <button type="button" data-admin="/api/modules/status">Modules</button>
+    <button type="button" data-admin="/api/registry/pins">Pins</button>
+    <button type="button" data-admin="/api/ledgers/status">Ledgers</button>
+    <button type="button" data-admin="/api/security/posture">Security</button>
+  </div>
+  <pre id="jhSetOut" style="white-space:pre-wrap;font-size:11px;max-height:46vh;overflow:auto">pick a readout…</pre>
+  <button type="button" id="jhSetClose">Close</button>
+</div>
+<script>
+(function(){
+  var panel=document.getElementById("jhSettings");
+  var ico=document.querySelector('.rail-ico[title="Settings"]');
+  function cur(){try{return localStorage.getItem("jh_theme")||"main";}catch(e){return "main";}}
+  if(ico)ico.addEventListener("click",function(){panel.hidden=!panel.hidden;
+    document.getElementById("jhSetTheme").textContent=cur();});
+  document.getElementById("jhSetClose").addEventListener("click",function(){panel.hidden=true;});
+  var pip=document.getElementById("jhSetPip");
+  try{pip.checked=localStorage.getItem("jh_pip")!=="off";}catch(e){}
+  pip.addEventListener("change",function(){try{localStorage.setItem("jh_pip",pip.checked?"on":"off");}catch(e){}});
+  Array.prototype.forEach.call(panel.querySelectorAll("[data-admin]"),function(b){
+    b.addEventListener("click",function(){
+      var out=document.getElementById("jhSetOut");
+      fetch(b.getAttribute("data-admin")).then(function(r){return r.json();})
+      .then(function(d){out.textContent=JSON.stringify(d,null,2).slice(0,6000);})
+      .catch(function(e){out.textContent="offline: "+e.message;});
+    });
+  });
+})();
+</script>
+
 </body>
 </html>

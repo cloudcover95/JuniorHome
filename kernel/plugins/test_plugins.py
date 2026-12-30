@@ -25,6 +25,14 @@ class Plugins(unittest.TestCase):
         self.assertEqual(a["scene_seed"], b["scene_seed"])
         self.assertTrue(a["generation"]["water"])
 
+    def test_blender_new_filter_axes(self):
+        a = blender_sceneforge.generate({"seed_text": "s", "weather": "fog",
+                                         "relief": "rugged", "palette": "golden"})
+        self.assertTrue(a["ok"])
+        self.assertEqual(a["generation"]["weather"], "fog")
+        self.assertFalse(blender_sceneforge.generate(
+            {"weather": "hail"})["ok"])
+
     def test_blender_rejects_unknown_biome(self):
         self.assertFalse(blender_sceneforge.generate(
             {"biome": "moon"})["ok"])

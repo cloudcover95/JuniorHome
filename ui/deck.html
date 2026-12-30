@@ -58,6 +58,19 @@
   <span class="mut" style="margin-left:auto;font-size:12px">Stonefield is a module (Field tab) and a reskin (Theme button) — the mode bar switches dashboards, the theme button cycles colorways</span>
 </div>
 <main>
+  <section style="grid-column:1/-1">
+    <div class="panel" id="jhViewportPanel">
+      <h2>Viewport — mesh integrity (persistent) <span class="mut" id="vpMode">mesh</span></h2>
+      <div id="vpFrame" style="position:relative">
+        <canvas id="vpMesh" width="760" height="440" aria-label="Persistent mesh integrity viewport"></canvas>
+        <div id="vpModule" hidden style="min-height:200px"></div>
+        <canvas id="vpPip" width="190" height="130" hidden style="position:absolute;right:8px;bottom:8px;border:1px solid var(--line);border-radius:8px;background:#0d0d10" aria-label="Mesh integrity picture-in-picture"></canvas>
+      </div>
+      <div id="vpBar" style="margin-top:8px"></div>
+      <pre id="vpMeta">mesh integrity loading…</pre>
+    </div>
+  </section>
+
   <section>
     <div class="panel">
       <h2>Deck shell — top view <span class="mut">(cad/deck_shell_field.scad, mm)</span></h2>
@@ -347,6 +360,9 @@ draw();loadAll();
     <label class="sl">Seed text <input id="blSeed" value="golden shore"></label>
     <label class="sl">Biome <select id="blBiome"><option>land</option><option>sea</option><option selected>shore</option><option>summit</option><option>void</option></select></label>
     <label class="sl">Density <select id="blDensity"><option>sparse</option><option selected>medium</option><option>dense</option></select></label>
+    <label class="sl">Weather <select id="blWeather"><option selected>clear</option><option>rain</option><option>fog</option><option>storm</option></select></label>
+    <label class="sl">Relief <select id="blRelief"><option>flat</option><option selected>rolling</option><option>rugged</option></select></label>
+    <label class="sl">Palette <select id="blPalette"><option selected>main</option><option>periwinkle</option><option>maroon</option><option>golden</option></select></label>
     <button id="btnGenerate">Generate scene options</button>
     <pre id="blOut">same options → same scene seed, on any machine</pre>
   </div>
@@ -381,9 +397,17 @@ draw();loadAll();
         energy_density:parseFloat(document.getElementById("sfEnergy").value)}},
       document.getElementById("sfOut"));});
   document.getElementById("btnGenerate").addEventListener("click",function(){
-    post("/api/plugins/blender",{seed_text:document.getElementById("blSeed").value,
-      biome:document.getElementById("blBiome").value,density:document.getElementById("blDensity").value},
-      document.getElementById("blOut"));});
+    var blOut=document.getElementById("blOut");
+    fetch("/api/plugins/blender",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({seed_text:document.getElementById("blSeed").value,
+      biome:document.getElementById("blBiome").value,density:document.getElementById("blDensity").value,
+      weather:document.getElementById("blWeather").value,relief:document.getElementById("blRelief").value,
+      palette:document.getElementById("blPalette").value})})
+    .then(function(r){return r.json();}).then(function(d){
+      blOut.textContent=JSON.stringify(d,null,2);
+      if(window.JHViewport)JHViewport.showHTML("sceneforge",
+        "<h3>SceneForge generation</h3><pre>"+JSON.stringify(d,null,2).slice(0,3000)+"</pre>");
+    }).catch(function(e){blOut.textContent="offline: "+e.message;});});
   document.getElementById("btnDesign").addEventListener("click",function(){
     post("/api/plugins/cad",{units:document.getElementById("cadUnits").value,
       material:document.getElementById("cadMaterial").value,process:document.getElementById("cadProcess").value,
@@ -392,5 +416,6 @@ draw();loadAll();
 })();
 </script>
 <script src="theme_cycle.js"></script>
+<script src="mesh_viewport.js"></script>
 </body>
 </html>

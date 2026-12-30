@@ -18,6 +18,9 @@ OPTIONS = {
     "biome": ["land", "sea", "shore", "summit", "void"],
     "density": ["sparse", "medium", "dense"],
     "time_of_day": ["dawn", "day", "dusk", "night"],
+    "weather": ["clear", "rain", "fog", "storm"],
+    "relief": ["flat", "rolling", "rugged"],
+    "palette": ["main", "periwinkle", "maroon", "golden"],
 }
 MODULE = "sceneforge.generation"
 
