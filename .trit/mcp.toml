@@ -19,6 +19,7 @@ mint = false
 socket = false
 fetch = false
 model_pull = false
+train = false
 parquet = false
 svd_removed = true
 watts_measured = false
