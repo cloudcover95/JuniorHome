@@ -1,0 +1,34 @@
+# variant_pipes.toml — declared in .trit/mcp.toml [registry];
+# created 2026-12-30 (missing_pipes120 gap 1). STARS layout
+# router variants for trit-packed storage. Constants are the
+# measured in-tree values (stars_home_gep / gemipacker116).
+[meta]
+registry_slots = 28
+pin_live = 22
+protocol = "goldend-osai-omega/1"
+
+[variants.i2s_gaia]
+role = "hot"
+bits_per_trit = 2
+map = "0->0, +1->1, -1->2 (LSB-first)"
+use = "z <= 0.375 working set"
+
+[variants.base243]
+role = "cold"
+trits_per_byte = 5
+use = "0.375 < z, archival density ~1.6 bpw"
+
+[variants.bitcos]
+role = "cold"
+use = "z >= 0.40 working set"
+hysteresis_low = 0.375
+hysteresis_high = 0.40
+
+[variants.csr]
+role = "sparse"
+use = "z > 0.85 only"
+
+[selection]
+block_adaptive_block_trits = 256
+mixed_corpus_gain_measured = "-15.42% vs single-layout (synthetic mixed-z); M4 cell -0.223% vs BITCOS at 131k"
+silent_default = false

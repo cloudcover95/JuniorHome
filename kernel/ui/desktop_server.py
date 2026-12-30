@@ -2639,10 +2639,62 @@ def make_handler(bound_port_box: Dict[str, int]):
             self._send_json(verdict["status"], {"error": verdict["reason"], "guard": "loopback_guard"})
             return False
 
+MODULE_STATUS120 = {
+    "juniorhome": {"slot": 1, "name": "JuniorHome", "plane": "os", "pin": "live"},
+    "bitnet-mlx": {"slot": 2, "name": "BitNet-mlx", "plane": "os", "pin": "live"},
+    "frameforge2d": {"slot": 3, "name": "FrameForge2D", "plane": "media", "pin": "live"},
+    "juniorcoach": {"slot": 4, "name": "JuniorCoach", "plane": "notes", "pin": "live"},
+    "juniormemsys": {"slot": 5, "name": "JuniorMemSys", "plane": "vault", "pin": "live"},
+    "juniorfetch": {"slot": 6, "name": "JuniorFetch", "plane": "os", "pin": "live"},
+    "junioromega": {"slot": 7, "name": "JuniorOmega", "plane": "os", "pin": "live"},
+    "juniorengrtools": {"slot": 8, "name": "JuniorEngrTools", "plane": "cad", "pin": "live"},
+    "juniorclimbs": {"slot": 9, "name": "JuniorClimbs", "plane": "notes", "pin": "live"},
+    "juniorstock": {"slot": 10, "name": "JuniorStock", "plane": "stock", "pin": "live"},
+    "juniorquant": {"slot": 11, "name": "JuniorQuant", "plane": "stock", "pin": "live"},
+    "stocksnode": {"slot": 12, "name": "stocksnode", "plane": "stock", "pin": "live"},
+    "web3node": {"slot": 13, "name": "web3node", "plane": "os", "pin": "live"},
+    "juniorsol": {"slot": 14, "name": "JuniorSOL", "plane": "stock", "pin": "live"},
+    "agi_sdk": {"slot": 15, "name": "AGI_SDK", "plane": "os", "pin": "live"},
+    "junioragi_sdk": {"slot": 16, "name": "JuniorAGI_SDK", "plane": "os", "pin": "live"},
+    "juniordrive": {"slot": 17, "name": "JuniorDrive", "plane": "os", "pin": "live"},
+    "crispy-mouse": {"slot": 18, "name": "crispy-mouse", "plane": "media", "pin": "probe-only"},
+    "juniorpoker": {"slot": 19, "name": "JuniorPoker", "plane": "notes", "pin": "live"},
+    "juniorpython-suite": {"slot": 20, "name": "JuniorPython-Suite", "plane": "os", "pin": "live"},
+    "juniorpipython": {"slot": 21, "name": "JuniorPiPython", "plane": "os", "pin": "cooling"},
+    "juniorpithon": {"slot": 22, "name": "JuniorPiThon", "plane": "os", "pin": "cooling"},
+    "frameforge": {"slot": 23, "name": "FrameForge", "plane": "media", "pin": "gated"},
+    "juniorcloud": {"slot": 24, "name": "JuniorCloud", "plane": "os", "pin": "profile"},
+    "juniorsolana": {"slot": 25, "name": "JuniorSolana", "plane": "stock", "pin": "archived"},
+    "juniorland": {"slot": 26, "name": "JuniorLand", "plane": "os", "pin": "live"},
+    "juniorsea": {"slot": 27, "name": "JuniorSea", "plane": "os", "pin": "live"},
+    "goldend": {"slot": 28, "name": "goldend", "plane": "os", "pin": "live"},
+}
+
+        def _module_status(self, slug):
+            m = MODULE_STATUS120.get(slug)
+            if m is None:
+                self._send_json(404, {"error": "unknown module slug", "slug": slug})
+                return
+            self._send_json(200, {"slug": slug, **m,
+                                  "status_source": "registry28 pin registry (static, read-only)",
+                                  "live_probe": False,
+                                  "protocol": "goldend-osai-omega/1"})
+
         def do_GET(self) -> None:
             if not self._guard():
                 return
             path = self.path.split("?", 1)[0]
+            if path == "/api/modules/status":
+                self._send_json(200, {"modules": [{"slug": k, **v} for k, v in
+                                                   sorted(MODULE_STATUS120.items(),
+                                                          key=lambda kv: kv[1]["slot"])],
+                                      "count": len(MODULE_STATUS120),
+                                      "status_source": "registry28 pin registry (static, read-only)",
+                                      "live_probe": False})
+                return
+            if path.startswith("/api/module/") and path.endswith("/status"):
+                self._module_status(path[len("/api/module/"):-len("/status")])
+                return
             if path in ("/", "/desktop.html", "/index.html"):
                 if UI_PATH.is_file():
                     self._send_bytes(200, UI_PATH.read_bytes(), "text/html; charset=utf-8")
