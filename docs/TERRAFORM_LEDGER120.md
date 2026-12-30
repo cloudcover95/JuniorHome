@@ -16,7 +16,7 @@ untouched):
   clips short inputs where legacy absmean did not
   ("hello field": scale 8.3636 vs legacy 10.0).
 - pick_port(): legacy keyword routing verbatim (cad/dxf/
-  omega/draft, astra/reason, safety/fable, else FieldCore),
+  omega/draft, astra/reason, safety, else FieldCore),
   framed by the six-port ticket (JuniorLLM, AGI_SDK,
   JuniorOSai, JuniorOS, web3node, obsidian; synced=false,
   admit=false, model_pull=false).
