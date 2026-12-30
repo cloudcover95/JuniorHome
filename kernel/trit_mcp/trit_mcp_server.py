@@ -34,11 +34,11 @@ EMBED_TRITS = 256
 PACKED_BYTES = EMBED_TRITS // 4
 
 HERE = Path(__file__).resolve().parent
-_LEGACY_WORKSPACE_ROOT = Path("/Users/nico/Documents/JuniorCloud")
 _REPO_WORKSPACE_ROOT = HERE.parents[1]
-# Prefer the legacy host workspace when it exists; otherwise anchor to this checkout
-# so repo-relative docs/ scans work on hosts without that private path.
-WORKSPACE_ROOT = _LEGACY_WORKSPACE_ROOT if _LEGACY_WORKSPACE_ROOT.is_dir() else _REPO_WORKSPACE_ROOT
+# Workspace root: JUNIORCLOUD_WORKSPACE / JUNIORCLOUD env when set,
+# otherwise this checkout. No hardcoded host paths (2026-12-30 fix).
+_env_root = os.environ.get("JUNIORCLOUD_WORKSPACE") or os.environ.get("JUNIORCLOUD")
+WORKSPACE_ROOT = Path(_env_root).expanduser() if _env_root else _REPO_WORKSPACE_ROOT
 
 # Directories skipped during code indexing (air-gap & build hygiene)
 SKIP_INDEX_DIRS = {
