@@ -407,14 +407,14 @@ def run_bench_pipe(notes: int = 1024) -> Dict[str, Any]:
 TOOLS_SCHEMA = [
     {
         "name": "trit_semantic_search",
-        "description": "Search code and docs inside /Users/nico/Documents/JuniorCloud using 1.58-bit I2_S ARM64 NEON ternary signatures; returns top file paths and exact line ranges to save Carbon quota.",
+        "description": "Search code and docs inside the resolved JuniorCloud workspace root (JUNIORCLOUD_WORKSPACE env, no hardcoded path) using 1.58-bit I2_S ARM64 NEON ternary signatures; returns top file paths and exact line ranges to save Carbon quota.",
         "inputSchema": {
             "type": "object",
             "properties": {
                 "query": {"type": "string", "description": "Technical query or symbol/concept description"},
                 "target_dir": {
                     "type": "string",
-                    "description": "Directory or file path inside /Users/nico/Documents/JuniorCloud (e.g. /Users/nico/Documents/JuniorCloud/JuniorLLM/rails/linux)",
+                    "description": "Directory or file path inside the resolved workspace root (e.g. <root>/JuniorLLM/rails/linux)",
                 },
                 "top_k": {"type": "integer", "description": "Max chunks to return (1..20, default 6)"},
             },
