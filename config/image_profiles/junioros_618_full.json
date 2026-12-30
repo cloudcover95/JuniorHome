@@ -63,9 +63,9 @@
     "JuniorCloud",
     "JuniorSolana"
   ],
-  "file_count": 500,
-  "total_bytes": 3591549,
-  "root_sprawl_excluded": 337,
+  "file_count": 609,
+  "total_bytes": 4771438,
+  "root_sprawl_excluded": 411,
   "os_target": "JuniorGOOS",
   "software_suite": "goldend-osai-omega-software",
   "package_family": "goldend-osai-omega-software",
@@ -98,31 +98,31 @@
   "sample_files": [
     ".trit/mcp.toml",
     ".trit/pin_core.toml",
+    ".trit/tritpk_benchdata.txt",
     "app/serve.py",
     "brain/__init__.py",
     "brain/architecture_graph.py",
     "brain/compute_head_registry.py",
     "brain/gaia_bus.py",
     "brain/mce_contract.py",
+    "brain/model_sideload_gate.py",
+    "brain/ollama_local_bridge.py",
     "brain/olympus_swarm_runner.py",
     "brain/replay_verifier.py",
     "brain/stellation_gravity.py",
     "brain/subagent_4b_swarm.py",
+    "brain/test_model_sideload_gate.py",
     "catalog/repos.json",
     "catalog/test_catalog.py",
     "catalog/workspace.py",
-    "config/compute_heads.toml",
-    "config/deck_audio.toml",
-    "config/deck_board.toml",
-    "config/deck_port.toml",
-    "config/dependabot.template.yml"
+    "config/compute_heads.toml"
   ],
   "seal": {
     "ml_kem": false,
-    "sha256": "9f5d7488182e97d0b0e77c0c4d5d654c873774833801036fc81cc6d8f0bd1f6f",
-    "sha3_256": "9a234c6c93a72e2dea9065b8c2e7250cbfca6b4e1d4d0c3f6af93455c2fcda00",
-    "blake2b": "3d292fd094030ba2e0a857a5749114916874b98d83aaab400618143e5f1fe822"
+    "sha256": "6aded147d421c38960da42b4b9085fc51ca67d0d6b9754558f5ff864cebfae89",
+    "sha3_256": "b2b90ab1b3b0b88a8a4003dcc8846c78126c855a96bf3f2e2c996928c6f74e66",
+    "blake2b": "63fdb0d1b8a6d642f88f20e278b4040714da9150380965a432be30682b0411f0"
   },
-  "note": "receipt: build_linux_packages | profile=junioros-6.18-full | modules=23 | files=500 | bytes=3591549 | excluded_sprawl=337 | vmlinuz=false iso=false ml_kem=false",
-  "close": "52ff46c74f8d5d2e"
+  "note": "receipt: build_linux_packages | profile=junioros-6.18-full | modules=23 | files=609 | bytes=4771438 | excluded_sprawl=411 | vmlinuz=false iso=false ml_kem=false",
+  "close": "77ead61581cf0cb0"
 }

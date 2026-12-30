@@ -42,9 +42,9 @@
     "JuniorCloud",
     "JuniorSolana"
   ],
-  "file_count": 109,
-  "total_bytes": 882859,
-  "root_sprawl_excluded": 337,
+  "file_count": 142,
+  "total_bytes": 1348319,
+  "root_sprawl_excluded": 411,
   "os_target": "JuniorGOOS",
   "software_suite": "goldend-osai-omega-software",
   "package_family": "goldend-osai-omega-software",
@@ -98,10 +98,10 @@
   ],
   "seal": {
     "ml_kem": false,
-    "sha256": "1d2254a6c855d2bd614ceeb6f26befc9c40c63bf0425d0286c71994aadf25f71",
-    "sha3_256": "9e90ca56ac6553baaf58b9e3eeb043b411ba0bb298cc83c3ccc85fefdb452dad",
-    "blake2b": "5878c5728b275f6de57acf345cb0f61f0643fba697476c794ed313f9c2f02476"
+    "sha256": "49b6971866af0b6d22d08670f5b63c5c0cac445a9ab752b5942e790ac1eda12c",
+    "sha3_256": "49865de378def5ff7b412626ab82e95cea596f76b07dd58082ddeafff1690715",
+    "blake2b": "8573c4be00cd03817b8718f4f5a62e22ff1095aa12d6f899beb7a191e59c0dee"
   },
-  "note": "receipt: build_linux_packages | profile=junioros-6.18-lean | modules=6 | files=109 | bytes=882859 | excluded_sprawl=337 | vmlinuz=false iso=false ml_kem=false",
-  "close": "031da2d6db432feb"
+  "note": "receipt: build_linux_packages | profile=junioros-6.18-lean | modules=6 | files=142 | bytes=1348319 | excluded_sprawl=411 | vmlinuz=false iso=false ml_kem=false",
+  "close": "1a71855e0123f266"
 }

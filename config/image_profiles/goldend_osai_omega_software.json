@@ -96,9 +96,9 @@
     "JuniorCloud",
     "JuniorSolana"
   ],
-  "file_count": 647,
-  "total_bytes": 3982292,
-  "root_sprawl_excluded": 337,
+  "file_count": 758,
+  "total_bytes": 5182636,
+  "root_sprawl_excluded": 411,
   "os_target": "JuniorGOOS",
   "software_suite": "goldend-osai-omega-software",
   "package_family": "goldend-osai-omega-software",
@@ -131,12 +131,14 @@
   "sample_files": [
     ".trit/mcp.toml",
     ".trit/pin_core.toml",
+    ".trit/tritpk_benchdata.txt",
     "BitNet-Intel/WorkflowEngine.py",
     "Makefile",
     "README.md",
     "app/index.html",
     "app/serve.py",
     "bench/landsea/README.md",
+    "bench/landsea/envelope.py",
     "bench/landsea/identity.py",
     "bench/landsea/kernel_bench.py",
     "bench/landsea/kernel_bridge.py",
@@ -146,16 +148,14 @@
     "bench/landsea/mcp_tools.json",
     "bench/landsea/receipts.py",
     "bench/landsea/registry_entry.json",
-    "bench/landsea/sea_engine.py",
-    "bench/landsea/sim.py",
-    "bench/landsea/tests/test_identity.py"
+    "bench/landsea/sea_engine.py"
   ],
   "seal": {
     "ml_kem": false,
-    "sha256": "2fd31f95cb203a4f8b77acea9a333af048f40abab27b2b970aca3075d84f9426",
-    "sha3_256": "e6c2774e91cb56e8151975386a997e315e2a4f34e4f2016eae6c48e9127c1c3c",
-    "blake2b": "40c82ea4be250434ac8e8a2c597c94d824637394e33804141724b132d982ca9e"
+    "sha256": "e7aee40595526756aca7fcbb2b520b860158256153271e21d956645fe6a5b3cf",
+    "sha3_256": "a50dededca7a3f919bd4b4ed5a7340d82e40ef2fb87347688d41f1fb63c2c837",
+    "blake2b": "63dcdd56c4d8c29cf1976a3a4a121ee80b58fbf7e6813cb954d28ed95c44be9d"
   },
-  "note": "receipt: build_linux_packages | profile=goldend-osai-omega-software | modules=23 | files=647 | bytes=3982292 | excluded_sprawl=337 | vmlinuz=false iso=false ml_kem=false",
-  "close": "c553f7475c7229f2"
+  "note": "receipt: build_linux_packages | profile=goldend-osai-omega-software | modules=23 | files=758 | bytes=5182636 | excluded_sprawl=411 | vmlinuz=false iso=false ml_kem=false",
+  "close": "740ae562c8a4897f"
 }

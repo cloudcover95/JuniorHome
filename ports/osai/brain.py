@@ -6,26 +6,40 @@ from __future__ import annotations
 
 from typing import Any, Dict
 
-from ports.brain import brain_4b, memsys_palace, obsidian_ledger
+# NOTE: ports.brain is imported lazily inside each function.
+# A top-level import here closes a cycle (ports.brain.brain_4b
+# imports ports.osai at module level, and ports.osai.__init__
+# imports this module), which can leave brain_4b partially
+# initialized in the server process. Keep this module light.
 
 
 def overview() -> Dict[str, Any]:
+    from ports.brain import brain_4b
+
     return brain_4b.overview()
 
 
 def budget_4b(target: str = "junior_bitnet_4b") -> Dict[str, Any]:
+    from ports.brain import brain_4b
+
     return brain_4b.architecture_budget(target=target)
 
 
 def pipeline_selftest() -> Dict[str, Any]:
+    from ports.brain import brain_4b
+
     return brain_4b.run_end_to_end_brain_test()
 
 
 def memsys_selftest() -> Dict[str, Any]:
+    from ports.brain import memsys_palace
+
     return memsys_palace.selftest()
 
 
 def obsidian_selftest() -> Dict[str, Any]:
+    from ports.brain import obsidian_ledger
+
     return obsidian_ledger.selftest()
 
 

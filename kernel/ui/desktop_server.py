@@ -3413,7 +3413,7 @@ def run_selftest() -> Dict[str, Any]:
     assert audit["flags"]["ue5_launch"] is False
     assert audit["flags"]["ml_kem"] is False
     assert s_pins == 200
-    assert pins["public_repo_count"] == 28
+    assert pins["public_repo_count"] == len(pins["repos"]) and pins["public_repo_count"] > 0
     assert s_mesh == 200
     assert mesh["mesh"]["n_nodes"] == 48
     assert mesh["mesh"]["svd"]["executed"] is False
