@@ -1,5 +1,44 @@
 # Automation audit history
 
+## 2026-12-30 16:45 MST (tip 9ef5047d130b469d2cc7e2a53bb8c420c0a0f593)
+
+TZ America/Denver. Dual autonomy. Bot first.
+LLC bots own 02:00-04:45. Personal quant team owns 05:05-07:05.
+Overnight 01:00 = pre-window pure guard. 19:00 = evening pure guard.
+This slot (16:45) = pin-aware daily audit. Outside both windows. Report only. No product code.
+
+**Current pin height:** 28-slot authoritative registry (`config/pin_registry.toml`). Slots 1–25 preserved; 26 JuniorLand, 27 JuniorSea, 28 goldend live. No sea-only slot. Protocol goldend-osai-omega/1. Rate 0.05. mint false. socket false. model_pull false. ue5_launch false. Bind 127.0.0.1 only.
+
+**Next slice (if known):** ROADMAP order #1 T13+ — juniorctl skill-pin height. Overnight owns this. (Tip commit: docs juniorllm inference architecture kernel/tag. No clean additive T13+ height module ready under envelope for this audit slot; overnight owns height advance.)
+
+**Hard envelope:**
+- Rate 0.05, mint false, socket false, model_pull false, ue5_launch false, bind 127.0.0.1 only.
+- Pure guards never commit product code, never advance pins, never download/exec remote scripts.
+- Builder bots limited to one additive self-testing file per run inside window.
+- Tip read once; no mid-turn fetch; no clone of other repos on pure-guard slots.
+- Reject-not-repair on non-trit input. Packed trits never a crypto key/address/nonce.
+- No GitHub Actions product work. No force-push. Additive only. No docker.sock. No 0.0.0.0. No UE5.
+
+| Name | Owner | Schedule (MST) | Window | Notes |
+|---|---|---|---|---|
+| JuniorCloud overnight build | Automations (report only) | daily 01:00 | none (pre-window pure guard) | pure safety heartbeat only; T-slices next T13 height |
+| Chief of Staff | LLC | daily 02:00 | LLC 02:00-04:45 | inside window |
+| home-slice (JuniorHome Builder) | LLC | daily 02:15 | LLC 02:00-04:45 | one additive file max |
+| JuniorOS Builder | LLC | daily 02:45 | LLC 02:00-04:45 | inside window |
+| Engine Math | LLC | daily 03:15 | LLC 02:00-04:45 | inside window |
+| Suite Scripts | LLC | daily 03:45 | LLC 02:00-04:45 | inside window |
+| Spatial Suite | LLC | daily 04:15 | LLC 02:00-04:45 | inside window |
+| Inference Core | LLC | daily 04:45 | LLC 02:00-04:45 | window edge |
+| hardware-to-software job | Personal | daily 06:00 | Personal 05:05-07:05 | inside window |
+| JuniorCloud daily audit | Automations (report only) | daily 16:45 | none | this run; pin-aware; outside both windows |
+| JuniorCloud slot 19:00 | Automations (report only) | daily 19:00 | none (evening pure guard) | pure safety heartbeat only |
+| JuniorCloud chief weekly | Automations (report only) | Sun/Mon 17:00 | none | weekly roadmap / pin height |
+
+PAUSED: 07:00, 13:00, Friday weekly (merged into chief). Do not recreate paused slots.
+
+Sources: docs/ROADMAP.md, config/pin_registry.toml, dual autonomy windows, goldend-osai-omega/1.
+
+
 ## 2026-12-29 16:45 MST (tip 43421443c002e5551b34a2547f5b09bcdaa9072a)
 
 TZ America/Denver. Dual autonomy. Bot first.
