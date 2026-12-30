@@ -54,7 +54,7 @@ def pick_juniorllm_port(task: str) -> str:
     if "astra" in t or "reason" in t:
         return "JuniorAstraReason"
     if "safety" in t:
-        return "JuniorSafetyPortal"
+        return "JuniorGuard"
     return JUNIORLLM_FIELD_PORT
 
 

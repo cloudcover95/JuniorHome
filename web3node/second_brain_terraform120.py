@@ -16,7 +16,7 @@ modernization:
   parity benched in the stage bench).
 - pick_port(task): the legacy keyword routing (cad/dxf/omega/
   draft -> JuniorBitNetDraft; astra/reason -> JuniorAstraReason;
-  safety -> JuniorSafetyPortal; else the FieldCore port) with
+  safety -> JuniorGuard; else the FieldCore port) with
   the second_brain six-port ticket as the outer frame.
 - inject(text): terraform + a LEDGER row — the legacy wrote a
   bare JSONL vault row; the modernized row rides the shard-
@@ -58,7 +58,7 @@ def pick_port(task):
     if "astra" in t or "reason" in t:
         return "JuniorAstraReason"
     if "safety" in t:
-        return "JuniorSafetyPortal"
+        return "JuniorGuard"
     return FIELD_PORT
 
 def terraform(text):
