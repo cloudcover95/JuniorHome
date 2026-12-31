@@ -43,6 +43,18 @@
   .cal tr.now td{background:var(--accent)}
   footer{padding:12px;color:var(--mut);font-size:12px;border-top:1px solid var(--line)}
   code{font-family:ui-monospace,monospace;font-size:12px}
+
+  .console{background:#070708;border:1px solid var(--line);border-radius:12px;padding:12px}
+  .console h2{margin:0 0 8px;font-size:15px}
+  #term{font:12px/1.55 ui-monospace,monospace;height:340px;overflow:auto;white-space:pre-wrap;word-break:break-word}
+  #term .p{color:var(--pos)} #term .ok{color:var(--ok)} #term .warn{color:var(--neg)}
+  #term .mut2{color:var(--mut)} #term .close{color:#c9a86a}
+  .promptline{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding-top:8px;margin-top:8px}
+  .promptline span{font:12px ui-monospace,monospace;color:var(--pos);white-space:nowrap}
+  #cmd{flex:1;background:#0d0d10;color:var(--ink);border:1px solid var(--line);border-radius:8px;
+       padding:8px;font:12px ui-monospace,monospace}
+  #ledger{font:11px/1.5 ui-monospace,monospace;max-height:300px;overflow:auto;white-space:pre-wrap;word-break:break-all}
+  .wide{grid-column:1/-1}
 </style>
 </head>
 <body>
@@ -163,9 +175,20 @@
     <div class="panel"><h2>Brain status <span class="src" data-src="/api/brain/status">…</span></h2><pre data-api="/api/brain/status">loading…</pre></div>
     <button id="btnRefresh" type="button">Refresh API panels</button>
   </section>
-</main>
+
+    <div class="panel console wide" id="consolePanel">
+      <h2>Command / status console <span class="mut">goldend-osai-omega/1 · loopback · inference-math ledger, no model serving</span></h2>
+      <div id="term" aria-live="polite"></div>
+      <div class="promptline"><span>junior@deck:~$</span>
+        <input id="cmd" type="text" autocomplete="off" spellcheck="false"
+               aria-label="Deck command prompt" placeholder="help · status · ledger · calc · flags · clear">
+      </div>
+      <h3>Inference-math ledger stream <span class="mut">juniorllm-inference-run/1 · weights_absent · train=false · model_pull=false</span></h3>
+      <div id="ledger"></div>
+    </div>
+  </main>
 <footer>
-  Goldend goldend-osai-omega/1 · rate 0.05 · flags mint/socket/fetch/model_pull/ue5_launch/ml_kem = false ·
+  Goldend goldend-osai-omega/1 · rate 0.05 · flags mint/socket/fetch/model_pull/ue5_launch/ml_kem/train = false ·
   bind 127.0.0.1 only · zero CDN, no external requests · watts measured=false unless labelled M4.
 </footer>
 <script>
@@ -343,6 +366,80 @@ document.getElementById("btnRunRecover").addEventListener("click",function(){pos
 document.getElementById("btnRunTriPack").addEventListener("click",function(){postAction("/api/workflows/tripack",{mode:"tripack"},"Tri-Pack");});
 document.getElementById("btnRunCalSlot").addEventListener("click",function(){postAction("/api/calendar/run",{slot:"Audit"},"Calendar ET");});
 draw();loadAll();
+/* ---- stage133 console + ledger stream (deterministic, zero CDN) ---- */
+var TERM=document.getElementById("term"),LED=document.getElementById("ledger"),
+    CMD=document.getElementById("cmd"),SEQ=0,HIST=[],HIDX=-1;
+function fnv(s){var h=0x811c9dc5;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);
+  h=(h*0x01000193)>>>0;}return ("0000000"+h.toString(16)).slice(-8);}
+function close16(s){return fnv(s)+fnv(s+"#2");}
+function line(cls,txt){var d=document.createElement("div");if(cls)d.className=cls;
+  d.textContent=txt;TERM.appendChild(d);TERM.scrollTop=TERM.scrollHeight;}
+function statusLine(src,ok,detail){
+  SEQ++;var body=SEQ+"|"+src+"|"+(ok?"ok":"offline")+"|"+detail;
+  line(ok?"ok":"warn","["+SEQ+"] "+src+" "+(ok?"OK":"OFFLINE")+" "+detail+
+       "  close="+close16(body));
+  return body;}
+function ledgerRecord(source,detail,evidence){
+  var rec={schema:"juniorllm-inference-run/1",seq:++SEQ,source:source,
+    weights_state:"weights_absent",track:"C_deterministic_labelled",
+    train:false,model_pull:false,abstention:"weights_absent",
+    detail:detail,evidence:evidence||"measured-here"};
+  rec.close=close16(JSON.stringify(rec));
+  var d=document.createElement("div");
+  d.textContent=JSON.stringify(rec);LED.appendChild(d);
+  LED.scrollTop=LED.scrollHeight;return rec;}
+var FEEDS=[
+ ["/api/ecosystem/status","ecosystem"],[ "/api/telemetry/status","telemetry"],
+ ["/api/mce/land-sea","shoreline"],[ "/api/brain/status","brain"],
+ ["/api/agent/status","agent"],[ "/api/mce/status","mce"]];
+function pollFeed(path,name){
+  return fetch(path,{headers:{"Accept":"application/json"}}).then(function(r){
+    if(!r.ok)throw new Error("HTTP "+r.status);return r.json();
+  }).then(function(d){
+    var c=d.close||d.composite_close||d.tripack_close||"—";
+    statusLine(name,true,path+" close="+c);
+    ledgerRecord(name,"close="+c,"live-endpoint");
+  }).catch(function(e){
+    statusLine(name,false,path+" "+e.message+" (labelled offline, no silent fallback)");
+    ledgerRecord(name,"offline:"+e.message,"offline-labelled");
+  });}
+function pollAll(){FEEDS.forEach(function(f){pollFeed(f[0],f[1]);});}
+function runCalc(){
+  fetch("/api/agent/calc",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:"{}"}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json();})
+  .then(function(d){statusLine("agent/calc",true,"close="+(d.close||"—")+
+      " elapsed_ms="+(d.elapsed_ms!=null?d.elapsed_ms:"—"));
+    ledgerRecord("agent/calc","close="+(d.close||"—"),"live-endpoint");})
+  .catch(function(e){statusLine("agent/calc",false,e.message);
+    ledgerRecord("agent/calc","offline:"+e.message,"offline-labelled");});}
+var COMMANDS={
+ help:function(){line("mut2","commands: help status ledger calc flags field clear");
+   line("mut2","inference math ledgers locally; no model is served, weights_absent abstains.");},
+ status:function(){pollAll();},
+ ledger:function(){line("mut2","ledger records: "+LED.children.length+
+   " · schema juniorllm-inference-run/1 · weights_absent · train=false");},
+ calc:function(){runCalc();},
+ flags:function(){line("ok","mint=false socket=false fetch=false model_pull=false "+
+   "ue5_launch=false ml_kem=false train=false rate=0.05 bind=127.0.0.1");},
+ field:function(){var p=packI2S("gaia");statusLine("trit-field",true,"gaia_i2s="+p);
+   ledgerRecord("trit-field","gaia_i2s="+p,"measured-here");},
+ clear:function(){TERM.innerHTML="";}
+};
+CMD.addEventListener("keydown",function(ev){
+  if(ev.key==="ArrowUp"&&HIST.length){HIDX=Math.max(0,HIDX-1);CMD.value=HIST[HIDX]||"";ev.preventDefault();return;}
+  if(ev.key==="ArrowDown"){HIDX=Math.min(HIST.length,HIDX+1);CMD.value=HIST[HIDX]||"";ev.preventDefault();return;}
+  if(ev.key!=="Enter")return;
+  var raw=CMD.value.trim();CMD.value="";if(!raw)return;
+  HIST.push(raw);HIDX=HIST.length;
+  line("p","junior@deck:~$ "+raw);
+  var fn=COMMANDS[raw.split(/\s+/)[0].toLowerCase()];
+  if(fn)fn();else line("warn","unknown command: "+raw+" (try help)");
+});
+line("ok","JuniorDeck console · goldend-osai-omega/1 · rate 0.05 · loopback 127.0.0.1");
+line("mut2","no local model injection · weights_absent · inference-math ledger stream armed");
+line("mut2","type help · status polls ecosystem/telemetry/shoreline/brain/agent/mce");
+pollAll();setInterval(pollAll,60000);
+
 </script>
 
 <section id="mode-sceneforge" hidden style="padding:12px;max-width:1280px;margin:0 auto">
