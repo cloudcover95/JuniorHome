@@ -24,7 +24,8 @@ Every request passes kernel.ui.loopback_guard first (Host allowlist vs DNS rebin
 Origin/Sec-Fetch-Site + JSON content-type vs cross-site POST, body cap) and every
 response carries an offline CSP (connect-src 'self') + nosniff/frame-deny headers.
 
-Hard Invariants: strictly binds 127.0.0.1, zero downloads, zero container sockets,
+Hard Invariants: strictly binds 127.0.0.1, zero downloads except operator-initiated
+POST /api/markets/refresh (free delayed Stooq quotes, ledgered), zero container sockets,
 ue5_launch=False, ml_kem=False, rate=0.05.
 """
 from __future__ import annotations
@@ -2707,6 +2708,11 @@ def make_handler(bound_port_box: Dict[str, int]):
                     ctype = "text/css; charset=utf-8" if ui_file.suffix == ".css" else ("application/json; charset=utf-8" if ui_file.suffix == ".json" else "text/html; charset=utf-8")
                     self._send_bytes(200, ui_file.read_bytes(), ctype)
                     return
+            if path == "/api/markets/status":
+                from kernel.ui import markets_status
+
+                self._send_json(200, markets_status.status())
+                return
             if path == "/api/audit/status":
                 self._send_json(200, build_audit_status(bound_port_box["port"]))
                 return
@@ -2965,6 +2971,26 @@ def make_handler(bound_port_box: Dict[str, int]):
                     self._send_bytes(202, b"", "application/json")
                     return
                 self._send_json(200, resp)
+                return
+            if path == "/api/markets/refresh":
+                # Operator-initiated free delayed quote fetch (Stooq).
+                # The only outbound network call in this server; GET
+                # never fetches and nothing polls. Ledgered locally.
+                try:
+                    length = min(65536, int(self.headers.get("Content-Length", "0")))
+                    raw = self.rfile.read(length) if length > 0 else b"{}"
+                    data = json.loads(raw.decode("utf-8")) if raw.strip() else {}
+                except (ValueError, json.JSONDecodeError):
+                    self._send_json(400, {"ok": False, "error": "invalid_json"})
+                    return
+                if not (isinstance(data, dict) and data.get("operator_initiated") is True):
+                    self._send_json(400, {"ok": False, "error": "operator_initiated_required"})
+                    return
+                from kernel.ui import markets_status
+
+                symbols = data.get("symbols")
+                symbols = symbols if isinstance(symbols, list) else None
+                self._send_json(200, markets_status.refresh_quotes(symbols=symbols))
                 return
             if path == "/api/mce/tripack":
                 from ports.osai import mce as osai_mce

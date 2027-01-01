@@ -29,9 +29,9 @@ input[type=text],textarea,select{background:#0d0d10;color:var(--ink);border:1px 
 </style></head><body>
 <header><a class="tab" href="index.html">Modules</a><a class="tab" href="desktop.html">Desktop</a><a class="tab" href="deck.html">Deck</a><a class="tab" href="dash.html">Dash</a><a class="tab" href="gaia.html">Gaia</a><a class="tab" href="field.html">StoneField</a><a class="tab" href="koirig.html">Koirig</a><a class="tab" href="agent.html">Agent</a><a class="tab on" href="markets.html">Markets</a><a class="tab" href="portal.html">Discovery</a><a class="tab" href="home.html">Home</a><a class="tab" href="frames.html">Frames</a><a class="tab" href="tuner.html">Tuner</a><a class="tab" href="osai_label.html">OSAI Label</a><span class="proto">goldend-osai-omega/1 · rate 0.05 · loopback 127.0.0.1 · zero CDN</span></header>
 <main><section>
-<div class="panel"><h2>Markets <span class="mut">plane: stock</span></h2><p>Stock plane, paper gate: cap 250 per order, 1000 aggregate, kill switch. Tiles are a local seed, explicitly not a live feed.</p><span class="chip">slot10 JuniorStock</span><span class="chip">slot11 JuniorQuant</span><span class="chip">slot12 stocksnode</span><span class="chip">paper only</span><span class="chip">local seed, not a live feed</span>
+<div class="panel"><h2>Markets <span class="mut">plane: stock</span></h2><p>Stock plane, paper gate: cap 250 per order, 1000 aggregate, kill switch. Free delayed quotes (Stooq CSV, no key, no account), fetched only when you click refresh and ledgered locally. No simulated prices: tiles stay empty until first refresh. Delayed, never a live feed.</p><span class="chip">slot10 JuniorStock</span><span class="chip">slot11 JuniorQuant</span><span class="chip">slot12 stocksnode</span><span class="chip">paper only</span><span class="chip">free delayed quotes</span><span class="chip">operator refresh only</span>
 <p class="mut">Adroit equal: open standalone offline, or via desktop_server for live loopback panels. Fork it, read it, run it local.</p></div>
-<div class="panel"><h2>Local seed tiles</h2><div class="grid" id="tiles"></div>
+<div class="panel"><h2>Tiles <span class="src" id="tiles-src">no quotes yet</span></h2><div class="grid" id="tiles"></div><button type="button" id="refresh">Fetch free delayed quotes (Stooq) — operator initiated</button><p class="mut" id="refresh-note">No fetch on page load. Clicking is the only network call; via desktop_server the result is ledgered locally with source + timestamp. Standalone, the browser may block the direct Stooq call (CORS) — that failure is shown, never papered over.</p><h3>Watchlist</h3><p class="mut" id="watchlist"></p><label class="sl">add <input type="text" id="addsym" placeholder="TSLA" maxlength="10"><button type="button" id="addbtn">Add</button></label>
  <h3>Paper-gate check</h3>
  <label class="sl">order $ <input id="amt" type="range" min="0" max="2000" value="200"><span class="num" id="amtv"></span></label>
  <p class="big" id="gate">—</p><p class="mut">caps: 250/order · 1000 aggregate · kill switch env/param · non-finite rejected</p></div>
@@ -55,10 +55,56 @@ function tritPack(vals){let hex='';for(let i=0;i<vals.length;i+=4){let b=0;
  hex+=b.toString(16).padStart(2,'0');}return hex;}
 function noteTrits(text){return [...text].map(ch=>{const c=ch.charCodeAt(0)%3;return c===0?0:(c===1?1:-1);});}
 document.addEventListener('DOMContentLoaded',loadPanels);
-[['AAPL',228.4],['MSFT',428.1],['NVDA',119.2],['GOLD',2684]].forEach(([s,p])=>{
- const d=document.createElement('div');d.className='tile';
- d.innerHTML='<b>'+s+'</b><div class="big">'+p+'</div><div class="mut">local seed</div>';
- tiles.appendChild(d);});
+let watch=['AAPL','MSFT','NVDA','SPY','GLD'];
+try{const w=JSON.parse(localStorage.getItem('juniorhome-watchlist')||'null');if(Array.isArray(w)&&w.length)watch=w;}catch(e){}
+function saveWatch(){try{localStorage.setItem('juniorhome-watchlist',JSON.stringify(watch));}catch(e){}
+ document.getElementById('watchlist').textContent=watch.join(' · ')+'  (click a tile symbol to remove)';}
+function renderTiles(list,srcLabel){
+ tiles.innerHTML='';
+ if(!list||!list.length){tiles.innerHTML='<div class="tile"><div class="mut">No quotes yet — click refresh for free delayed quotes. No simulated prices here.</div></div>';}
+ (list||[]).forEach(t=>{
+  const d=document.createElement('div');d.className='tile';
+  const price=(t.price===null||t.price===undefined)?'no data':t.price;
+  const when=t.date?(' · '+t.date+(t.time?' '+t.time:'')):'';
+  d.innerHTML='<b style="cursor:pointer" title="remove from watchlist">'+t.symbol+'</b><div class="big">'+price+'</div><div class="mut">'+(t.label||'')+when+'</div>';
+  d.querySelector('b').onclick=()=>{watch=watch.filter(x=>x!==t.symbol);saveWatch();renderTiles(list.filter(x=>x.symbol!==t.symbol),srcLabel);};
+  tiles.appendChild(d);});
+ if(srcLabel)document.getElementById('tiles-src').textContent=srcLabel;
+}
+saveWatch();renderTiles([],'no quotes yet');
+document.getElementById('addbtn').onclick=()=>{
+ const v=document.getElementById('addsym').value.trim().toUpperCase();
+ if(/^[A-Z][A-Z.]{0,9}$/.test(v)&&!watch.includes(v)){watch.push(v);saveWatch();}
+ document.getElementById('addsym').value='';};
+async function loadMarkets(){
+ try{const r=await fetch('/api/markets/status');if(!r.ok)throw new Error(r.status);
+  const d=await r.json();if(d.tiles&&d.tiles.length)renderTiles(d.tiles,d.tiles_source+(d.last_fetch_at?' · '+d.last_fetch_at:''));}
+ catch(e){/* standalone offline: empty state stays honest */}
+}
+loadMarkets();
+function parseStooq(text){
+ const lines=text.trim().split(/\r?\n/);const head=lines[0].split(',');
+ return lines.slice(1).filter(Boolean).map(line=>{
+  const c=line.split(',');const row={};head.forEach((h,i)=>row[h]=c[i]);
+  const num=v=>(v&&v!=='N/D'&&isFinite(+v))?+v:null;
+  const sym=(row.Symbol||'').replace(/\.US$/,'');
+  return {symbol:sym,price:num(row.Close),date:row.Date!=='N/D'?row.Date:null,time:row.Time!=='N/D'?row.Time:null,
+          label:num(row.Close)!==null?'free delayed':'no_data'};});
+}
+document.getElementById('refresh').onclick=async()=>{
+ const note=document.getElementById('refresh-note');note.textContent='fetching free delayed quotes…';
+ const symbols=watch.map(x=>x+'.US');
+ try{const r=await fetch('/api/markets/refresh',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({operator_initiated:true,symbols})});
+  const d=await r.json();
+  if(d.ok){renderTiles(d.tiles,'stooq free delayed · '+d.fetched_at);note.textContent='ledgered locally · delayed, not live · paper only';return;}
+  note.textContent='server fetch failed: '+(d.error||r.status)+' — tiles unchanged';return;}
+ catch(e){/* standalone single-file: try direct free API */}
+ try{const url='https://stooq.com/q/l/?s='+symbols.map(x=>x.toLowerCase()).join(',')+'&f=sd2t2ohlcv&h&e=csv';
+  const r=await fetch(url);if(!r.ok)throw new Error('stooq '+r.status);
+  const list=parseStooq(await r.text());
+  renderTiles(list,'stooq free delayed · direct');note.textContent='direct free delayed quotes · not ledgered (standalone) · paper only';}
+ catch(e){note.textContent='direct fetch blocked ('+e+') — likely browser CORS. Run via desktop_server for the ledgered refresh path. Tiles unchanged, no simulated prices.';}
+};
  function upd(){const v=+amt.value;amtv.textContent='$'+v;
  gate.textContent=v<=250?'PAPER OK':'DENIED — over 250 cap';
  gate.style.color=v<=250?'var(--ok)':'var(--neg)';}
