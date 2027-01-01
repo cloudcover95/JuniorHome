@@ -44,6 +44,41 @@ class TestMarketsStatus(unittest.TestCase):
             self.assertEqual(st["tiles"][0]["price"], 270.23)
             self.assertEqual(st["ledgers"]["markets_fetch"]["count"], 1)
 
+    def test_sovereign_fields_deterministic(self):
+        closes = [100.0 * (1.01 ** i) for i in range(30)]
+        f = ms.sovereign_fields(closes)
+        self.assertAlmostEqual(f["velocity_pct_day"], 0.9950, places=3)
+        self.assertAlmostEqual(f["acceleration_pct_day"], 0.0, places=3)
+        self.assertGreater(f["zscore"], 0)
+        self.assertIn(f["phase"], ms.PHASES)
+        self.assertEqual(f["history_sessions"], 30)
+        down = ms.sovereign_fields([100.0 * (0.99 ** i)
+                                    for i in range(30)])
+        self.assertLess(down["velocity_pct_day"], 0)
+        short = ms.sovereign_fields([1.0, 2.0])
+        self.assertIsNone(short["velocity_pct_day"])
+        self.assertEqual(short["phase"], "insufficient history")
+
+    def test_refresh_attaches_fields_and_labels_history_failure(self):
+        hist = "Date,Open,High,Low,Close,Volume\n" + "".join(
+            "2026-12-%02d,1,1,1,%.4f,1\n" % (d, 100 * 1.01 ** d)
+            for d in range(1, 29))
+        def opener(url):
+            return hist if "/q/d/l/" in url else CSV
+        with tempfile.TemporaryDirectory() as td:
+            out = ms.refresh_quotes(mesh=Path(td), opener=opener)
+            self.assertIn(out["tiles"][0]["phase"], ms.PHASES)
+            self.assertIsNone(out["tiles"][1]["price"])
+        def opener2(url):
+            if "/q/d/l/" in url:
+                raise OSError("hist down")
+            return CSV
+        with tempfile.TemporaryDirectory() as td:
+            out = ms.refresh_quotes(mesh=Path(td), opener=opener2)
+            self.assertEqual(out["tiles"][0]["phase"],
+                             "history fetch failed")
+            self.assertEqual(out["tiles"][0]["price"], 270.23)
+
     def test_refresh_failure_honest(self):
         def boom(url):
             raise OSError("down")

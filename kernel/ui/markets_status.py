@@ -35,6 +35,21 @@ Free sources (no key, no account):
   required for delayed retail quotes.
 
 Paper only: no orders, no broker, caps 250/order 1000 aggregate.
+
+SovereignEngine fields (Notion sovereign spec, computed -- not
+simulated): on the same operator refresh, daily history CSV
+(stooq.com/q/d/l/?s=aapl.us&i=d) is fetched per symbol and
+velocity / acceleration / z-score / mesh-fold / 8-phase badge are
+derived from real closes. Definitions (deterministic, documented
+in sovereign_fields): velocity = mean daily log return, last 5
+sessions (%/day); acceleration = velocity(last5) - velocity(prior5);
+z = (close - mean20) / sd20; fold = sd(daily log returns, 20) /
+efficiency, efficiency = |net log move| / sum|daily log moves|
+(topological stress: high when path churns without progress).
+Phase = octant of atan2(acceleration, velocity) over the 8-stage
+ontology. Fewer than 21 closes -> fields null, phase "insufficient
+history", never fabricated. History fetch failure per symbol is
+labelled on that tile; quote tile itself is unchanged.
 """
 from __future__ import annotations
 
@@ -64,6 +79,10 @@ WATCHLIST = [
 ]
 SYMBOL_RE = re.compile(r"^[A-Z][A-Z.]{0,9}$")
 STOOQ_BASE = "https://stooq.com/q/l/"
+STOOQ_HISTORY = "https://stooq.com/q/d/l/"
+PHASES = ["Bull Accel", "Early Recovery", "Stabilizing",
+          "Late Bear", "Bear Accel", "Market Bottom",
+          "Market Top", "Bear Onset"]  # atan2 octants, CCW from +v
 
 
 def _recent(path: Path, n: int = 5) -> List[Dict[str, Any]]:
@@ -125,6 +144,56 @@ def parse_stooq_csv(text: str) -> List[Dict[str, Any]]:
     return tiles
 
 
+def parse_stooq_history(text: str) -> List[float]:
+    """Pure parser: Stooq daily history CSV -> closes, oldest first."""
+    closes: List[float] = []
+    for row in csv.DictReader(io.StringIO(text)):
+        raw = (row.get("Close") or "").strip()
+        if raw in ("", "N/D"):
+            continue
+        try:
+            v = float(raw)
+        except ValueError:
+            continue
+        if math.isfinite(v) and v > 0:
+            closes.append(v)
+    return closes
+
+
+def sovereign_fields(closes: List[float]) -> Dict[str, Any]:
+    """SovereignEngine fields from real closes. Pure, deterministic.
+
+    Needs >=21 closes (20 returns). Otherwise nulls + honest label.
+    """
+    if len(closes) < 21:
+        return {"velocity_pct_day": None, "acceleration_pct_day": None,
+                "zscore": None, "mesh_fold": None,
+                "phase": "insufficient history",
+                "history_sessions": len(closes)}
+    rets = [math.log(closes[i] / closes[i - 1])
+            for i in range(1, len(closes))]
+    vel = sum(rets[-5:]) / 5.0
+    vel_prior = sum(rets[-10:-5]) / 5.0
+    accel = vel - vel_prior
+    window = closes[-20:]
+    mean = sum(window) / 20.0
+    sd = math.sqrt(sum((c - mean) ** 2 for c in window) / 20.0)
+    z = (closes[-1] - mean) / sd if sd > 0 else 0.0
+    r20 = rets[-20:]
+    rmean = sum(r20) / 20.0
+    rsd = math.sqrt(sum((r - rmean) ** 2 for r in r20) / 20.0)
+    path = sum(abs(r) for r in r20)
+    efficiency = abs(sum(r20)) / path if path > 0 else 0.0
+    fold = rsd / max(efficiency, 1e-9) if rsd > 0 else 0.0
+    octant = int((math.atan2(accel, vel) % (2 * math.pi))
+                 / (math.pi / 4.0)) % 8
+    return {"velocity_pct_day": round(vel * 100.0, 4),
+            "acceleration_pct_day": round(accel * 100.0, 4),
+            "zscore": round(z, 4), "mesh_fold": round(fold, 6),
+            "phase": PHASES[octant],
+            "history_sessions": len(closes)}
+
+
 def _default_opener(url: str, timeout: float = 10.0) -> str:
     req = urllib.request.Request(
         url, headers={"User-Agent": "JuniorHome markets (operator refresh)"})
@@ -153,6 +222,19 @@ def refresh_quotes(mesh: Path = MESH,
                 "source": "stooq free CSV", "delayed": True,
                 "fetched_at": fetched_at, "tiles": []}
     tiles = parse_stooq_csv(text)
+    for tile in tiles:
+        if tile["price"] is None:
+            tile.update(sovereign_fields([]))
+            continue
+        hist_url = (STOOQ_HISTORY + "?s="
+                    + tile["stooq_symbol"].lower() + "&i=d")
+        try:
+            tile.update(sovereign_fields(
+                parse_stooq_history(opener(hist_url))))
+        except Exception as exc:  # labelled per tile, quote kept
+            tile.update(sovereign_fields([]))
+            tile["phase"] = "history fetch failed"
+            tile["history_error"] = type(exc).__name__
     record = {"schema": "juniorhome-markets-fetch/1",
               "operator_initiated": True, "source": "stooq free CSV",
               "delayed": True, "fetched_at": fetched_at, "tiles": tiles}

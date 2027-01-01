@@ -26,15 +26,18 @@ label.sl{display:grid;grid-template-columns:110px 1fr 64px;gap:8px;align-items:c
 input[type=text],textarea,select{background:#0d0d10;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px;width:100%}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.tile{border:1px solid var(--line);border-radius:10px;padding:10px;background:#0d0d10}
 .tile a{color:var(--gold);text-decoration:none;font-weight:600}.big{font-size:26px;font-variant-numeric:tabular-nums}
+#treemap{position:relative;height:340px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#0d0d10;margin-top:8px}.cell{position:absolute;border:1px solid #000;padding:6px;overflow:hidden;font-size:12px}.cell b{font-size:15px}
+.phase{display:inline-block;border:1px solid var(--gold);border-radius:10px;padding:1px 8px;font-size:11px;margin:4px 0}.eng{font-size:11px;color:var(--mut);font-variant-numeric:tabular-nums}
 </style></head><body>
 <header><a class="tab" href="index.html">Modules</a><a class="tab" href="desktop.html">Desktop</a><a class="tab" href="deck.html">Deck</a><a class="tab" href="dash.html">Dash</a><a class="tab" href="gaia.html">Gaia</a><a class="tab" href="field.html">StoneField</a><a class="tab" href="koirig.html">Koirig</a><a class="tab" href="agent.html">Agent</a><a class="tab on" href="markets.html">Markets</a><a class="tab" href="portal.html">Discovery</a><a class="tab" href="home.html">Home</a><a class="tab" href="frames.html">Frames</a><a class="tab" href="tuner.html">Tuner</a><a class="tab" href="osai_label.html">OSAI Label</a><span class="proto">goldend-osai-omega/1 · rate 0.05 · loopback 127.0.0.1 · zero CDN</span></header>
 <main><section>
-<div class="panel"><h2>Markets <span class="mut">plane: stock</span></h2><p>Stock plane, paper gate: cap 250 per order, 1000 aggregate, kill switch. Free delayed quotes (Stooq CSV, no key, no account), fetched only when you click refresh and ledgered locally. No simulated prices: tiles stay empty until first refresh. Delayed, never a live feed.</p><span class="chip">slot10 JuniorStock</span><span class="chip">slot11 JuniorQuant</span><span class="chip">slot12 stocksnode</span><span class="chip">paper only</span><span class="chip">free delayed quotes</span><span class="chip">operator refresh only</span>
+<div class="panel"><h2>Markets <span class="mut">plane: stock</span></h2><p>Stock plane, paper gate: cap 250 per order, 1000 aggregate, kill switch. Free delayed quotes (Stooq CSV, no key, no account), fetched only when you click refresh and ledgered locally. SovereignEngine velocity/acceleration/z-score/mesh-fold + 8-phase badge computed from real Stooq daily history on that same click — never simulated. No simulated prices: tiles stay empty until first refresh. Delayed, never a live feed.</p><span class="chip">slot10 JuniorStock</span><span class="chip">slot11 JuniorQuant</span><span class="chip">slot12 stocksnode</span><span class="chip">paper only</span><span class="chip">free delayed quotes</span><span class="chip">operator refresh only</span>
 <p class="mut">Adroit equal: open standalone offline, or via desktop_server for live loopback panels. Fork it, read it, run it local.</p></div>
 <div class="panel"><h2>Tiles <span class="src" id="tiles-src">no quotes yet</span></h2><div class="grid" id="tiles"></div><button type="button" id="refresh">Fetch free delayed quotes (Stooq) — operator initiated</button><p class="mut" id="refresh-note">No fetch on page load. Clicking is the only network call; via desktop_server the result is ledgered locally with source + timestamp. Standalone, the browser may block the direct Stooq call (CORS) — that failure is shown, never papered over.</p><h3>Watchlist</h3><p class="mut" id="watchlist"></p><label class="sl">add <input type="text" id="addsym" placeholder="TSLA" maxlength="10"><button type="button" id="addbtn">Add</button></label>
  <h3>Paper-gate check</h3>
  <label class="sl">order $ <input id="amt" type="range" min="0" max="2000" value="200"><span class="num" id="amtv"></span></label>
  <p class="big" id="gate">—</p><p class="mut">caps: 250/order · 1000 aggregate · kill switch env/param · non-finite rejected</p></div>
+<div class="panel"><h2>Sector treemap <span class="mut">omni sector board successor</span></h2><p class="mut">Area = 1+|z| from computed SovereignEngine fields, grouped by sector, hue by velocity sign. Empty until refresh computes real fields — JuniorStock engine/sovereign_engine.py is primary, this page is the JuniorHome package sync.</p><div id="treemap"><div class="mut" style="padding:12px">No computed tiles yet.</div></div></div>
 </section><section><div class="panel"><h2>Registry pins <span class="src" data-src="/api/registry/pins">…</span></h2><pre data-api="/api/registry/pins">loading…</pre></div><div class="panel"><h2>Audit status <span class="src" data-src="/api/audit/status">…</span></h2><pre data-api="/api/audit/status">loading…</pre></div>
 <button type="button" onclick="loadPanels()">Refresh API panels</button></section></main>
 <footer>goldend-osai-omega/1 · rate 0.05 · flags mint/socket/fetch/model_pull/ue5_launch/ml_kem = false · bind 127.0.0.1 · MIT · no account · no cloud · no telemetry</footer>
@@ -59,14 +62,42 @@ let watch=['AAPL','MSFT','NVDA','SPY','GLD'];
 try{const w=JSON.parse(localStorage.getItem('juniorhome-watchlist')||'null');if(Array.isArray(w)&&w.length)watch=w;}catch(e){}
 function saveWatch(){try{localStorage.setItem('juniorhome-watchlist',JSON.stringify(watch));}catch(e){}
  document.getElementById('watchlist').textContent=watch.join(' · ')+'  (click a tile symbol to remove)';}
-function renderTiles(list,srcLabel){
+
+const SECTORS={AAPL:'Technology',MSFT:'Technology',NVDA:'Technology',GOOGL:'Technology',META:'Technology',AMD:'Technology',AMZN:'Consumer',TSLA:'Consumer',HD:'Consumer',JPM:'Financials',BAC:'Financials',GS:'Financials',XOM:'Energy',CVX:'Energy',UNH:'Healthcare',LLY:'Healthcare',SPY:'Index',QQQ:'Index',GLD:'Commodity',SLV:'Commodity'};
+function tmLayout(rows,x,y,w,h,out){
+ if(!rows.length)return;
+ if(rows.length===1){out.push({r:rows[0],x,y,w,h});return;}
+ const total=rows.reduce((s,r)=>s+r.weight,0);let acc=0,cut=1;
+ for(let i=0;i<rows.length-1;i++){acc+=rows[i].weight;cut=i+1;if(acc>=total/2)break;}
+ const frac=rows.slice(0,cut).reduce((s,r)=>s+r.weight,0)/total;
+ if(w>=h){tmLayout(rows.slice(0,cut),x,y,w*frac,h,out);tmLayout(rows.slice(cut),x+w*frac,y,w*(1-frac),h,out);}
+ else{tmLayout(rows.slice(0,cut),x,y,w,h*frac,out);tmLayout(rows.slice(cut),x,y+h*frac,w,h*(1-frac),out);}
+}
+function renderTreemap(list){
+ const rows=(list||[]).filter(t=>t.zscore!==null&&t.zscore!==undefined)
+  .map(t=>({symbol:t.symbol,sector:SECTORS[t.symbol]||'Unclassified',
+   weight:1+Math.abs(t.zscore),phase:t.phase,price:t.price,
+   v:t.velocity_pct_day,z:t.zscore}))
+  .sort((a,b)=>a.sector<b.sector?-1:a.sector>b.sector?1:b.weight-a.weight);
+ const map=document.getElementById('treemap');if(!map)return;
+ if(!rows.length){map.innerHTML='<div class="mut" style="padding:12px">No computed tiles yet.</div>';return;}
+ map.innerHTML='';const cells=[];tmLayout(rows,0,0,100,100,cells);
+ cells.forEach(c=>{const d=document.createElement('div');d.className='cell';
+  d.style.left=c.x+'%';d.style.top=c.y+'%';d.style.width=c.w+'%';d.style.height=c.h+'%';
+  d.style.background=c.r.v>=0?'rgba(42,80,120,.85)':'rgba(120,58,32,.85)';
+  d.innerHTML='<b>'+c.r.symbol+'</b> '+c.r.sector+'<br>'+c.r.price+'<br><span class="phase">'+c.r.phase+'</span><br>v '+c.r.v+'%/d · z '+c.r.z;
+  map.appendChild(d);});
+}
+function renderTiles(list,srcLabel){ renderTreemap(list);
  tiles.innerHTML='';
  if(!list||!list.length){tiles.innerHTML='<div class="tile"><div class="mut">No quotes yet — click refresh for free delayed quotes. No simulated prices here.</div></div>';}
  (list||[]).forEach(t=>{
   const d=document.createElement('div');d.className='tile';
   const price=(t.price===null||t.price===undefined)?'no data':t.price;
   const when=t.date?(' · '+t.date+(t.time?' '+t.time:'')):'';
-  d.innerHTML='<b style="cursor:pointer" title="remove from watchlist">'+t.symbol+'</b><div class="big">'+price+'</div><div class="mut">'+(t.label||'')+when+'</div>';
+  const eng=(t.velocity_pct_day===null||t.velocity_pct_day===undefined)?'':'<div class="eng">v '+t.velocity_pct_day+'%/d · a '+t.acceleration_pct_day+' · z '+t.zscore+' · fold '+t.mesh_fold+'</div>';
+  const badge=t.phase?'<span class="phase">'+t.phase+'</span>':'';
+  d.innerHTML='<b style="cursor:pointer" title="remove from watchlist">'+t.symbol+'</b><div class="big">'+price+'</div>'+badge+eng+'<div class="mut">'+(t.label||'')+when+'</div>';
   d.querySelector('b').onclick=()=>{watch=watch.filter(x=>x!==t.symbol);saveWatch();renderTiles(list.filter(x=>x.symbol!==t.symbol),srcLabel);};
   tiles.appendChild(d);});
  if(srcLabel)document.getElementById('tiles-src').textContent=srcLabel;
@@ -91,6 +122,35 @@ function parseStooq(text){
   return {symbol:sym,price:num(row.Close),date:row.Date!=='N/D'?row.Date:null,time:row.Time!=='N/D'?row.Time:null,
           label:num(row.Close)!==null?'free delayed':'no_data'};});
 }
+
+const PHASES=['Bull Accel','Early Recovery','Stabilizing','Late Bear','Bear Accel','Market Bottom','Market Top','Bear Onset'];
+function sovereign(closes){
+ if(closes.length<21)return{velocity_pct_day:null,phase:'insufficient history'};
+ const rets=[];for(let i=1;i<closes.length;i++)rets.push(Math.log(closes[i]/closes[i-1]));
+ const avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
+ const vel=avg(rets.slice(-5)),accel=vel-avg(rets.slice(-10,-5));
+ const w=closes.slice(-20),mean=avg(w);
+ const sd=Math.sqrt(avg(w.map(c=>(c-mean)**2)));
+ const z=sd>0?(closes[closes.length-1]-mean)/sd:0;
+ const r20=rets.slice(-20),rm=avg(r20);
+ const rsd=Math.sqrt(avg(r20.map(r=>(r-rm)**2)));
+ const path=r20.reduce((x,r)=>x+Math.abs(r),0);
+ const eff=path>0?Math.abs(r20.reduce((x,r)=>x+r,0))/path:0;
+ const fold=rsd>0?rsd/Math.max(eff,1e-9):0;
+ const oct=Math.floor(((Math.atan2(accel,vel)%(2*Math.PI))+2*Math.PI)%(2*Math.PI)/(Math.PI/4))%8;
+ const r4=v=>Math.round(v*10000)/10000;
+ return{velocity_pct_day:r4(vel*100),acceleration_pct_day:r4(accel*100),zscore:r4(z),mesh_fold:Math.round(fold*1e6)/1e6,phase:PHASES[oct]};
+}
+async function attachHistory(list){
+ for(const t of list){if(t.price===null)continue;
+  try{const r=await fetch('https://stooq.com/q/d/l/?s='+t.symbol.toLowerCase()+'.us&i=d');
+   if(!r.ok)throw new Error(r.status);
+   const closes=(await r.text()).trim().split(/\r?\n/).slice(1)
+     .map(l=>parseFloat(l.split(',')[4])).filter(v=>isFinite(v)&&v>0);
+   Object.assign(t,sovereign(closes));}
+  catch(e){t.phase='history fetch failed';}}
+ return list;
+}
 document.getElementById('refresh').onclick=async()=>{
  const note=document.getElementById('refresh-note');note.textContent='fetching free delayed quotes…';
  const symbols=watch.map(x=>x+'.US');
@@ -101,7 +161,7 @@ document.getElementById('refresh').onclick=async()=>{
  catch(e){/* standalone single-file: try direct free API */}
  try{const url='https://stooq.com/q/l/?s='+symbols.map(x=>x.toLowerCase()).join(',')+'&f=sd2t2ohlcv&h&e=csv';
   const r=await fetch(url);if(!r.ok)throw new Error('stooq '+r.status);
-  const list=parseStooq(await r.text());
+  const list=await attachHistory(parseStooq(await r.text()));
   renderTiles(list,'stooq free delayed · direct');note.textContent='direct free delayed quotes · not ledgered (standalone) · paper only';}
  catch(e){note.textContent='direct fetch blocked ('+e+') — likely browser CORS. Run via desktop_server for the ledgered refresh path. Tiles unchanged, no simulated prices.';}
 };
