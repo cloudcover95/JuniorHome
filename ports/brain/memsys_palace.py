@@ -84,12 +84,30 @@ def i2s_hex_to_trits(hex_str: str, n: int = MSIS_M) -> List[int]:
 class MemSysConsolidator:
     """Short-term -> long-term -> episodic tiered memory (from JuniorAGI_SDK/memsys)."""
 
-    def __init__(self, max_short_term: int = 50, max_long_term: int = 1000) -> None:
+    def __init__(self, max_short_term: int = 50, max_long_term: int = 1000,
+                 persist_path: Optional[Path] = None) -> None:
         self.short_term: List[Dict[str, Any]] = []
         self.long_term: List[Dict[str, Any]] = []
         self.episodic: List[Dict[str, Any]] = []
         self.max_short_term = max_short_term
         self.max_long_term = max_long_term
+        # Long tier persists as JSONL (one record per line, append-only);
+        # reload on construction so consolidation survives restarts.
+        self.persist_path = Path(persist_path) if persist_path else None
+        if self.persist_path and self.persist_path.is_file():
+            for ln in self.persist_path.read_text(encoding="utf-8", errors="ignore").splitlines():
+                if ln.strip():
+                    try:
+                        self.long_term.append(json.loads(ln))
+                    except json.JSONDecodeError:
+                        continue
+            self.long_term = self.long_term[-self.max_long_term:]
+
+    def _persist_long(self, rec: Dict[str, Any]) -> None:
+        if self.persist_path:
+            self.persist_path.parent.mkdir(parents=True, exist_ok=True)
+            with self.persist_path.open("a", encoding="utf-8") as fh:
+                fh.write(json.dumps(rec, separators=(",", ":"), default=str) + "\n")
 
     def remember(self, item: Any, memory_type: str = "short") -> Dict[str, Any]:
         rec = {"ts": time.time(), "type": memory_type, "item": item}
@@ -99,10 +117,12 @@ class MemSysConsolidator:
                 moved = self.short_term.pop(0)
                 moved["type"] = "long_consolidated"
                 self.long_term.append(moved)
+                self._persist_long(moved)
                 if len(self.long_term) > self.max_long_term:
                     self.long_term.pop(0)
         elif memory_type == "long":
             self.long_term.append(rec)
+            self._persist_long(rec)
         else:
             self.episodic.append(rec)
         return rec
@@ -153,7 +173,14 @@ class MemoryPalace:
         self.etch_digests: Dict[str, str] = {}
         self.transition_counts: Dict[str, Dict[str, int]] = {}
         self._last_room_path: Optional[str] = None
-        self.consolidator = MemSysConsolidator(max_short_term=16, max_long_term=256)
+        self.consolidator = MemSysConsolidator(
+            max_short_term=16, max_long_term=256,
+            persist_path=(self.root / "consolidator_long.jsonl") if self.root else None)
+        # Close-linked palace ledger (mem_ledger_array alignment): every
+        # room store emits one prev/close record compatible with
+        # ports.osai.vault.verify_close_chain via obsidian_ledger format.
+        self.ledger_path = (self.root / "palace_ledger.jsonl") if self.root else None
+        self.ledger_records: List[Dict[str, Any]] = []
         self.kg = TopologicalKnowledgeGraph(db_path=(self.root / "kg_triples.jsonl") if self.root else None)
 
     def _record_transition(self, room_path: str) -> None:
@@ -179,6 +206,7 @@ class MemoryPalace:
             "ts": time.time(),
         }
         self.rooms.append(entry)
+        entry["ledger"] = self._emit_ledger_record(wing, hall, room, sig_hex)
         rpath = f"{wing}/{hall}/{room}"
         self.etch_digests[rpath] = hashlib.sha256(content.encode("utf-8")).hexdigest()
         self._record_transition(rpath)
@@ -249,6 +277,43 @@ class MemoryPalace:
             "predictions": candidates[: max(1, int(horizon))],
         }
 
+    def _emit_ledger_record(self, wing: str, hall: str, room: str, sig_hex: str) -> Dict[str, Any]:
+        """Close-linked record: close = sha256(prev || pack || text)[:16].
+
+        Same shape as obsidian_ledger.append_close_entry (group memsys),
+        flags false, no SVD. In-memory chain when root is None.
+        """
+        text = f"palace/{wing}/{hall}/{room}"
+        if self.ledger_path:
+            from ports.brain.obsidian_ledger import append_close_entry
+            row = append_close_entry(self.ledger_path, text=text,
+                                     pack_hex=sig_hex[:16], group="memsys",
+                                     meta={"wing": wing, "hall": hall, "room": room,
+                                           "train": False, "model_pull": False})
+        else:
+            prev = self.ledger_records[-1]["close"] if self.ledger_records else "0" * 16
+            close = hashlib.sha256((prev + sig_hex[:16] + text).encode("utf-8")).hexdigest()[:16]
+            row = {"seq": len(self.ledger_records), "prev": prev, "pack": sig_hex[:16],
+                   "text": text, "close": close, "group": "memsys",
+                   "meta": {"wing": wing, "hall": hall, "room": room,
+                            "train": False, "model_pull": False},
+                   "protocol": PROTOCOL, "ml_kem": False}
+        self.ledger_records.append(row)
+        return {"seq": row["seq"], "prev": row["prev"], "close": row["close"]}
+
+    def verify_ledger(self) -> Dict[str, Any]:
+        """Recompute the close chain; tamper raises via ok=False report."""
+        if self.ledger_path and self.ledger_path.is_file():
+            from ports.osai import vault as osai_vault
+            return osai_vault.verify_close_chain(self.ledger_path)
+        prev = "0" * 16
+        for i, row in enumerate(self.ledger_records):
+            expect = hashlib.sha256((prev + row["pack"] + row["text"]).encode("utf-8")).hexdigest()[:16]
+            if row["prev"] != prev or row["close"] != expect:
+                return {"exists": True, "ok": False, "entries": len(self.ledger_records), "first_bad": i}
+            prev = row["close"]
+        return {"exists": True, "ok": True, "entries": len(self.ledger_records), "tip": prev}
+
     def bit_drift_search(self, query: str, top_k: int = 5) -> List[Dict[str, Any]]:
         q_hex = text_to_i2s_hex(query)
         room_hexes = [r["i2s_hex"] for r in self.rooms]
@@ -299,6 +364,18 @@ def selftest(prev_tip: str = "f459a71") -> Dict[str, Any]:
         for i in range(4):
             mc.remember(f"item-{i}", "short")
         assert len(mc.short_term) == 2 and len(mc.long_term) == 2
+
+        # Close-linked ledger + long-tier JSONL persistence alignment
+        chain = palace.verify_ledger()
+        assert chain["ok"] is True and chain["entries"] == len(palace.ledger_records) >= 3
+        assert e2["ledger"]["prev"] == e1["ledger"]["close"]
+        mc2 = MemSysConsolidator(max_short_term=2, max_long_term=4,
+                                 persist_path=Path(td) / "long.jsonl")
+        for i in range(4):
+            mc2.remember(f"persist-{i}", "short")
+        mc3 = MemSysConsolidator(max_short_term=2, max_long_term=4,
+                                 persist_path=Path(td) / "long.jsonl")
+        assert len(mc3.long_term) == 2
 
         note = f"receipt: memsys_palace selftest | rooms={len(palace.rooms)} | msis_verified=true | top={hits[0]['path']} | rate={RATE}"
         h = hashlib.sha256()
