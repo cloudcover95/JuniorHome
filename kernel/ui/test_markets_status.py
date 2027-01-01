@@ -89,5 +89,21 @@ class TestMarketsStatus(unittest.TestCase):
             self.assertFalse((Path(td) / ms.FETCH_LEDGER).exists())
 
 
+    def test_trit_polyp_graph(self):
+        tiles = []
+        for sym, rate in (("AAPL", 1.01), ("MSFT", 1.01),
+                          ("XOM", 0.99)):
+            t = {"symbol": sym}
+            t.update(ms.sovereign_fields(
+                [100.0 * rate ** i for i in range(40)]))
+            tiles.append(t)
+        self.assertEqual(tiles[0]["polyp"], "extended")
+        self.assertEqual(tiles[2]["polyp"], "retracted")
+        g = ms.graph_readout(tiles)
+        self.assertEqual(g["stellation"]["pairs"], 3)
+        self.assertEqual(len(g["coral"]["bleaching"]), 4)
+        self.assertEqual(g, ms.graph_readout(tiles))
+
+
 if __name__ == "__main__":
     unittest.main()

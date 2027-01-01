@@ -50,6 +50,10 @@ Phase = octant of atan2(acceleration, velocity) over the 8-stage
 ontology. Fewer than 21 closes -> fields null, phase "insufficient
 history", never fabricated. History fetch failure per symbol is
 labelled on that tile; quote tile itself is unchanged.
+Trit/stellation/coral update (JuniorStock engine primary): trit
+sign encoding + I2_S returns20, polyp state per tile, stellation
+bound-prune pair readout and coral skeleton/bleaching analogue in
+graph_readout(), computed from ledgered tiles, readout only.
 """
 from __future__ import annotations
 
@@ -160,6 +164,21 @@ def parse_stooq_history(text: str) -> List[float]:
     return closes
 
 
+def _trit_sign(value: float, deadband: float) -> int:
+    return 1 if value > deadband else -1 if value < -deadband else 0
+
+
+def _pack_i2s(trits: List[int]) -> str:
+    table = {0: 0, 1: 1, -1: 2}
+    out = bytearray()
+    for i in range(0, len(trits), 4):
+        byte = 0
+        for j, t in enumerate(trits[i:i + 4]):
+            byte |= table[t] << (2 * j)
+        out.append(byte)
+    return out.hex()
+
+
 def sovereign_fields(closes: List[float]) -> Dict[str, Any]:
     """SovereignEngine fields from real closes. Pure, deterministic.
 
@@ -168,8 +187,8 @@ def sovereign_fields(closes: List[float]) -> Dict[str, Any]:
     if len(closes) < 21:
         return {"velocity_pct_day": None, "acceleration_pct_day": None,
                 "zscore": None, "mesh_fold": None,
-                "phase": "insufficient history",
-                "history_sessions": len(closes)}
+                "phase": "insufficient history", "trit": None,
+                "polyp": None, "history_sessions": len(closes)}
     rets = [math.log(closes[i] / closes[i - 1])
             for i in range(1, len(closes))]
     vel = sum(rets[-5:]) / 5.0
@@ -187,11 +206,71 @@ def sovereign_fields(closes: List[float]) -> Dict[str, Any]:
     fold = rsd / max(efficiency, 1e-9) if rsd > 0 else 0.0
     octant = int((math.atan2(accel, vel) % (2 * math.pi))
                  / (math.pi / 4.0)) % 8
+    trit = {"velocity": _trit_sign(vel, 0.0005),
+            "acceleration": _trit_sign(accel, 0.0005),
+            "zscore": _trit_sign(z, 0.25),
+            "returns20": [_trit_sign(r, 0.001) for r in r20]}
+    trit["returns20_i2s"] = _pack_i2s(trit["returns20"])
+    polyp = ("extended" if trit["velocity"] > 0 else
+             "retracted" if trit["velocity"] < 0 else "dormant")
     return {"velocity_pct_day": round(vel * 100.0, 4),
             "acceleration_pct_day": round(accel * 100.0, 4),
             "zscore": round(z, 4), "mesh_fold": round(fold, 6),
-            "phase": PHASES[octant],
+            "phase": PHASES[octant], "trit": trit, "polyp": polyp,
             "history_sessions": len(closes)}
+
+
+SECTORS = {"AAPL": "Technology", "MSFT": "Technology",
+           "NVDA": "Technology", "SPY": "Index", "GLD": "Commodity",
+           "JPM": "Financials", "XOM": "Energy", "AMZN": "Consumer"}
+
+
+def graph_readout(tiles: List[Dict[str, Any]],
+                  threshold: float = 0.5) -> Dict[str, Any]:
+    """Stellation bound-prune + coral analogue from computed tiles.
+    Mirror of JuniorStock engine.asset_graph readout; tiles without
+    trit vectors are excluded, never invented."""
+    live = [t for t in tiles if t.get("trit")]
+    vec = {t["symbol"]: t["trit"]["returns20"] for t in live}
+    counts = {s: (sum(1 for x in v if x > 0),
+                  sum(1 for x in v if x < 0)) for s, v in vec.items()}
+    pairs = pruned = 0
+    edges = []
+    syms = sorted(vec)
+    for i, a in enumerate(syms):
+        for b in syms[i + 1:]:
+            n = min(len(vec[a]), len(vec[b]))
+            if not n:
+                continue
+            pairs += 1
+            bound = (min(counts[a][0], counts[b][0])
+                     + min(counts[a][1], counts[b][1])) / n
+            if bound < threshold:
+                pruned += 1
+                continue
+            score = sum(x * y for x, y in zip(vec[a], vec[b])) / n
+            if score >= threshold:
+                edges.append({"a": a, "b": b, "score": round(score, 4)})
+    polyps = {t["symbol"]: t.get("polyp") for t in live}
+    rank = {"retracted": 0, "dormant": 1, "extended": 2}
+    weakest = sorted(live, key=lambda t: (
+        rank.get(t.get("polyp"), 1),
+        abs(t.get("velocity_pct_day") or 0.0), t["symbol"]))
+    bleaching = []
+    for frac in (0.0, 0.125, 0.25, 0.5):
+        drop = {t["symbol"] for t in weakest[:int(len(live) * frac)]}
+        surv = [t for t in live if t["symbol"] not in drop]
+        bleaching.append({
+            "loss_fraction": frac, "survivors": len(surv),
+            "mean_velocity_pct_day": (
+                round(sum(t["velocity_pct_day"] for t in surv)
+                      / len(surv), 4) if surv else None)})
+    return {"stellation": {"pairs": pairs, "pruned": pruned,
+                           "evaluated": pairs - pruned,
+                           "pruned_fraction": (
+                               round(pruned / pairs, 4) if pairs else 0.0),
+                           "threshold": threshold, "edges": edges},
+            "coral": {"polyps": polyps, "bleaching": bleaching}}
 
 
 def _default_opener(url: str, timeout: float = 10.0) -> str:
@@ -237,7 +316,8 @@ def refresh_quotes(mesh: Path = MESH,
             tile["history_error"] = type(exc).__name__
     record = {"schema": "juniorhome-markets-fetch/1",
               "operator_initiated": True, "source": "stooq free CSV",
-              "delayed": True, "fetched_at": fetched_at, "tiles": tiles}
+              "delayed": True, "fetched_at": fetched_at, "tiles": tiles,
+              "graph": graph_readout(tiles)}
     try:
         mesh.mkdir(parents=True, exist_ok=True)
         with (mesh / FETCH_LEDGER).open("a") as fh:
@@ -265,6 +345,7 @@ def status(mesh: Path = MESH, vault: Path = VAULT) -> Dict[str, Any]:
         "slots": {"10": "JuniorStock", "11": "JuniorQuant",
                   "12": "stocksnode"},
         "tiles": tiles,
+        "graph": graph_readout(tiles),
         "tiles_source": tiles_source,
         "last_fetch_at": (last_fetch or {}).get("fetched_at"),
         "ledgers": {
